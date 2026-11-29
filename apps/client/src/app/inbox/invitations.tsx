@@ -22,6 +22,29 @@ interface Props {
 /** The current user's pending invitations to shared spaces; each one can be accepted or declined. */
 export function InboxInvitations({ email, onJoined }: Props) {
   const { data: invitations, isPending, isError, refetch } = useQuery(usersOptions.invitationsQueryOptions());
+  // The mutations live here: answering removes the row before the cache refreshes settle, and callbacks of an
+  // unmounted observer would never run.
+  const accept = useMutation(usersOptions.acceptInvitationMutationOptions());
+  const decline = useMutation(usersOptions.declineInvitationMutationOptions());
+  // Answering one invitation refreshes the whole inbox; the other rows wait until it settled.
+  const answering = useIsMutating({ mutationKey: queryKeys.users.invitations }) > 0;
+
+  function join(invitation: ReceivedInvitation) {
+    accept.mutate(invitation.id, {
+      onError: (error) => toast.error(invitationErrorMessage(error)),
+      onSuccess: ({ spaceId }) => {
+        toast.success(`You joined ${invitation.spaceName}`);
+        onJoined(spaceId);
+      },
+    });
+  }
+
+  function reject(invitation: ReceivedInvitation) {
+    decline.mutate(invitation.id, {
+      onError: (error) => toast.error(invitationErrorMessage(error)),
+      onSuccess: () => toast.success(`Invitation to ${invitation.spaceName} declined`),
+    });
+  }
 
   if (isPending) {
     return <Skeleton className='h-20 w-full' />;
@@ -63,7 +86,13 @@ export function InboxInvitations({ email, onJoined }: Props) {
     <Card className='gap-0 py-0'>
       <ul aria-label='Invitations'>
         {invitations.map((invitation) => (
-          <InvitationRow key={invitation.id} invitation={invitation} onJoined={onJoined} />
+          <InvitationRow
+            key={invitation.id}
+            disabled={answering}
+            invitation={invitation}
+            onDecline={() => reject(invitation)}
+            onJoin={() => join(invitation)}
+          />
         ))}
       </ul>
     </Card>
@@ -71,33 +100,13 @@ export function InboxInvitations({ email, onJoined }: Props) {
 }
 
 interface InvitationRowProps {
+  disabled: boolean;
   invitation: ReceivedInvitation;
-  onJoined: (spaceId: string) => void;
+  onDecline: () => void;
+  onJoin: () => void;
 }
 
-function InvitationRow({ invitation, onJoined }: InvitationRowProps) {
-  const accept = useMutation(usersOptions.acceptInvitationMutationOptions());
-  const decline = useMutation(usersOptions.declineInvitationMutationOptions());
-  // Answering one invitation refreshes the whole inbox; the other rows wait until it settled.
-  const answering = useIsMutating({ mutationKey: queryKeys.users.invitations }) > 0;
-
-  function join() {
-    accept.mutate(invitation.id, {
-      onError: (error) => toast.error(invitationErrorMessage(error)),
-      onSuccess: ({ spaceId }) => {
-        toast.success(`You joined ${invitation.spaceName}`);
-        onJoined(spaceId);
-      },
-    });
-  }
-
-  function reject() {
-    decline.mutate(invitation.id, {
-      onError: (error) => toast.error(invitationErrorMessage(error)),
-      onSuccess: () => toast.success(`Invitation to ${invitation.spaceName} declined`),
-    });
-  }
-
+function InvitationRow({ disabled, invitation, onDecline, onJoin }: InvitationRowProps) {
   return (
     <li className='flex flex-wrap items-center justify-between gap-4 border-b px-(--card-spacing) py-4 last:border-b-0'>
       <div className='min-w-0 space-y-0.5'>
@@ -110,14 +119,14 @@ function InvitationRow({ invitation, onJoined }: InvitationRowProps) {
       <div className='flex gap-2'>
         <Button
           aria-label={`Decline invitation to ${invitation.spaceName}`}
-          disabled={answering}
+          disabled={disabled}
           size='sm'
           variant='outline'
-          onClick={reject}
+          onClick={onDecline}
         >
           Decline
         </Button>
-        <Button aria-label={`Join ${invitation.spaceName}`} disabled={answering} size='sm' onClick={join}>
+        <Button aria-label={`Join ${invitation.spaceName}`} disabled={disabled} size='sm' onClick={onJoin}>
           Join
         </Button>
       </div>

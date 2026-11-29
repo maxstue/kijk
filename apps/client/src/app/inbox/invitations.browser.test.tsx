@@ -1,7 +1,8 @@
 import { queryKeys } from '@kijk/api/query-keys';
+import * as usersOptions from '@kijk/api/users/options';
 import type { ReceivedInvitation } from '@kijk/api/users/types';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { HttpResponse, http } from 'msw';
+import { QueryClient, QueryClientProvider, QueryObserver } from '@tanstack/react-query';
+import { HttpResponse, delay, http } from 'msw';
 import type { PropsWithChildren } from 'react';
 import { toast } from 'sonner';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
@@ -63,6 +64,31 @@ test('joining an invitation opens the joined space and refreshes the inbox and s
   expect(client.getQueryState(queryKeys.users.me)?.isInvalidated).toBe(true);
   expect(toast.success).toHaveBeenCalledWith('You joined Family');
   await expect.element(screen.getByText('No invitations')).toBeVisible();
+});
+
+test('opens the joined space even when the row disappears before the profile refreshed', async () => {
+  let invitations = [invitation];
+  worker.use(
+    http.get('*/api/users/me/invitations', () => HttpResponse.json(invitations)),
+    http.get('*/api/users/me', async () => {
+      await delay(300);
+      return HttpResponse.json({ status: 'Ready' });
+    }),
+    http.post('*/api/users/me/invitations/:invitationId/accept', () => {
+      invitations = [];
+      return HttpResponse.json({ spaceId: 'family' });
+    }),
+  );
+  const { client, onJoined, screen } = await renderInbox();
+  // An active profile query, as in the app shell, so accepting refetches it slowly while the inbox is already empty.
+  client.setQueryData(queryKeys.users.me, { status: 'Ready' });
+  const unsubscribe = new QueryObserver(client, { ...usersOptions.meQueryOptions(), staleTime: 0 }).subscribe(() => {});
+  onTestFinished(unsubscribe);
+
+  await screen.getByRole('button', { name: 'Join Family' }).click();
+  await expect.element(screen.getByText('No invitations')).toBeVisible();
+
+  await vi.waitFor(() => expect(onJoined).toHaveBeenCalledWith('family'));
 });
 
 test('declining removes the invitation without opening a space', async () => {

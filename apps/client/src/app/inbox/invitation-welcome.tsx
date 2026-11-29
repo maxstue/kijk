@@ -23,7 +23,17 @@ interface Props {
 export function InvitationWelcome({ onJoined, onLater }: Props) {
   // Loaded before the screen opens; a failed answer refreshes it and removes invitations that are gone.
   const { data: invitations = [] } = useQuery(usersOptions.invitationsQueryOptions());
+  // The mutation lives here: joining removes the card before the cache refreshes settle, and callbacks of an
+  // unmounted observer would never run.
+  const { mutate } = useMutation(usersOptions.acceptInvitationMutationOptions());
   const answering = useIsMutating({ mutationKey: queryKeys.users.invitations }) > 0;
+
+  function join(invitationId: string) {
+    mutate(invitationId, {
+      onError: (error) => toast.error(invitationErrorMessage(error)),
+      onSuccess: ({ spaceId }) => onJoined(spaceId),
+    });
+  }
 
   return (
     <main className='mx-auto flex min-h-full w-full max-w-xl flex-col justify-center gap-5 px-4 py-8'>
@@ -37,7 +47,12 @@ export function InvitationWelcome({ onJoined, onLater }: Props) {
       </h1>
       <ul aria-label='Invitations' className='space-y-3'>
         {invitations.map((invitation) => (
-          <WelcomeInvitation key={invitation.id} disabled={answering} invitation={invitation} onJoined={onJoined} />
+          <WelcomeInvitation
+            key={invitation.id}
+            disabled={answering}
+            invitation={invitation}
+            onJoin={() => join(invitation.id)}
+          />
         ))}
       </ul>
       <p className='text-muted-foreground flex gap-2 text-sm'>
@@ -65,19 +80,10 @@ export function InvitationWelcome({ onJoined, onLater }: Props) {
 interface WelcomeInvitationProps {
   disabled: boolean;
   invitation: ReceivedInvitation;
-  onJoined: (spaceId: string) => void;
+  onJoin: () => void;
 }
 
-function WelcomeInvitation({ disabled, invitation, onJoined }: WelcomeInvitationProps) {
-  const { mutate } = useMutation(usersOptions.acceptInvitationMutationOptions());
-
-  function join() {
-    mutate(invitation.id, {
-      onError: (error) => toast.error(invitationErrorMessage(error)),
-      onSuccess: ({ spaceId }) => onJoined(spaceId),
-    });
-  }
-
+function WelcomeInvitation({ disabled, invitation, onJoin }: WelcomeInvitationProps) {
   return (
     <li>
       <Card>
@@ -88,7 +94,7 @@ function WelcomeInvitation({ disabled, invitation, onJoined }: WelcomeInvitation
           <CardDescription>You join as {invitation.roleName}.</CardDescription>
         </CardHeader>
         <CardContent>
-          <Button aria-label={`Join ${invitation.spaceName}`} disabled={disabled} onClick={join}>
+          <Button aria-label={`Join ${invitation.spaceName}`} disabled={disabled} onClick={onJoin}>
             Join
           </Button>
         </CardContent>
