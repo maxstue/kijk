@@ -6,7 +6,9 @@ using Kijk.Application.Spaces.Create;
 using Kijk.Application.Spaces.CreateInvitation;
 using Kijk.Application.Spaces.Delete;
 using Kijk.Application.Spaces.Invitations;
+using Kijk.Application.Spaces.Leave;
 using Kijk.Application.Spaces.Members;
+using Kijk.Application.Spaces.RemoveMember;
 using Kijk.Application.Spaces.RevokeInvitation;
 using Kijk.Application.Spaces.Roles;
 using Kijk.Application.Spaces.Shared;
@@ -54,6 +56,17 @@ public sealed class SpacesEndpoints : IEndpointGroup
             .WithRequestValidation<ChangeMemberRoleRequest>()
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .WithSummary("Changes the role of another space member");
+        group.MapDelete("/{id:guid}/members/{userId:guid}", RemoveMember).WithName("Spaces.RemoveMember")
+            .RequireRouteSpacePermission(SpacePermissions.Members.Remove)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithSummary("Removes another member and their private data from a shared space");
+        group.MapPost("/{id:guid}/leave", Leave).WithName("Spaces.Leave")
+            .WithoutSpacePermission("Every member may leave a shared space; the handler checks the membership of the route space.")
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithSummary("Leaves a shared space and deletes the current user's private data in it");
         group.MapPost("/{id:guid}/invitations", CreateInvitation).WithName("Spaces.CreateInvitation")
             .RequireRouteSpacePermission(SpacePermissions.Members.Invite)
             .WithRequestValidation<CreateSpaceInvitationRequest>()
@@ -109,6 +122,25 @@ public sealed class SpacesEndpoints : IEndpointGroup
     {
         var result = await handler.HandleAsync(id, userId, request, cancellationToken);
         return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+    }
+
+    private static async Task<Results<NoContent, ProblemHttpResult>> RemoveMember(
+        Guid id,
+        Guid userId,
+        RemoveMemberHandler handler,
+        CancellationToken cancellationToken)
+    {
+        var result = await handler.HandleAsync(id, userId, cancellationToken);
+        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.NoContent();
+    }
+
+    private static async Task<Results<NoContent, ProblemHttpResult>> Leave(
+        Guid id,
+        LeaveHandler handler,
+        CancellationToken cancellationToken)
+    {
+        var result = await handler.HandleAsync(id, cancellationToken);
+        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.NoContent();
     }
 
     private static async Task<Results<Ok<SpaceInvitationResponse>, ProblemHttpResult>> CreateInvitation(

@@ -6,9 +6,11 @@ import {
   createInvitationMutationOptions,
   createMutationOptions,
   deleteMutationOptions,
+  leaveMutationOptions,
+  removeMemberMutationOptions,
   revokeInvitationMutationOptions,
 } from './options';
-import { create, createInvitation, remove, revokeInvitation } from './requests';
+import { create, createInvitation, leave, remove, removeMember, revokeInvitation } from './requests';
 
 vi.mock('./requests', { spy: true });
 
@@ -98,5 +100,36 @@ test('revoking an invitation refetches the pending invitations', async () => {
 
   expect(revokeInvitation).toHaveBeenCalledWith('family', 'invitation');
   expect(client.getQueryState(queryKeys.spaces.invitations('family'))?.isInvalidated).toBe(true);
+  client.clear();
+});
+
+test('leaving a space drops its cached data and refetches the remaining spaces', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  client.setQueryData(queryKeys.users.me, { user: { spaces: [] } });
+  client.setQueryData(queryKeys.accounts.list('left'), ['account']);
+  client.setQueryData(queryKeys.accounts.list('other'), ['account']);
+  vi.mocked(leave).mockResolvedValue();
+
+  await client.getMutationCache().build(client, leaveMutationOptions()).execute('left');
+
+  expect(leave).toHaveBeenCalledWith('left');
+  expect(client.getQueryCache().findAll({ queryKey: queryKeys.space('left') })).toHaveLength(0);
+  expect(client.getQueryData(queryKeys.accounts.list('other'))).toEqual(['account']);
+  expect(client.getQueryState(queryKeys.users.me)?.isInvalidated).toBe(true);
+  client.clear();
+});
+
+test('removing a member refetches the members of that space', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  client.setQueryData(queryKeys.spaces.members('family'), []);
+  vi.mocked(removeMember).mockResolvedValue();
+
+  await client
+    .getMutationCache()
+    .build(client, removeMemberMutationOptions())
+    .execute({ spaceId: 'family', userId: 'anna' });
+
+  expect(removeMember).toHaveBeenCalledWith('family', 'anna');
+  expect(client.getQueryState(queryKeys.spaces.members('family'))?.isInvalidated).toBe(true);
   client.clear();
 });

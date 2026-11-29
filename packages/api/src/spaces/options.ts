@@ -1,5 +1,6 @@
 import { invalidate } from '@kijk/api/cache';
 import { queryKeys } from '@kijk/api/query-keys';
+import type { QueryClient } from '@tanstack/react-query';
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
 
 import {
@@ -9,7 +10,9 @@ import {
   getInvitations,
   getMembers,
   getRoles,
+  leave,
   remove,
+  removeMember,
   revokeInvitation,
   update,
 } from './requests';
@@ -51,15 +54,32 @@ export const updateMutationOptions = () =>
     onSuccess: (_data, _variables, _result, { client }) => invalidate(client, queryKeys.users.me),
   });
 
+/** Drops every cached query of a space the user can no longer open and refetches their spaces. */
+async function dropSpace(client: QueryClient, id: string) {
+  await client.cancelQueries({ queryKey: queryKeys.space(id) });
+  client.removeQueries({ queryKey: queryKeys.space(id) });
+  await invalidate(client, queryKeys.users.me);
+}
+
 /** Mutation that deletes a space and drops all its cached data. */
 export const deleteMutationOptions = () =>
   mutationOptions({
     mutationFn: (id: string) => remove(id),
-    onSuccess: async (_data, id, _result, { client }) => {
-      await client.cancelQueries({ queryKey: queryKeys.space(id) });
-      client.removeQueries({ queryKey: queryKeys.space(id) });
-      await invalidate(client, queryKeys.users.me);
-    },
+    onSuccess: (_data, id, _result, { client }) => dropSpace(client, id),
+  });
+
+/** Mutation that leaves a shared space and drops all its cached data. */
+export const leaveMutationOptions = () =>
+  mutationOptions({
+    mutationFn: (id: string) => leave(id),
+    onSuccess: (_data, id, _result, { client }) => dropSpace(client, id),
+  });
+
+/** Mutation that removes another member; the member list is refetched. */
+export const removeMemberMutationOptions = () =>
+  mutationOptions({
+    mutationFn: ({ spaceId, userId }: { spaceId: string; userId: string }) => removeMember(spaceId, userId),
+    onSuccess: (_data, { spaceId }, _result, { client }) => invalidate(client, queryKeys.spaces.members(spaceId)),
   });
 
 /** Mutation that changes another member's role. */

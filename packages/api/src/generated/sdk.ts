@@ -125,8 +125,12 @@ import type {
   SpacesDeleteResponses,
   SpacesInvitationsOptions,
   SpacesInvitationsResponses,
+  SpacesLeaveOptions,
+  SpacesLeaveResponses,
   SpacesMembersOptions,
   SpacesMembersResponses,
+  SpacesRemoveMemberOptions,
+  SpacesRemoveMemberResponses,
   SpacesRevokeInvitationOptions,
   SpacesRevokeInvitationResponses,
   SpacesRolesOptions,
@@ -1542,6 +1546,50 @@ export function spacesChangeMemberRole<ThrowOnError extends boolean = true>(
       url: '/api/spaces/{id}/members/{userId}/role',
       security: [securitySchemes.Bearer],
       contentType: { request: 'application/json' },
+      ...config,
+      throwOnError: resolveThrowOnError(config.throwOnError, true),
+    }),
+    resolveThrowOnError(config.throwOnError, true),
+  );
+}
+
+/**
+ * `DELETE /api/spaces/{id}/members/{userId}`
+ *
+ * @summary Removes another member and their private data from a shared space
+ */
+export function spacesRemoveMember<ThrowOnError extends boolean = true>(
+  options: Options<SpacesRemoveMemberOptions, ThrowOnError>,
+): Promise<UnwrappedResult<SpacesRemoveMemberResponses, ThrowOnError>> {
+  const { client: apiClient = client, ...config } = options;
+
+  return unwrapResult(
+    apiClient<SpacesRemoveMemberResponses, ThrowOnError>({
+      method: 'DELETE',
+      url: '/api/spaces/{id}/members/{userId}',
+      security: [securitySchemes.Bearer],
+      ...config,
+      throwOnError: resolveThrowOnError(config.throwOnError, true),
+    }),
+    resolveThrowOnError(config.throwOnError, true),
+  );
+}
+
+/**
+ * `POST /api/spaces/{id}/leave`
+ *
+ * @summary Leaves a shared space and deletes the current user's private data in it
+ */
+export function spacesLeave<ThrowOnError extends boolean = true>(
+  options: Options<SpacesLeaveOptions, ThrowOnError>,
+): Promise<UnwrappedResult<SpacesLeaveResponses, ThrowOnError>> {
+  const { client: apiClient = client, ...config } = options;
+
+  return unwrapResult(
+    apiClient<SpacesLeaveResponses, ThrowOnError>({
+      method: 'POST',
+      url: '/api/spaces/{id}/leave',
+      security: [securitySchemes.Bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),
