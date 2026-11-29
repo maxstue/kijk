@@ -195,6 +195,7 @@ export const handlers = [
     ),
   ),
   http.get('*/api/users/me', () => HttpResponse.json(getCurrentUser())),
+  http.get('*/api/users/me/invitations', () => HttpResponse.json([])),
   http.get('*/api/users/me/features', () =>
     HttpResponse.json({ aiImport: true, finances: dashboardScenario.finances }),
   ),
