@@ -46,6 +46,8 @@ export const apiOperations = {
   '/api/spaces/{id}': ['put', 'delete'],
   '/api/spaces/{id}/members': ['get'],
   '/api/spaces/{id}/members/{userId}/role': ['put'],
+  '/api/spaces/{id}/members/{userId}': ['delete'],
+  '/api/spaces/{id}/leave': ['post'],
   '/api/spaces/{id}/invitations': ['post', 'get'],
   '/api/spaces/{id}/invitations/{invitationId}': ['delete'],
   '/api/spaces/{spaceId}/transactions': ['get', 'post'],

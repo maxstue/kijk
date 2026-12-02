@@ -1071,6 +1071,12 @@ namespace Kijk.Infrastructure.Persistence.Migrations
                             Id = new Guid("b3f0d6a2-6c1e-4f57-9a0d-2e8c4b7f1a17"),
                             CreatedAt = new DateTime(2026, 10, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Name = "members:invite"
+                        },
+                        new
+                        {
+                            Id = new Guid("b3f0d6a2-6c1e-4f57-9a0d-2e8c4b7f1a18"),
+                            CreatedAt = new DateTime(2026, 10, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Name = "members:remove"
                         });
                 });
 
@@ -1952,6 +1958,11 @@ namespace Kijk.Infrastructure.Persistence.Migrations
                         new
                         {
                             PermissionsId = new Guid("b3f0d6a2-6c1e-4f57-9a0d-2e8c4b7f1a17"),
+                            RolesId = new Guid("0195624d-5bd9-754c-a92b-5e0e82e1ede1")
+                        },
+                        new
+                        {
+                            PermissionsId = new Guid("b3f0d6a2-6c1e-4f57-9a0d-2e8c4b7f1a18"),
                             RolesId = new Guid("0195624d-5bd9-754c-a92b-5e0e82e1ede1")
                         },
                         new

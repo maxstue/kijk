@@ -5,7 +5,9 @@ import {
   spacesCreateInvitation,
   spacesDelete,
   spacesInvitations,
+  spacesLeave,
   spacesMembers,
+  spacesRemoveMember,
   spacesRevokeInvitation,
   spacesRoles,
   spacesUpdate,
@@ -41,6 +43,16 @@ export async function getMembers(id: string, signal?: AbortSignal) {
 /** Changes the role of another space member and returns the updated member. */
 export async function changeMemberRole(id: string, userId: string, roleId: string) {
   return spacesChangeMemberRole({ client: apiClient(), body: { roleId }, path: { id, userId } });
+}
+
+/** Removes another member and their private data from a shared space. */
+export async function removeMember(id: string, userId: string) {
+  await spacesRemoveMember({ client: apiClient(), path: { id, userId } });
+}
+
+/** Leaves a shared space; the current user's private data in it is deleted. */
+export async function leave(id: string) {
+  await spacesLeave({ client: apiClient(), path: { id } });
 }
 
 /** Loads the pending invitations of a space, newest first. */

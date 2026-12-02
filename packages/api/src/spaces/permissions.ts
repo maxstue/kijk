@@ -29,6 +29,7 @@ export const SpacePermissions = {
   members: {
     assignRole: 'members:assign-role',
     invite: 'members:invite',
+    remove: 'members:remove',
     view: 'members:view',
   },
   resources: {
@@ -70,6 +71,7 @@ export const spacePermissionLabels: Record<SpacePermission, string> = {
   'limits:view': 'View consumption limits',
   'members:assign-role': 'Change the roles of other members',
   'members:invite': 'Invite people and manage pending invitations',
+  'members:remove': 'Remove other members from the space',
   'members:view': 'View members and their roles',
   'resources:configure': 'Create, change and delete resources',
   'resources:view': 'View resources',

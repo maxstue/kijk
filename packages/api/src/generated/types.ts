@@ -6943,6 +6943,98 @@ export type SpacesChangeMemberRoleResponses = {
 /** Union of all possible responses */
 export type SpacesChangeMemberRoleResponse = SpacesChangeMemberRoleStatus200;
 
+export type SpacesRemoveMemberPath = {
+  /**
+   * Format: `uuid`
+   *
+   * @type string
+   */
+  id: string;
+  /**
+   * Format: `uuid`
+   *
+   * @type string
+   */
+  userId: string;
+};
+
+export type SpacesRemoveMemberStatus204 = unknown;
+
+export type SpacesRemoveMemberStatus401 = Problem;
+
+export type SpacesRemoveMemberStatus403 = Problem;
+
+export type SpacesRemoveMemberStatus404 = ProblemDetails;
+
+export type SpacesRemoveMemberStatus409 = ProblemDetails;
+
+export type SpacesRemoveMemberStatus429 = Problem;
+
+export type SpacesRemoveMemberStatus500 = Problem;
+
+export type SpacesRemoveMemberOptions = {
+  body?: never;
+  path: SpacesRemoveMemberPath;
+  query?: never;
+  headers?: never;
+};
+
+export type SpacesRemoveMemberResponses = {
+  '204': SpacesRemoveMemberStatus204;
+  '401': SpacesRemoveMemberStatus401;
+  '403': SpacesRemoveMemberStatus403;
+  '404': SpacesRemoveMemberStatus404;
+  '409': SpacesRemoveMemberStatus409;
+  '429': SpacesRemoveMemberStatus429;
+  '500': SpacesRemoveMemberStatus500;
+};
+
+/** Union of all possible responses */
+export type SpacesRemoveMemberResponse = SpacesRemoveMemberStatus204;
+
+export type SpacesLeavePath = {
+  /**
+   * Format: `uuid`
+   *
+   * @type string
+   */
+  id: string;
+};
+
+export type SpacesLeaveStatus204 = unknown;
+
+export type SpacesLeaveStatus401 = Problem;
+
+export type SpacesLeaveStatus403 = Problem;
+
+export type SpacesLeaveStatus404 = ProblemDetails;
+
+export type SpacesLeaveStatus409 = ProblemDetails;
+
+export type SpacesLeaveStatus429 = Problem;
+
+export type SpacesLeaveStatus500 = Problem;
+
+export type SpacesLeaveOptions = {
+  body?: never;
+  path: SpacesLeavePath;
+  query?: never;
+  headers?: never;
+};
+
+export type SpacesLeaveResponses = {
+  '204': SpacesLeaveStatus204;
+  '401': SpacesLeaveStatus401;
+  '403': SpacesLeaveStatus403;
+  '404': SpacesLeaveStatus404;
+  '409': SpacesLeaveStatus409;
+  '429': SpacesLeaveStatus429;
+  '500': SpacesLeaveStatus500;
+};
+
+/** Union of all possible responses */
+export type SpacesLeaveResponse = SpacesLeaveStatus204;
+
 export type SpacesCreateInvitationPath = {
   /**
    * Format: `uuid`

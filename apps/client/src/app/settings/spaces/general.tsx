@@ -21,6 +21,7 @@ import type { SpaceDetailsFormValues } from '@/shared/lib/space-details';
 import { SpaceBackLink } from './back-link';
 import { useSpaceSettings } from './context';
 import { SpaceDeleteContent } from './delete-content';
+import { LeaveSpace } from './leave-space';
 
 /** General space settings: editable details and deletion, depending on the user's permissions. */
 export function SpaceGeneral() {
@@ -105,23 +106,26 @@ export function SpaceGeneral() {
         </Card>
       )}
 
-      {canDelete && (
+      {!space.isPersonal && (
         <>
           <Separator />
-          <section className='border-destructive/50 space-y-4 rounded-lg border p-5'>
-            <div className='space-y-1'>
-              <h3 className='text-destructive font-medium'>Delete space</h3>
-              <p className='text-muted-foreground text-sm'>
-                Permanently remove this space and its data. This cannot be undone.
-              </p>
-            </div>
-            <Button variant='destructive' onClick={() => setShowDeleteDialog(true)}>
-              Delete space
-            </Button>
-            <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-              <SpaceDeleteContent onClose={() => setShowDeleteDialog(false)} />
-            </AlertDialog>
-          </section>
+          <LeaveSpace />
+          {canDelete && (
+            <section className='border-destructive/50 space-y-4 rounded-lg border p-5'>
+              <div className='space-y-1'>
+                <h3 className='text-destructive font-medium'>Delete space</h3>
+                <p className='text-muted-foreground text-sm'>
+                  Permanently remove this space and its data. This cannot be undone.
+                </p>
+              </div>
+              <Button variant='destructive' onClick={() => setShowDeleteDialog(true)}>
+                Delete space
+              </Button>
+              <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+                <SpaceDeleteContent onClose={() => setShowDeleteDialog(false)} />
+              </AlertDialog>
+            </section>
+          )}
         </>
       )}
     </div>

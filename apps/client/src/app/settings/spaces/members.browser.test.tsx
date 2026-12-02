@@ -50,6 +50,7 @@ async function renderMembers(options: SpaceOptions) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   client.setQueryData(queryKeys.spaces.members('family'), [
     { userId: 'me', name: 'Max', isCurrentUser: true, role: { id: SpaceRoleIds.admin, name: 'Admin' } },
+    { userId: 'anna', name: 'Anna', isCurrentUser: false, role: { id: SpaceRoleIds.member, name: 'Member' } },
   ]);
   client.setQueryData(queryKeys.spaces.roles(), roles);
   const value = { space: space(options), user: { id: 'me' } as Api.GetMeUserResponse };
@@ -126,4 +127,37 @@ test('a failed invitation list offers a retry', async () => {
   fail = false;
   await screen.getByRole('button', { name: 'Try again' }).click();
   await expect.element(screen.getByText('No pending invitations.')).toBeVisible();
+});
+
+test('admins remove another member after a confirmation that names the deleted private data', async () => {
+  const removed: string[] = [];
+  worker.use(
+    http.get('*/api/spaces/family/invitations', () => HttpResponse.json([])),
+    http.delete('*/api/spaces/family/members/:userId', ({ params }) => {
+      removed.push(params.userId as string);
+      return new HttpResponse(null, { status: 204 });
+    }),
+    http.get('*/api/spaces/family/members', () =>
+      HttpResponse.json([
+        { userId: 'me', name: 'Max', isCurrentUser: true, role: { id: SpaceRoleIds.admin, name: 'Admin' } },
+      ]),
+    ),
+  );
+  const screen = await renderMembers({ permissions: [SpacePermissions.members.remove] });
+
+  await expect.element(screen.getByRole('button', { name: 'Remove Max' })).not.toBeInTheDocument();
+  await screen.getByRole('button', { name: 'Remove Anna' }).click();
+  const dialog = screen.getByRole('alertdialog');
+  await expect.element(dialog.getByText(/private accounts in this space are deleted/)).toBeVisible();
+  await dialog.getByRole('button', { name: 'Remove member' }).click();
+
+  await expect.element(screen.getByText('Anna')).not.toBeInTheDocument();
+  expect(removed).toEqual(['anna']);
+});
+
+test('members without the remove permission cannot remove anybody', async () => {
+  const screen = await renderMembers({ permissions: [SpacePermissions.members.view] });
+
+  await expect.element(screen.getByText('Anna')).toBeVisible();
+  await expect.element(screen.getByRole('button', { name: 'Remove Anna' })).not.toBeInTheDocument();
 });

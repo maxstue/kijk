@@ -2,7 +2,6 @@ using Kijk.Application.Shared.Identity;
 using Kijk.Application.Shared.Jobs;
 using Kijk.Application.Shared.Persistence;
 using Kijk.Application.Spaces.Shared;
-using Kijk.Domain.Authorization;
 using Kijk.Shared;
 using Microsoft.Extensions.Logging;
 
@@ -23,6 +22,7 @@ public sealed class AccountEraser(
     IAppDbContext dbContext,
     IIdentityProvider identityProvider,
     IJobQueue queue,
+    MembershipRemover membershipRemover,
     ILogger<AccountEraser> logger)
 {
     /// <summary>Runs the deletion. It can run again after a failure.</summary>
@@ -55,6 +55,18 @@ public sealed class AccountEraser(
 
     private async Task<string[]> EraseDataAsync(Guid userId, string authId, CancellationToken cancellationToken)
     {
+        // Lock the shared spaces first, in a fixed order, so members who leave at the same time cannot leave a space
+        // without an administrator or with a stale member count.
+        var sharedSpaceIds = await dbContext.UserSpaces
+            .Where(link => link.UserId == userId && !link.Space.IsPersonal)
+            .Select(link => link.SpaceId)
+            .Order()
+            .ToListAsync(cancellationToken);
+        foreach (var spaceId in sharedSpaceIds)
+        {
+            await membershipRemover.LockSpaceAsync(spaceId, cancellationToken);
+        }
+
         var memberships = await dbContext.UserSpaces
             .Where(link => link.UserId == userId)
             .Select(link => new { link.SpaceId, link.Space.IsPersonal, Members = link.Space.UserSpaces.Count })
@@ -74,55 +86,11 @@ public sealed class AccountEraser(
             }
             else
             {
-                await LeaveSharedSpaceAsync(userId, membership.SpaceId, cancellationToken);
+                await membershipRemover.RemoveAsync(membership.SpaceId, userId, cancellationToken);
             }
         }
 
         await dbContext.Users.Where(item => item.Id == userId).ExecuteDeleteAsync(cancellationToken);
         return providerIds;
-    }
-
-    private async Task LeaveSharedSpaceAsync(Guid userId, Guid spaceId, CancellationToken cancellationToken)
-    {
-        // Private data is the user's alone and goes with them.
-        var privateAccounts = dbContext.Accounts.Where(item => item.SpaceId == spaceId && item.OwnerId == userId).Select(item => item.Id);
-        var privateJobs = dbContext.ImportJobs.Where(item => privateAccounts.Contains(item.AccountId)).Select(item => item.Id);
-        await dbContext.Transactions.Where(item => item.AccountId != null && privateAccounts.Contains(item.AccountId.Value)).ExecuteDeleteAsync(cancellationToken);
-        await dbContext.ImportCandidates.Where(item => privateJobs.Contains(item.ImportJobId)).ExecuteDeleteAsync(cancellationToken);
-        await dbContext.ImportFiles.Where(item => privateJobs.Contains(item.ImportJobId)).ExecuteDeleteAsync(cancellationToken);
-        await dbContext.ImportJobs.Where(item => privateAccounts.Contains(item.AccountId)).ExecuteDeleteAsync(cancellationToken);
-        await dbContext.Accounts.Where(item => item.SpaceId == spaceId && item.OwnerId == userId).ExecuteDeleteAsync(cancellationToken);
-        await dbContext.Budgets.Where(item => item.SpaceId == spaceId && item.OwnerId == userId).ExecuteDeleteAsync(cancellationToken);
-        await dbContext.CategoryRules.Where(item => item.SpaceId == spaceId && item.OwnerId == userId).ExecuteDeleteAsync(cancellationToken);
-
-        // Shared data stays for the other members and is attributed to one of them, an administrator if possible.
-        var others = await dbContext.UserSpaces
-            .Where(link => link.SpaceId == spaceId && link.UserId != userId)
-            .Select(link => new
-            {
-                Link = link,
-                IsAdmin = link.Role.Permissions.Any(permission => permission.Name == SpacePermissions.Space.Delete)
-            })
-            .OrderByDescending(item => item.IsAdmin)
-            .ThenBy(item => item.Link.CreatedAt)
-            .ToListAsync(cancellationToken);
-        var successor = others[0];
-        if (!successor.IsAdmin)
-        {
-            var admin = await dbContext.Roles.FirstAsync(role => role.Id == SpaceRoles.Admin.Id, cancellationToken);
-            successor.Link.ChangeRole(admin);
-            await dbContext.SaveChangesAsync(cancellationToken);
-        }
-
-        var successorId = successor.Link.UserId;
-        await dbContext.Transactions.Where(item => item.SpaceId == spaceId && item.CreatedById == userId)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.CreatedById, successorId), cancellationToken);
-        await dbContext.Budgets.Where(item => item.SpaceId == spaceId && item.CreatedById == userId)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.CreatedById, successorId), cancellationToken);
-        await dbContext.Limits.Where(item => item.SpaceId == spaceId && item.CreatedById == userId)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.CreatedById, successorId), cancellationToken);
-        await dbContext.ImportJobs.Where(item => item.SpaceId == spaceId && item.CreatedById == userId)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.CreatedById, successorId), cancellationToken);
-        await dbContext.UserSpaces.Where(link => link.SpaceId == spaceId && link.UserId == userId).ExecuteDeleteAsync(cancellationToken);
     }
 }
