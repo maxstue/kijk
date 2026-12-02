@@ -45,11 +45,6 @@ public sealed class RemoveMemberHandler(IAppDbContext dbContext, CurrentUser cur
             return Error.NotFound("Space member could not be found");
         }
 
-        if (space.IsPersonal)
-        {
-            return Error.Conflict("Nobody can be removed from a personal space");
-        }
-
         if (await membershipRemover.IsLastAdminAsync(spaceId, userId, cancellationToken))
         {
             return Error.Conflict("The last admin of a space cannot be removed");

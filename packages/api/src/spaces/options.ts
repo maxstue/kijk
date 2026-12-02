@@ -75,11 +75,15 @@ export const leaveMutationOptions = () =>
     onSuccess: (_data, id, _result, { client }) => dropSpace(client, id),
   });
 
-/** Mutation that removes another member; the member list is refetched. */
+/**
+ * Mutation that removes another member; the members and the invitations they sent, which the API revokes, are
+ * refetched.
+ */
 export const removeMemberMutationOptions = () =>
   mutationOptions({
     mutationFn: ({ spaceId, userId }: { spaceId: string; userId: string }) => removeMember(spaceId, userId),
-    onSuccess: (_data, { spaceId }, _result, { client }) => invalidate(client, queryKeys.spaces.members(spaceId)),
+    onSuccess: (_data, { spaceId }, _result, { client }) =>
+      invalidate(client, queryKeys.spaces.members(spaceId), queryKeys.spaces.invitations(spaceId)),
   });
 
 /** Mutation that changes another member's role. */

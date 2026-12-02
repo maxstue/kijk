@@ -119,9 +119,10 @@ test('leaving a space drops its cached data and refetches the remaining spaces',
   client.clear();
 });
 
-test('removing a member refetches the members of that space', async () => {
+test('removing a member refetches the members and pending invitations of that space', async () => {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
   client.setQueryData(queryKeys.spaces.members('family'), []);
+  client.setQueryData(queryKeys.spaces.invitations('family'), []);
   vi.mocked(removeMember).mockResolvedValue();
 
   await client
@@ -131,5 +132,6 @@ test('removing a member refetches the members of that space', async () => {
 
   expect(removeMember).toHaveBeenCalledWith('family', 'anna');
   expect(client.getQueryState(queryKeys.spaces.members('family'))?.isInvalidated).toBe(true);
+  expect(client.getQueryState(queryKeys.spaces.invitations('family'))?.isInvalidated).toBe(true);
   client.clear();
 });
