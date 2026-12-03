@@ -31,8 +31,8 @@ runs:
       shell: bash
       env:
         # Updated together with the deploy container image by Renovate (see renovate.json).
-        RAILWAY_CLI_VERSION: v5.75.0
-        RAILWAY_CLI_SHA256: 28fca554b4862a1129d4976223e91ec828b9d402196a3ba823b83a7b06b6440e
+        RAILWAY_CLI_VERSION: v5.77.1
+        RAILWAY_CLI_SHA256: 3d3a47b3c19c9c9cd59415437b524e842bc585ed4e6e8f8ff102310c53eab3bf
       run: |
         set -euo pipefail
 
