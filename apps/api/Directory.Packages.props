@@ -36,21 +36,21 @@
     </PackageVersion>
     <!-- Logging -->
     <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
-    <PackageVersion Include="Serilog.Expressions" Version="5.0.0" />
+    <PackageVersion Include="Serilog.Expressions" Version="5.1.0" />
     <!-- Telemetry: Sentry and PostHog receive the same traces (OTLP) and the same scrubbed errors. The OpenTelemetry
          packages are pinned above the 1.12 line that Sentry.OpenTelemetry.Exporter references (known advisories). -->
     <PackageVersion Include="Sentry" Version="6.13.0" />
     <PackageVersion Include="Sentry.AspNetCore" Version="6.13.0" />
     <PackageVersion Include="Sentry.Serilog" Version="6.13.0" />
     <PackageVersion Include="Sentry.OpenTelemetry.Exporter" Version="6.13.0" />
-    <PackageVersion Include="PostHog" Version="2.26.5" />
+    <PackageVersion Include="PostHog" Version="2.32.1" />
     <PackageVersion Include="OpenTelemetry" Version="1.21.0" />
     <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.21.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.21.0" />
     <!-- Linting -->
-    <PackageVersion Include="SonarAnalyzer.CSharp" Version="10.37.0.15768">
+    <PackageVersion Include="SonarAnalyzer.CSharp" Version="10.38.0.16364">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageVersion>
@@ -59,15 +59,15 @@
     <PackageVersion Include="Respawn" Version="7.0.0" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
     <PackageVersion Include="TngTech.ArchUnitNET.TUnit" Version="0.13.5" />
-    <PackageVersion Include="TUnit" Version="1.87.12" />
+    <PackageVersion Include="TUnit" Version="1.90.2" />
     <!-- AI -->
     <PackageVersion Include="Microsoft.Extensions.AI.Abstractions" Version="10.11.1" />
     <PackageVersion Include="Microsoft.Extensions.AI.OpenAI" Version="10.11.1" />
     <!-- Background jobs -->
-    <PackageVersion Include="WolverineFx" Version="6.64.2" />
-    <PackageVersion Include="WolverineFx.EntityFrameworkCore" Version="6.64.2" />
-    <PackageVersion Include="WolverineFx.Postgresql" Version="6.64.2" />
-    <PackageVersion Include="WolverineFx.RuntimeCompilation" Version="6.64.2" />
+    <PackageVersion Include="WolverineFx" Version="6.67.0" />
+    <PackageVersion Include="WolverineFx.EntityFrameworkCore" Version="6.67.0" />
+    <PackageVersion Include="WolverineFx.Postgresql" Version="6.67.0" />
+    <PackageVersion Include="WolverineFx.RuntimeCompilation" Version="6.67.0" />
     <!-- Other -->
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
     <PackageVersion Include="FluentValidation" Version="12.2.0" />
