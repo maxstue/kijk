@@ -39,3 +39,6 @@ lerna-debug.log*
 
 # Pnpm
 .pnpm-store
+
+# Kubb incremental generation cache
+kubb-lock.json
