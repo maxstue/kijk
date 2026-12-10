@@ -60,11 +60,6 @@
         "resolved": "0.11.0",
         "contentHash": "ovNrFIuKTbeNYx+1Tne8DkY/nJ+bRoS0/bTrCBzeAuMvLbX2nJprwcdRqZIwwLRsaghqBU932QvJ6mryTycc/A=="
       },
-      "csFastFloat": {
-        "type": "Transitive",
-        "resolved": "4.1.6",
-        "contentHash": "ktLZtwatP5eTJc5bTWXa4xhLS7npzyIQKEkMEAE5zGHdx3WL8RNDEZWM7xT3Hkb8VkFoDfsHGWKdNRyueHb1QA=="
-      },
       "DbExceptionClassifier.Common": {
         "type": "Transitive",
         "resolved": "1.0.2",
@@ -1213,7 +1208,7 @@
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, )",
           "Microsoft.Extensions.AI.Abstractions": "[10.11.1, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
-          "Sep": "[0.18.0, )",
+          "Sep": "[0.19.0, )",
           "UnitsNet": "[5.75.1, )"
         }
       },
@@ -1548,12 +1543,9 @@
       },
       "Sep": {
         "type": "CentralTransitive",
-        "requested": "[0.18.0, )",
-        "resolved": "0.18.0",
-        "contentHash": "9ZzzGyquBR+z2T7VMMLQMY1ydx8MrX6McZkB5uep0IB8WeolsmKgOplZAxIsLRb5ehO+ZrULJKoIosloUtMylQ==",
-        "dependencies": {
-          "csFastFloat": "4.1.6"
-        }
+        "requested": "[0.19.0, )",
+        "resolved": "0.19.0",
+        "contentHash": "QxjVMrXvkX+GTqQ9YUHinl55D6j+mEjqweRpSUIHd3ArL5mXBA5dAc8C8F8X45SUjtFb9nQUMKbP+HMG4Ew0Lg=="
       },
       "Serilog.AspNetCore": {
         "type": "CentralTransitive",
