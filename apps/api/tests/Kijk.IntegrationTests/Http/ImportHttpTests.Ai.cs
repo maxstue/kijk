@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -292,18 +293,9 @@ public partial class ImportHttpTests
     /// </summary>
     private sealed class CategorizingChatClient(string? categoryName) : IChatClient
     {
-        private readonly List<string> _requests = [];
+        private readonly ConcurrentQueue<string> _requests = [];
 
-        public IReadOnlyList<string> Requests
-        {
-            get
-            {
-                lock (_requests)
-                {
-                    return [.. _requests];
-                }
-            }
-        }
+        public IReadOnlyCollection<string> Requests => _requests;
 
         public Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
         {
@@ -314,10 +306,7 @@ public partial class ImportHttpTests
                 return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, "{}")));
             }
 
-            lock (_requests)
-            {
-                _requests.Add(text);
-            }
+            _requests.Enqueue(text);
 
             if (categoryName is null)
             {
