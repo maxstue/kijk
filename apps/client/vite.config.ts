@@ -1,3 +1,6 @@
+import { glob, rm } from 'node:fs/promises';
+import path from 'node:path';
+
 import posthogRollupPlugin from '@posthog/rollup-plugin';
 import babel from '@rolldown/plugin-babel';
 import { sentryVitePlugin } from '@sentry/vite-plugin';
@@ -6,7 +9,27 @@ import { devtools as tanstackDevtools } from '@tanstack/devtools-vite';
 import { tanstackStart } from '@tanstack/react-start/plugin/vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { nitro } from 'nitro/vite';
-import { defineConfig, loadEnv, lazyPlugins } from 'vite-plus';
+import { defineConfig, loadEnv, lazyPlugins, type Plugin } from 'vite-plus';
+
+/**
+ * Deletes all source maps from the build output after every plugin has written its bundle, so uploaded maps are never
+ * served.
+ *
+ * @returns The plugin.
+ */
+function deleteSourceMaps(): Plugin {
+  return {
+    name: 'kijk:delete-source-maps',
+    enforce: 'post',
+    async closeBundle() {
+      for (const directory of ['dist', '.output']) {
+        for await (const file of glob('**/*.map', { cwd: directory })) {
+          await rm(path.join(directory, file), { force: true });
+        }
+      }
+    },
+  };
+}
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
@@ -43,23 +66,23 @@ export default defineConfig(({ mode }) => {
       react(),
       babel({ presets: [reactCompilerPreset()] }),
       tailwindcss(),
-      // Both tools get the same source maps. PostHog runs first; the last uploader deletes the maps from the build.
+      // Both tools upload the same source maps in `writeBundle`, and neither deletes them: Sentry's plugin is
+      // `enforce: 'pre'` and runs before PostHog, so a deletion there would leave PostHog without maps.
+      // `deleteSourceMaps` removes every map once all uploads are done.
       posthogRollupPlugin({
         host: env.POSTHOG_HOST,
         personalApiKey: env.POSTHOG_API_KEY ?? '',
         projectId: env.POSTHOG_PROJECT_ID,
-        sourcemaps: { deleteAfterUpload: !sentryUpload, enabled: posthogUpload },
+        sourcemaps: { deleteAfterUpload: false, enabled: posthogUpload },
       }),
       sentryVitePlugin({
         authToken: env.SENTRY_AUTH_TOKEN,
         disable: env.SENTRY_ENABLE !== 'true',
         org: 'maxstue',
         project: 'kijk-client',
-        sourcemaps: {
-          filesToDeleteAfterUpload: ['./dist/**/*.map', './.output/**/*.map'],
-        },
         telemetry: env.SENTRY_ENABLE_TELEMETRY === 'true',
       }),
+      sentryUpload || posthogUpload ? deleteSourceMaps() : null,
     ]),
     resolve: {
       dedupe: ['react', 'react-dom', '@clerk/shared'],
