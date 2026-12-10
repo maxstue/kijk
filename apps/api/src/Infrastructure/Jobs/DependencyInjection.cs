@@ -94,6 +94,8 @@ public static class JobsDependencyInjection
         public void Configure(WolverineOptions options)
         {
             options.Durability.Mode = jobs.Value.DurabilityMode;
+            // The node assignment health check runs every few seconds and would otherwise start a trace each time.
+            options.Durability.NodeAssignmentHealthCheckTracingEnabled = false;
             if (!jobs.Value.CleanupSchedulesEnabled && !environment.IsEnvironment(TestingEnvironment))
             {
                 logger.LogWarning(
