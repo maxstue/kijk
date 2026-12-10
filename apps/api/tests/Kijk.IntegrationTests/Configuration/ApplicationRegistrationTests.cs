@@ -4,6 +4,7 @@ using Kijk.Application.Imports.Detection;
 using Kijk.Application.Imports.Shared;
 using Kijk.Application.Shared.Identity;
 using Kijk.Application.Shared.Jobs;
+using Kijk.Application.Spaces.Shared;
 using Kijk.Application.Units.Shared;
 using Kijk.Application.Users.Delete;
 using Kijk.Infrastructure;
@@ -48,7 +49,7 @@ public class ApplicationRegistrationTests
             .Where(static type => type is { IsClass: true, IsAbstract: false }
                 && (type.Name.EndsWith("Handler", StringComparison.Ordinal)
                     || type.Name.EndsWith("Processor", StringComparison.Ordinal)))
-            .Concat([typeof(ImportFileReader), typeof(AccountEraser), typeof(ICsvFormatDetector),
+            .Concat([typeof(ImportFileReader), typeof(AccountEraser), typeof(MembershipRemover), typeof(ICsvFormatDetector),
                 typeof(ITransactionCategorizer), typeof(IUnitConversionService)]);
 
         foreach (var serviceType in featureServices)

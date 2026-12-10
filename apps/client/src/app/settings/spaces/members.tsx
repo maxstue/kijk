@@ -21,6 +21,7 @@ import { useSpaceSettings } from './context';
 import { PendingInvitations } from './invitations';
 import { InviteDialog } from './invite-dialog';
 import { MemberRoleSelect } from './member-role-select';
+import { RemoveMember } from './remove-member';
 
 /**
  * Members page: member list with roles, invitations for admins of shared spaces, the user's own permissions and the
@@ -31,6 +32,7 @@ export function SpaceMembers() {
   const { data: members } = useSuspenseQuery(spacesOptions.membersQueryOptions(space.id));
   const { data: roles } = useSuspenseQuery(spacesOptions.rolesQueryOptions());
   const canAssignRoles = hasSpacePermission(space, SpacePermissions.members.assignRole);
+  const canRemove = !space.isPersonal && hasSpacePermission(space, SpacePermissions.members.remove);
   // Personal spaces are never shared.
   const canInvite = !space.isPersonal && hasSpacePermission(space, SpacePermissions.members.invite);
   const [showInvite, setShowInvite] = useState(false);
@@ -60,11 +62,16 @@ export function SpaceMembers() {
               {member.name}
               {member.isCurrentUser && <span className='text-muted-foreground font-normal'> (you)</span>}
             </div>
-            {canAssignRoles && !member.isCurrentUser ? (
-              <MemberRoleSelect spaceId={space.id} member={member} roles={roles} />
-            ) : (
-              <span className='bg-muted rounded-md px-2.5 py-1 text-sm'>{member.role.name}</span>
-            )}
+            <div className='flex items-center gap-2'>
+              {canAssignRoles && !member.isCurrentUser ? (
+                <MemberRoleSelect spaceId={space.id} member={member} roles={roles} />
+              ) : (
+                <span className='bg-muted rounded-md px-2.5 py-1 text-sm'>{member.role.name}</span>
+              )}
+              {canRemove && !member.isCurrentUser && (
+                <RemoveMember member={member} spaceId={space.id} spaceName={space.name} />
+              )}
+            </div>
           </CardContent>
         ))}
       </Card>

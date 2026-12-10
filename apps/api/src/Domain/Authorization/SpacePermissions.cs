@@ -107,6 +107,9 @@ public static class SpacePermissions
 
         /// <summary>Invite people to a shared space and manage pending invitations.</summary>
         public const string Invite = "members:invite";
+
+        /// <summary>Remove other members from a shared space.</summary>
+        public const string Remove = "members:remove";
     }
 
     /// <summary>
@@ -131,6 +134,7 @@ public static class SpacePermissions
         new(new("b3f0d6a2-6c1e-4f57-9a0d-2e8c4b7f1a14"), Finances.Configure),
         new(new("b3f0d6a2-6c1e-4f57-9a0d-2e8c4b7f1a15"), Budgets.Plan),
         new(new("b3f0d6a2-6c1e-4f57-9a0d-2e8c4b7f1a16"), Finances.Export),
-        new(new("b3f0d6a2-6c1e-4f57-9a0d-2e8c4b7f1a17"), Members.Invite)
+        new(new("b3f0d6a2-6c1e-4f57-9a0d-2e8c4b7f1a17"), Members.Invite),
+        new(new("b3f0d6a2-6c1e-4f57-9a0d-2e8c4b7f1a18"), Members.Remove)
     ];
 }
