@@ -142,7 +142,7 @@ public class AccountDeletionHttpTests
     {
         private readonly ConcurrentBag<string> _deleted = [];
 
-        public IReadOnlyCollection<string> Deleted => [.. _deleted];
+        public IReadOnlyCollection<string> Deleted => _deleted;
 
         public Task<ExternalIdentity> GetAsync(string authId, CancellationToken cancellationToken) =>
             Task.FromResult(new ExternalIdentity(null, null, null, null));
