@@ -143,7 +143,6 @@ public class TelemetryWiringTests
             builder.Configuration.AddInMemoryCollection(railway);
             builder.Configuration["Sentry:Dsn"] = null;
             builder.Configuration["PostHog:ProjectToken"] = null;
-            builder.Configuration["Telemetry:TracesSampleRate"] = "0";
         }
         builder.WebHost.UseKestrel(options => options.Listen(IPAddress.Loopback, 0));
         builder.AddTelemetryTracking();

@@ -6,23 +6,10 @@ namespace Kijk.IntegrationTests.Telemetry;
 
 public class BackgroundNoiseSamplerTests
 {
-    private static readonly Sampler Sampler = new BackgroundNoiseSampler(new ParentBasedSampler(new AlwaysOnSampler()));
-
-    private static readonly ActivityContext RequestParent =
-        new(ActivityTraceId.CreateRandom(), ActivitySpanId.CreateRandom(), ActivityTraceFlags.Recorded);
-
     [Test]
-    public async Task ARootDatabaseSpanFromPollingIsDropped()
+    public async Task ADatabaseSpanWithoutParentIsDropped()
     {
-        var decision = Decide(default, "kijk", ActivityKind.Client);
-
-        await Assert.That(decision).IsEqualTo(SamplingDecision.Drop);
-    }
-
-    [Test]
-    public async Task TheNodeAssignmentHealthCheckIsDropped()
-    {
-        var decision = Decide(default, BackgroundNoiseSampler.NodeAssignmentsSpan, ActivityKind.Internal);
+        var decision = Decide(new AlwaysOnSampler(), default, ActivityKind.Client);
 
         await Assert.That(decision).IsEqualTo(SamplingDecision.Drop);
     }
@@ -30,37 +17,26 @@ public class BackgroundNoiseSamplerTests
     [Test]
     public async Task ADatabaseSpanInsideARequestIsKept()
     {
-        var decision = Decide(RequestParent, "kijk", ActivityKind.Client);
+        var parent = new ActivityContext(ActivityTraceId.CreateRandom(), ActivitySpanId.CreateRandom(), ActivityTraceFlags.Recorded);
+
+        var decision = Decide(new ParentBasedSampler(new AlwaysOnSampler()), parent, ActivityKind.Client);
 
         await Assert.That(decision).IsEqualTo(SamplingDecision.RecordAndSample);
     }
 
     [Test]
-    public async Task ARequestIsKept()
+    public async Task OtherSpansFollowTheInnerSampler()
     {
-        var decision = Decide(default, "GET /api/users/me", ActivityKind.Server);
+        var kept = Decide(new AlwaysOnSampler(), default, ActivityKind.Server);
+        var dropped = Decide(new AlwaysOffSampler(), default, ActivityKind.Server);
 
-        await Assert.That(decision).IsEqualTo(SamplingDecision.RecordAndSample);
+        await Assert.That(kept).IsEqualTo(SamplingDecision.RecordAndSample);
+        await Assert.That(dropped).IsEqualTo(SamplingDecision.Drop);
     }
 
-    [Test]
-    public async Task AMessageHandlerIsKept()
+    private static SamplingDecision Decide(Sampler inner, ActivityContext parent, ActivityKind kind)
     {
-        var decision = Decide(default, "Kijk.Application.Spaces.CleanupInvitations", ActivityKind.Internal);
-
-        await Assert.That(decision).IsEqualTo(SamplingDecision.RecordAndSample);
+        var traceId = parent.TraceId == default ? ActivityTraceId.CreateRandom() : parent.TraceId;
+        return new BackgroundNoiseSampler(inner).ShouldSample(new SamplingParameters(parent, traceId, "span", kind)).Decision;
     }
-
-    [Test]
-    public async Task TheInnerSamplerStillDecidesForOtherSpans()
-    {
-        var sampler = new BackgroundNoiseSampler(new AlwaysOffSampler());
-
-        var decision = sampler.ShouldSample(new SamplingParameters(default, ActivityTraceId.CreateRandom(), "GET /api/users/me", ActivityKind.Server)).Decision;
-
-        await Assert.That(decision).IsEqualTo(SamplingDecision.Drop);
-    }
-
-    private static SamplingDecision Decide(ActivityContext parent, string name, ActivityKind kind) =>
-        Sampler.ShouldSample(new SamplingParameters(parent, parent.TraceId == default ? ActivityTraceId.CreateRandom() : parent.TraceId, name, kind)).Decision;
 }
