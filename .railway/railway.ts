@@ -73,8 +73,9 @@ export default defineRailway(() => {
     tracing: { enabled: true },
     env: {
       ...otelExportersOff,
+      // Server AI stays off until the local-AI benchmark (QUEST-177) shows whether a provider is still needed.
       Ai__ApiKey: preserve(),
-      Ai__Enabled: 'true',
+      Ai__Enabled: 'false',
       Auth__Authority: 'https://clerk.kijk.justmax.xyz',
       Auth__AuthorizedParties__0: APP_URL,
       Auth__SecretKey: preserve(),
