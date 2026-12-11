@@ -1,5 +1,6 @@
 import { hydrateTheme } from '@kijk/core/stores/theme-store';
 import { createRouter } from '@tanstack/react-router';
+import { getGlobalStartContext } from '@tanstack/react-start';
 
 import { routeTree } from '@/routeTree.gen';
 import { serverAuth } from '@/server/session';
@@ -14,7 +15,11 @@ import { TracingService } from '@/shared/lib/tracing';
 
 /** Creates an isolated router and query cache for every server request. */
 export function getRouter() {
+  const nonce = import.meta.env.SSR
+    ? getGlobalStartContext()?.cspNonce
+    : document.querySelector<HTMLMetaElement>('meta[name="csp-nonce"]')?.content;
   const router = createRouter({
+    ssr: { nonce },
     context: { auth: serverAuth, queryClient: createQueryClient() },
     defaultErrorComponent: RouteError,
     defaultOnCatch: (error) => ErrorService.captureException(error),

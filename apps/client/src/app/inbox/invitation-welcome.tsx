@@ -59,6 +59,11 @@ export function InvitationWelcome({ onJoined, onLater }: Props) {
         <ShieldCheckIcon aria-hidden className='mt-0.5 size-4 shrink-0' />
         {membershipPrivacyNote}
       </p>
+      <p className='text-muted-foreground text-center text-sm'>
+        <a className='underline' href='/privacy?lang=en#invitations' rel='noopener' target='_blank'>
+          How we use invitation data
+        </a>
+      </p>
       {invitations.length === 0 ? (
         <Button className='self-center' onClick={onLater}>
           Continue

@@ -18,7 +18,7 @@ setup('authenticate the E2E user', async ({ page }) => {
     throw new Error('E2E_CLERK_USER_EMAIL must contain the email address of a Clerk test user.');
   }
 
-  await page.goto('/privacy');
+  await page.goto('/auth');
   await clerk.signIn({ emailAddress, page });
   await page.goto('/');
 

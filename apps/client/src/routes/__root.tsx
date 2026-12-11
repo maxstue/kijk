@@ -1,5 +1,13 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { ClientOnly, HeadContent, Outlet, Scripts, createRootRouteWithContext } from '@tanstack/react-router';
+import {
+  ClientOnly,
+  HeadContent,
+  Outlet,
+  Scripts,
+  createRootRouteWithContext,
+  useLocation,
+  useRouter,
+} from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { Suspense } from 'react';
 
@@ -10,6 +18,7 @@ import { RootDevtools } from '@/app/root/devtools';
 import { Favicon } from '@/app/root/favicon';
 import { themeScript } from '@/app/root/theme-script';
 import { InitLoader } from '@/shared/components/ui/loaders/init-loader';
+import { isLegalPage } from '@/shared/lib/legal-pages';
 import type { AuthGateway } from '@/shared/runtime/auth';
 
 import appCss from '@kijk/ui/globals.css?url';
@@ -46,14 +55,17 @@ interface RootDocumentProps {
 }
 
 function RootDocument({ children }: RootDocumentProps) {
+  const pathname = useLocation({ select: (location) => location.pathname });
+  const nonce = useRouter().options.ssr?.nonce;
+  const needsAuth = pathname !== '/' && !isLegalPage(pathname);
   return (
     <html lang='en' suppressHydrationWarning>
       <head>
         <HeadContent />
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} nonce={nonce} />
       </head>
       <body>
-        <WebAuthProvider>{children}</WebAuthProvider>
+        {needsAuth ? <WebAuthProvider nonce={nonce}>{children}</WebAuthProvider> : children}
         <Scripts />
       </body>
     </html>

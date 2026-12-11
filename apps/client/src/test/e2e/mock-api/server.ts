@@ -6,6 +6,7 @@ import { getResponse } from 'msw';
 
 import { mockApiOrigin } from './config.ts';
 import { configureDashboard, handlers, resetMockApi } from './handlers.ts';
+import { asGuest } from './shared-spaces.ts';
 
 /** A request as the BFF sent it upstream; the bearer token itself is never recorded. */
 export interface UpstreamRequest {
@@ -52,6 +53,10 @@ async function handle(request: Request) {
   }
   if (pathname === '/__e2e/dashboard' && request.method === 'POST') {
     configureDashboard(await request.json());
+    return new Response(null, { status: 204 });
+  }
+  if (pathname === '/__e2e/guest' && request.method === 'POST') {
+    asGuest((await request.json()).enabled === true);
     return new Response(null, { status: 204 });
   }
   if (pathname === '/__e2e/requests') {
