@@ -6,13 +6,13 @@ import { PrivacyRights } from '@/app/privacy/rights';
 import { PrivacyTelemetry } from '@/app/privacy/telemetry';
 
 export const Route = createFileRoute('/privacy')({
-  validateSearch: (search: Record<string, unknown>): { lang?: 'en' } => (search.lang === 'en' ? { lang: 'en' } : {}),
+  validateSearch: (search: Record<string, unknown>): { lang?: 'de' } => (search.lang === 'de' ? { lang: 'de' } : {}),
   component: PrivacyPolicy,
 });
 
 function PrivacyPolicy() {
   const { lang } = Route.useSearch();
-  const english = lang === 'en';
+  const english = lang !== 'de';
 
   return (
     <main className='mx-auto max-w-3xl space-y-8 px-4 py-12' lang={english ? 'en' : 'de'}>
@@ -21,13 +21,13 @@ function PrivacyPolicy() {
           className='underline'
           hrefLang={english ? 'de' : 'en'}
           lang={english ? 'de' : 'en'}
-          search={english ? {} : { lang: 'en' }}
+          search={english ? { lang: 'de' } : {}}
           to='/privacy'
         >
           {english ? 'Deutsch' : 'English'}
         </Link>
         <h1 className='text-3xl font-semibold'>{english ? 'Privacy Policy' : 'Datenschutzerklärung'}</h1>
-        {english && <p>The German version is authoritative.</p>}
+        {!english && <p>Die englische Fassung ist maßgeblich.</p>}
         <p>
           {english
             ? 'Kijk stores what you enter and import so you can track consumption and finances. In shared spaces, members see shared data and only their own private data. People you invite by name or e-mail get an invitation in Kijk or a sign-up e-mail from Clerk. We use limited technical data to keep Kijk running. Optional analytics and browser performance tracing start only with your consent. You can export your data or delete your account in the app.'
