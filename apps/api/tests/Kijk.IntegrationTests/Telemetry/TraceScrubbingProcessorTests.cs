@@ -3,6 +3,7 @@ using Kijk.Infrastructure.Telemetry;
 
 namespace Kijk.IntegrationTests.Telemetry;
 
+[NotInParallel]
 public class TraceScrubbingProcessorTests
 {
     private const string SourceName = "Kijk.Tests.Scrubbing";
@@ -72,6 +73,32 @@ public class TraceScrubbingProcessorTests
         new TraceScrubbingProcessor().OnEnd(activity);
 
         await Assert.That(activity.Recorded).IsTrue();
+    }
+
+    [Test]
+    [Arguments("Npgsql", false, false)]
+    [Arguments("Npgsql", true, true)]
+    [Arguments("System.Net.Http", false, true)]
+    public async Task OnlyParentlessDatabaseSpansAreDropped(string sourceName, bool hasParent, bool expectedRecorded)
+    {
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = source => source.Name == sourceName,
+            Sample = static (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded
+        };
+        ActivitySource.AddActivityListener(listener);
+        // Root activities must not inherit the test runner's activity.
+        Activity.Current = null;
+        using var source = new ActivitySource(sourceName);
+        var parent = hasParent
+            ? new ActivityContext(ActivityTraceId.CreateRandom(), ActivitySpanId.CreateRandom(), ActivityTraceFlags.Recorded)
+            : default;
+        using var activity = source.StartActivity("client", ActivityKind.Client, parent)!;
+        activity.Stop();
+
+        new TraceScrubbingProcessor().OnEnd(activity);
+
+        await Assert.That(activity.Recorded).IsEqualTo(expectedRecorded);
     }
 
     private static ActivityListener Listen()

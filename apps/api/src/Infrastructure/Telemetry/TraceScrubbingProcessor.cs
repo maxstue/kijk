@@ -6,7 +6,7 @@ namespace Kijk.Infrastructure.Telemetry;
 /// <summary>
 /// Reduces every finished span to technical fields before any exporter sees it, so Sentry and PostHog receive the same
 /// spans. Only allowlisted attributes remain: SQL text, connection details, URLs, client addresses and exception
-/// messages never leave the process.
+/// messages never leave the process. Parentless Npgsql spans from background polling are excluded from export.
 /// </summary>
 internal sealed class TraceScrubbingProcessor : BaseProcessor<Activity>
 {
@@ -30,9 +30,11 @@ internal sealed class TraceScrubbingProcessor : BaseProcessor<Activity>
     /// <inheritdoc />
     public override void OnEnd(Activity data)
     {
-        // Span events (exception message, stack trace and SQL error details) cannot be edited, so spans that carry one are
-        // not exported. The failure itself reaches both tools as an error and as the error status of the request span.
-        if (data.Events.Any(spanEvent => spanEvent.Name == ExceptionEvent))
+        // SamplingParameters has no activity source. Filter Npgsql here, before all exporters,
+        // so parentless HTTP calls remain observable. Exception events cannot be scrubbed, so
+        // those spans are excluded too; failures still reach error reporting and the request status.
+        if (data.Source.Name == "Npgsql" && data.ParentSpanId == default
+            || data.Events.Any(spanEvent => spanEvent.Name == ExceptionEvent))
         {
             data.ActivityTraceFlags = ActivityTraceFlags.None;
             return;

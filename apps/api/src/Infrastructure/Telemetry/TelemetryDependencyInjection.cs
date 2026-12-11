@@ -121,7 +121,7 @@ internal static class TelemetryDependencyInjection
                         new("deployment.environment.name", environment.EnvironmentName.ToLowerInvariant()),
                         new("deployment.environment", environment.EnvironmentName.ToLowerInvariant())
                     ]))
-                .SetSampler(new BackgroundNoiseSampler(sampler));
+                .SetSampler(sampler);
         });
     }
 
