@@ -7,6 +7,14 @@ import { HttpResponse, delay, http } from 'msw';
 
 import type { Resource } from '@/shared/types/domain';
 
+import {
+  newSpaceId,
+  resetSharedSpaces,
+  sharedAccounts,
+  sharedSpacesHandlers,
+  sharedSpacesUser,
+} from './shared-spaces.ts';
+
 const unitId = '00000000-0000-4000-8000-000000000002';
 
 /** The E2E user administrates its space, so it gets every space permission. */
@@ -78,10 +86,10 @@ const initialDefaultSpaceId = currentUser.user.spaces[0]!.id;
 let defaultSpaceId: string | null = initialDefaultSpaceId;
 const getCurrentUser = () => ({
   ...currentUser,
-  user: {
+  user: sharedSpacesUser({
     ...currentUser.user,
     spaces: currentUser.user.spaces.map((space) => ({ ...space, isDefault: space.id === defaultSpaceId })),
-  },
+  }),
 });
 
 /** Controls only the fake upstream; production authentication and the BFF remain unchanged. */
@@ -127,6 +135,7 @@ export function configureDashboard(scenario: Partial<DashboardScenario>) {
 
 /** Restores the initial data so that every test starts from the same state. */
 export function resetMockApi() {
+  resetSharedSpaces();
   resources.clear();
   guide = { ...initialGuide };
   dashboardScenario = {
@@ -145,6 +154,10 @@ export function resetMockApi() {
 
 /** Fake responses of the .NET API, served behind the BFF by `server.ts`. */
 export const handlers = [
+  ...sharedSpacesHandlers,
+  http.get(`*/api/spaces/${newSpaceId}/accounts`, ({ request }) =>
+    HttpResponse.json(toListPage(sharedAccounts(), request)),
+  ),
   http.get('*/api/users/me/guide', () => HttpResponse.json(guide)),
   http.delete('*/api/users/me/guide', () => {
     guide = { guideVersion: 1, guideCompletedVersion: 0, guideCompletedSteps: [], guideCompletedAt: null };
@@ -195,7 +208,6 @@ export const handlers = [
     ),
   ),
   http.get('*/api/users/me', () => HttpResponse.json(getCurrentUser())),
-  http.get('*/api/users/me/invitations', () => HttpResponse.json([])),
   http.get('*/api/users/me/features', () =>
     HttpResponse.json({ aiImport: true, finances: dashboardScenario.finances }),
   ),

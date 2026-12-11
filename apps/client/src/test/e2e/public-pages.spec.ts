@@ -5,7 +5,8 @@ import { expect, test } from './fixtures';
 test('public pages deliver their content before JavaScript runs', async ({ request }) => {
   for (const [path, content] of [
     ['/', 'Understand and plan what you use.'],
-    ['/privacy', 'Privacy Policy'],
+    ['/privacy', 'Datenschutzerklärung'],
+    ['/privacy?lang=en', 'Privacy Policy'],
     ['/terms', 'Terms of Service'],
     ['/imprint', 'Imprint'],
   ]) {
@@ -23,8 +24,12 @@ test('shows the privacy policy', async ({ page }) => {
   await page.goto('/privacy');
 
   await expect(page).toHaveTitle(/Kijk/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Datenschutzerklärung' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Widerspruchsrecht/ })).toBeVisible();
+  await expect(page.getByRole('table').getByText('kijk-cookie_consent')).toBeVisible();
+  await page.getByRole('link', { name: 'English' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Privacy Policy' })).toBeVisible();
-  await expect(page.getByRole('heading', { level: 2, name: 'Technical error reporting' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Technical error reporting' })).toBeVisible();
 });
 
 test('shows the terms of service', async ({ page }) => {
