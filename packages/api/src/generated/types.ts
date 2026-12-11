@@ -4989,17 +4989,9 @@ export type SpacesChangeMemberRoleResponses = {
 export type SpacesChangeMemberRoleResponse = SpacesChangeMemberRoleStatus200;
 
 export type SpacesRemoveMemberPath = {
-  /**
-   * Format: `uuid`
-   *
-   * @type string
-   */
+  /** Format: `uuid` */
   id: string;
-  /**
-   * Format: `uuid`
-   *
-   * @type string
-   */
+  /** Format: `uuid` */
   userId: string;
 };
 
@@ -5038,11 +5030,7 @@ export type SpacesRemoveMemberResponses = {
 export type SpacesRemoveMemberResponse = SpacesRemoveMemberStatus204;
 
 export type SpacesLeavePath = {
-  /**
-   * Format: `uuid`
-   *
-   * @type string
-   */
+  /** Format: `uuid` */
   id: string;
 };
 
