@@ -45,12 +45,17 @@ export default defineConfig(({ mode }) => {
       tailwindcss(),
       // Both tools get the same source maps. Sentry's plugin is `enforce: 'pre'`, so Sentry uploads first and
       // PostHog, as the last uploader, deletes the maps from the build. Sentry deletes them only without PostHog.
-      posthogRollupPlugin({
-        host: env.POSTHOG_HOST,
-        personalApiKey: env.POSTHOG_API_KEY ?? '',
-        projectId: env.POSTHOG_PROJECT_ID,
-        sourcemaps: { deleteAfterUpload: true, enabled: posthogUpload },
-      }),
+      // PostHog only runs for the browser bundle: the SSR build emits no source maps, and PostHog's CLI fails on
+      // chunks without one.
+      {
+        ...posthogRollupPlugin({
+          host: env.POSTHOG_HOST,
+          personalApiKey: env.POSTHOG_API_KEY ?? '',
+          projectId: env.POSTHOG_PROJECT_ID,
+          sourcemaps: { deleteAfterUpload: true, enabled: posthogUpload },
+        }),
+        applyToEnvironment: (environment) => environment.name === 'client',
+      },
       sentryVitePlugin({
         authToken: env.SENTRY_AUTH_TOKEN,
         disable: env.SENTRY_ENABLE !== 'true',
