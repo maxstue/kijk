@@ -111,10 +111,6 @@ internal static class TelemetryDependencyInjection
             Sampler sampler = options.TracesSampleRate <= 0
                 ? new AlwaysOffSampler()
                 : new ParentBasedSampler(new TraceIdRatioBasedSampler(options.TracesSampleRate));
-            if (railway)
-            {
-                sampler = new ParentBasedSampler(new AlwaysOnSampler());
-            }
 
             tracing
                 .ConfigureResource(resource => resource

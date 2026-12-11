@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using OpenTelemetry.Exporter;
 using OpenTelemetry.Trace;
 using Testcontainers.PostgreSql;
 
@@ -126,6 +127,32 @@ public class TelemetryWiringTests
         }
     }
 
+    [Test]
+    [Arguments("0", true, false)]
+    [Arguments("1", false, false)]
+    [Arguments("1", true, true)]
+    public async Task RailwayRespectsConfiguredSamplingAndRemoteParent(string rate, bool parentRecorded, bool expectedExport)
+    {
+        await using var recorder = Recorder.Start();
+        var configuration = new Dictionary<string, string?>
+        {
+            ["OTEL_EXPORTER_OTLP_ENDPOINT"] = recorder.BaseAddress.ToString(),
+            ["Telemetry:TracesSampleRate"] = rate
+        };
+        await using var app = await StartAsync(recorder, configuration);
+        var parent = new ActivityContext(ActivityTraceId.CreateRandom(), ActivitySpanId.CreateRandom(),
+            parentRecorded ? ActivityTraceFlags.Recorded : ActivityTraceFlags.None, isRemote: true);
+        using (var source = new ActivitySource("Wolverine"))
+        {
+            using var span = source.StartActivity("sampling-test", ActivityKind.Internal, parent);
+        }
+
+        app.Services.GetRequiredService<TracerProvider>().ForceFlush();
+
+        await Assert.That(recorder.Requests.Any(request => request.Body.Contains("sampling-test", StringComparison.Ordinal)))
+            .IsEqualTo(expectedExport);
+    }
+
     private static async Task<WebApplication> StartAsync(Recorder recorder, Dictionary<string, string?>? railway = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Testing" });
@@ -143,13 +170,17 @@ public class TelemetryWiringTests
             builder.Configuration.AddInMemoryCollection(railway);
             builder.Configuration["Sentry:Dsn"] = null;
             builder.Configuration["PostHog:ProjectToken"] = null;
-            builder.Configuration["Telemetry:TracesSampleRate"] = "0";
         }
         builder.WebHost.UseKestrel(options => options.Listen(IPAddress.Loopback, 0));
         builder.AddTelemetryTracking();
         builder.Services.AddOptions<TelemetryOptions>().Bind(builder.Configuration.GetSection(TelemetryOptions.SectionName));
         builder.Services.AddOptions<FeatureFlagsOptions>().Bind(builder.Configuration.GetSection(FeatureFlagsOptions.SectionName));
         builder.Services.AddTelemetry(builder.Configuration).AddFeatureFlags();
+        builder.Services.Configure<OtlpExporterOptions>("railway", options =>
+        {
+            options.Endpoint = new Uri(recorder.BaseAddress, "v1/traces");
+            options.Protocol = OtlpExportProtocol.HttpProtobuf;
+        });
 
         var app = builder.Build();
         await app.StartAsync();
@@ -157,7 +188,7 @@ public class TelemetryWiringTests
     }
 
     /// <summary>Records every request sent to the configured telemetry hosts and answers it locally.</summary>
-    private sealed class Recorder : IAsyncDisposable
+    internal sealed class Recorder : IAsyncDisposable
     {
         private readonly HttpListener listener = new();
         private readonly Task loop;

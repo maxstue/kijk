@@ -87,7 +87,7 @@ export default defineRailway(() => {
       PostHog__ProjectToken: preserve(),
       Sentry__Dsn: preserve(),
       Telemetry__FeedbackSurveyId: '0191407d-341a-0000-91d8-59879965d335',
-      Telemetry__TracesSampleRate: '0.1',
+      Telemetry__TracesSampleRate: '1',
     },
   });
 
