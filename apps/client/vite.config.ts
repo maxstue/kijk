@@ -43,12 +43,13 @@ export default defineConfig(({ mode }) => {
       react(),
       babel({ presets: [reactCompilerPreset()] }),
       tailwindcss(),
-      // Both tools get the same source maps. PostHog runs first; the last uploader deletes the maps from the build.
+      // Both tools get the same source maps. Sentry's plugin is `enforce: 'pre'`, so Sentry uploads first and
+      // PostHog, as the last uploader, deletes the maps from the build. Sentry deletes them only without PostHog.
       posthogRollupPlugin({
         host: env.POSTHOG_HOST,
         personalApiKey: env.POSTHOG_API_KEY ?? '',
         projectId: env.POSTHOG_PROJECT_ID,
-        sourcemaps: { deleteAfterUpload: !sentryUpload, enabled: posthogUpload },
+        sourcemaps: { deleteAfterUpload: true, enabled: posthogUpload },
       }),
       sentryVitePlugin({
         authToken: env.SENTRY_AUTH_TOKEN,
@@ -56,7 +57,7 @@ export default defineConfig(({ mode }) => {
         org: 'maxstue',
         project: 'kijk-client',
         sourcemaps: {
-          filesToDeleteAfterUpload: ['./dist/**/*.map', './.output/**/*.map'],
+          filesToDeleteAfterUpload: posthogUpload ? [] : ['./dist/**/*.map', './.output/**/*.map'],
         },
         telemetry: env.SENTRY_ENABLE_TELEMETRY === 'true',
       }),
