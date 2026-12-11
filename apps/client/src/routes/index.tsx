@@ -17,7 +17,7 @@ function PublicHomePage() {
         <Link aria-label='Kijk home' className='text-lg font-semibold' to='/'>
           Kijk
         </Link>
-        <Link className='text-sm font-medium underline-offset-4 hover:underline' to='/auth'>
+        <Link className='text-sm font-medium underline-offset-4 hover:underline' reloadDocument to='/auth'>
           Sign in
         </Link>
       </header>
@@ -31,6 +31,7 @@ function PublicHomePage() {
           </p>
           <Link
             className='bg-primary text-primary-foreground hover:bg-primary/90 inline-flex min-h-10 items-center justify-center rounded-md px-5 py-2 text-sm font-medium'
+            reloadDocument
             to='/auth'
           >
             Sign in or create an account

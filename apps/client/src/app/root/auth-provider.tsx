@@ -4,17 +4,19 @@ import type { PropsWithChildren } from 'react';
 import { config } from '@/shared/config/env';
 import { AppAuthContext } from '@/shared/runtime/auth';
 
-interface Props extends PropsWithChildren {}
+interface Props extends PropsWithChildren {
+  nonce?: string;
+}
 
-/** Web-only Clerk integration. Public children render while the browser SDK loads. */
-export function WebAuthProvider({ children }: Props) {
+/** Web-only Clerk integration. Mounts only on sign-in and app routes. */
+export function WebAuthProvider({ children, nonce }: Props) {
   if (!config.AuthPublishableKey) {
     return (
       <AppAuthContext value={{ isLoaded: true, isSignedIn: false, signOut: async () => {} }}>{children}</AppAuthContext>
     );
   }
   return (
-    <ClerkProvider afterSignOutUrl='/' publishableKey={config.AuthPublishableKey}>
+    <ClerkProvider afterSignOutUrl='/' nonce={nonce} publishableKey={config.AuthPublishableKey}>
       <AuthBridge>{children}</AuthBridge>
     </ClerkProvider>
   );

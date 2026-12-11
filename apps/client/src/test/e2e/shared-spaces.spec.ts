@@ -20,7 +20,7 @@ async function authenticate(page: Page) {
     throw new Error('E2E_CLERK_USER_EMAIL must contain the email address of a Clerk test user.');
   }
   await setupClerkTestingToken({ page });
-  await page.goto('/privacy');
+  await page.goto('/auth');
   await clerk.signIn({ emailAddress, page });
 }
 
