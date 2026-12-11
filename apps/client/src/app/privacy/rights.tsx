@@ -22,8 +22,8 @@ export function PrivacyRights({ english }: Props) {
       </p>
       <p>
         {english
-          ? 'We keep your account and its content until you delete them. Shared data you added can remain available to other members after account deletion. Our monthly encrypted database backups in the EU expire after at most 12 months and may contain data already deleted from the app. Sections 2 and 3 explain the recipients, their transfer safeguards and the retention periods that apply to individual processes.'
-          : 'Konto und Inhalte speichern wir bis zur Löschung. Gemeinsame Daten, die du beigetragen hast, können nach deiner Kontolöschung für andere Mitglieder erhalten bleiben. Unsere monatlichen verschlüsselten Datenbanksicherungen in der EU werden spätestens nach zwölf Monaten gelöscht und können noch Daten enthalten, die du bereits in der App gelöscht hast. Die Abschnitte 2 und 3 nennen Empfänger, Garantien für Drittlandübermittlungen und besondere Aufbewahrungsfristen.'}
+          ? 'We keep your account and its content until you delete them. Shared data you added can remain available to other members after account deletion. Monthly database backups may contain data already deleted from the app. Section 2 describes how long we keep those copies. Sections 2 and 3 explain the recipients, their transfer safeguards and the retention periods that apply to individual processes.'
+          : 'Konto und Inhalte speichern wir bis zur Löschung. Gemeinsame Daten, die du beigetragen hast, können nach deiner Kontolöschung für andere Mitglieder erhalten bleiben. Monatliche Datenbanksicherungen können noch Daten enthalten, die du bereits in der App gelöscht hast. Abschnitt 2 erläutert, wie lange wir diese Kopien aufbewahren. Die Abschnitte 2 und 3 nennen Empfänger, Garantien für Drittlandübermittlungen und besondere Aufbewahrungsfristen.'}
       </p>
       <h3 className='font-semibold'>{english ? 'Your rights' : 'Deine Rechte'}</h3>
       <ul className='list-disc space-y-1 pl-6'>

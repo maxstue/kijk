@@ -14,8 +14,8 @@ export function PrivacyTelemetry({ english }: Props) {
         </p>
         <p>
           {english
-            ? 'Sentry (Functional Software, Inc., United States) receives error reports and traces. Browser performance traces are sent only with consent under Art. 6(1)(a) GDPR. Technical error events are retained for up to 30 days; traces follow the applicable project retention settings. Sentry’s data processing addendum provides safeguards for transfers, including standard contractual clauses where required.'
-            : 'Sentry (Functional Software, Inc., USA) erhält Fehlerberichte und Traces. Performance-Traces aus dem Browser werden nur mit deiner Einwilligung nach Art. 6 Abs. 1 lit. a DSGVO gesendet. Technische Fehlerereignisse werden bis zu 30 Tage aufbewahrt. Für Traces gelten die Aufbewahrungseinstellungen des Projekts. Sentry sieht in seinem Auftragsverarbeitungsvertrag Garantien für Drittlandübermittlungen vor, bei Bedarf auch Standardvertragsklauseln.'}{' '}
+            ? 'Sentry (Functional Software, Inc., United States) receives error reports and traces. Browser performance traces are sent only with consent under Art. 6(1)(a) GDPR. Retention for errors and traces follows the Sentry plan and the settings for the respective data types. Sentry’s data processing addendum provides safeguards for transfers, including standard contractual clauses where required.'
+            : 'Sentry (Functional Software, Inc., USA) erhält Fehlerberichte und Traces. Performance-Traces aus dem Browser werden nur mit deiner Einwilligung nach Art. 6 Abs. 1 lit. a DSGVO gesendet. Die Speicherdauer von Fehlerereignissen und Traces richtet sich nach dem Sentry-Tarif und den Einstellungen für den jeweiligen Datentyp. Sentry sieht in seinem Auftragsverarbeitungsvertrag Garantien für Drittlandübermittlungen vor, bei Bedarf auch Standardvertragsklauseln.'}{' '}
           <a className='underline' href='https://sentry.io/privacy/'>
             {english ? 'Sentry privacy policy' : 'Datenschutzerklärung von Sentry'}
           </a>

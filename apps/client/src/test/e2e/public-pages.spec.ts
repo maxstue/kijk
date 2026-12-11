@@ -27,9 +27,12 @@ test('shows the privacy policy', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Datenschutzerklärung' })).toBeVisible();
   await expect(page.getByRole('heading', { name: /Widerspruchsrecht/ })).toBeVisible();
   await expect(page.getByRole('table').getByText('kijk-cookie_consent')).toBeVisible();
+  await expect(page.getByRole('heading', { name: /GitHub B\.V\./ })).toBeVisible();
+  await expect(page.getByText(/Die automatische Löschung ist deaktiviert/)).toBeVisible();
   await page.getByRole('link', { name: 'English' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Privacy Policy' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Technical error reporting' })).toBeVisible();
+  await expect(page.getByText(/Automatic deletion is disabled/)).toBeVisible();
 });
 
 test('shows the terms of service', async ({ page }) => {
