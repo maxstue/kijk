@@ -13,6 +13,7 @@ import { formatDateTime } from '@/shared/utils/format';
 import { invitationErrorMessage } from './helpers';
 
 interface Props {
+  compact?: boolean;
   /** The address the user is signed in with; invitations by e-mail only reach this address. */
   email?: string | null;
   /** Opens the space after the user joined it. */
@@ -20,7 +21,7 @@ interface Props {
 }
 
 /** The current user's pending invitations to shared spaces; each one can be accepted or declined. */
-export function InboxInvitations({ email, onJoined }: Props) {
+export function InboxInvitations({ compact, email, onJoined }: Props) {
   const { data: invitations, isPending, isError, refetch } = useQuery(usersOptions.invitationsQueryOptions());
   // The mutations live here: answering removes the row before the cache refreshes settle, and callbacks of an
   // unmounted observer would never run.
@@ -62,6 +63,9 @@ export function InboxInvitations({ email, onJoined }: Props) {
     );
   }
   if (invitations.length === 0) {
+    if (compact) {
+      return <p className='text-muted-foreground py-4 text-center'>No invitations</p>;
+    }
     return (
       <Card>
         <CardContent className='flex flex-col items-center gap-2 py-6 text-center'>
@@ -85,7 +89,7 @@ export function InboxInvitations({ email, onJoined }: Props) {
   return (
     <Card className='gap-0 py-0'>
       <ul aria-label='Invitations'>
-        {invitations.map((invitation) => (
+        {(compact ? invitations.slice(0, 3) : invitations).map((invitation) => (
           <InvitationRow
             key={invitation.id}
             disabled={answering}

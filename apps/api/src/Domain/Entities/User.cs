@@ -107,6 +107,12 @@ public sealed class User : BaseEntity
     /// </summary>
     public bool AiEnabled { get; private set; }
 
+    /// <summary>Whether the user opted into email alerts for new inbox invitations.</summary>
+    public bool InvitationEmailsEnabled { get; private set; }
+
+    /// <summary>Changes the user's inbox email preference.</summary>
+    public void SetInvitationEmailsEnabled(bool enabled) => InvitationEmailsEnabled = enabled;
+
     /// <summary>
     /// Gets when the user explicitly consented (GDPR Article 9(2)(a)) to Kijk processing bank transactions that may
     /// reveal special categories of personal data (UTC), or <see langword="null" /> without that consent.

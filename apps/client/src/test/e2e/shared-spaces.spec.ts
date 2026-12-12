@@ -63,7 +63,8 @@ test('creates a shared space and manages invitations, roles and membership throu
   try {
     await actAs(request, true);
     await authenticate(guestPage);
-    await guestPage.goto('/inbox');
+    await guestPage.goto('/');
+    await guestPage.getByRole('button', { name: 'Inbox, 1 pending invitation' }).click();
     await guestPage.getByRole('button', { name: `Join ${name}` }).click();
     await expect(guestPage).toHaveURL((url) => url.pathname === `/${newSpaceId}`);
     await guestPage.goto(accounts);
@@ -88,7 +89,11 @@ test('creates a shared space and manages invitations, roles and membership throu
 
     await invite(page, guest.email);
     await actAs(request, true);
-    await guestPage.goto('/inbox');
+    await guestPage.goto('/');
+    await guestPage.getByRole('button', { name: 'Search...' }).click();
+    await guestPage.getByPlaceholder('Search...').fill('/inbox');
+    await guestPage.getByRole('option', { name: 'Inbox' }).click();
+    await expect(guestPage).toHaveURL((url) => url.pathname === '/inbox');
     await guestPage.getByRole('button', { name: `Decline invitation to ${name}` }).click();
     await expect(guestPage.getByText('No invitations', { exact: true })).toBeVisible();
 

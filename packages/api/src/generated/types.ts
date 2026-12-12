@@ -1024,6 +1024,8 @@ export type GetMeUserResponse = {
    * Format: `date-time`
    */
   onboardingCompletedAt: string | null;
+  /** Whether to email the user about new inbox invitations. */
+  invitationEmailsEnabled: boolean;
   /** Whether AI features are allowed for the user. */
   aiEnabled: boolean;
   /**
@@ -2070,6 +2072,8 @@ export type UpdateUserRequest = {
   aiEnabled?: boolean | null;
   /** Whether the user consents to processing bank transactions that may reveal sensitive data. */
   sensitiveDataConsent?: boolean | null;
+  /** Whether to email the user about new inbox invitations. */
+  invitationEmailsEnabled?: boolean | null;
 };
 
 /** The current user's account settings. */
@@ -2107,6 +2111,8 @@ export type UserResponse = {
    * Format: `date-time`
    */
   onboardingCompletedAt: string | null;
+  /** Whether to email the user about new inbox invitations. */
+  invitationEmailsEnabled: boolean;
   /** Whether AI features are allowed for the user. */
   aiEnabled: boolean;
   /**

@@ -48,6 +48,7 @@ const currentUser = {
     tag: 1,
     uniqueName: 'E2E User#0001',
     email: 'e2e@example.test',
+    invitationEmailsEnabled: false,
     aiEnabled: true,
     analyticsConsent: 'Declined',
     analyticsConsentUpdatedAt: null,

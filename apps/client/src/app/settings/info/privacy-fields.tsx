@@ -12,6 +12,24 @@ export function PrivacyFields({ control }: PrivacyFieldsProps) {
     <>
       <FormField
         control={control}
+        name='invitationEmailsEnabled'
+        render={({ field }) => (
+          <FormItem className='flex flex-row items-center justify-between rounded border p-4'>
+            <div className='space-y-0.5'>
+              <FormLabel className='text-base'>Invitation emails</FormLabel>
+              <FormDescription>
+                Email me when a new space invitation arrives in my Kijk inbox. Turning this off keeps invitations in the
+                inbox.
+              </FormDescription>
+            </div>
+            <FormControl>
+              <Switch checked={field.value} onCheckedChange={field.onChange} />
+            </FormControl>
+          </FormItem>
+        )}
+      />
+      <FormField
+        control={control}
         name='enableAnalytics'
         render={({ field }) => (
           <FormItem className='flex flex-row items-center justify-between rounded border p-4'>

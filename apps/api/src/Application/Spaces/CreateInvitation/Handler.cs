@@ -1,3 +1,4 @@
+using Kijk.Application.Notifications;
 using Kijk.Application.Shared.Authorization;
 using Kijk.Application.Shared.Identity;
 using Kijk.Application.Shared.Persistence;
@@ -18,6 +19,7 @@ public sealed class CreateInvitationHandler(
     CurrentUser currentUser,
     IIdentityInvitations identityInvitations,
     IPseudonymizer pseudonymizer,
+    InboxNotifications notifications,
     TimeProvider timeProvider)
 {
     /// <summary>
@@ -124,12 +126,15 @@ public sealed class CreateInvitationHandler(
         }
         else
         {
-            if (authId is not null && NeedsRecipient(invitation))
+            if (authId is not null && NeedsRecipient(invitation)
+                && await LinkExistingInviteeAsync(invitation, authId, context.UtcNow, cancellationToken))
             {
-                await LinkExistingInviteeAsync(invitation, authId, context.UtcNow, cancellationToken);
+                await notifications.SaveAsync(invitation.Id, authId, cancellationToken);
             }
-
-            await transaction.CommitAsync(cancellationToken);
+            else
+            {
+                await transaction.CommitAsync(cancellationToken);
+            }
         }
 
         return invitation.ToResponse();
@@ -183,14 +188,11 @@ public sealed class CreateInvitationHandler(
         }
     }
 
-    private async Task LinkExistingInviteeAsync(SpaceInvitation invitation, string authId, DateTime utcNow, CancellationToken cancellationToken)
+    private async Task<bool> LinkExistingInviteeAsync(SpaceInvitation invitation, string authId, DateTime utcNow, CancellationToken cancellationToken)
     {
         var membership = await dbContext.UserSpaces.AnyAsync(
             item => item.SpaceId == invitation.SpaceId && item.User.AuthId == authId, cancellationToken);
-        if (!membership)
-        {
-            await SpaceInvitationRecipient.LinkAsync(dbContext, invitation.Id, invitation.SpaceId, authId, utcNow, cancellationToken);
-        }
+        return !membership && await SpaceInvitationRecipient.LinkAsync(dbContext, invitation.Id, invitation.SpaceId, authId, utcNow, cancellationToken);
     }
 
     private static bool NeedsRecipient(SpaceInvitation invitation) =>
@@ -216,7 +218,7 @@ public sealed class CreateInvitationHandler(
         dbContext.SpaceInvitations.Add(invitation);
         try
         {
-            await dbContext.SaveChangesAsync(cancellationToken);
+            await notifications.SaveAsync(invitation.Id, inviteeAuthId, cancellationToken);
             return invitation;
         }
         catch (DbUpdateException)

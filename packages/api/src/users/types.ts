@@ -19,6 +19,7 @@ export function isReadyCurrentUser(
 /** Changes to the user's settings. */
 export interface UpdateUserData {
   aiEnabled?: boolean | null;
+  invitationEmailsEnabled?: boolean | null;
   analyticsConsent?: 'Accepted' | 'Declined' | null;
   sensitiveDataConsent?: boolean | null;
   useDefaultResources?: boolean | null;

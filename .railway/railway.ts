@@ -81,10 +81,13 @@ export default defineRailway(() => {
       Auth__SecretKey: preserve(),
       ConnectionStrings__DefaultConnection: preserve(),
       DataProtection__KeyEncryptionKey: preserve(),
+      Email__InboxInvitationTemplateId: '01a26ae6-59a1-0000-089c-71f0d9635038',
+      // Keep the previous release working until the shared key has rolled out.
       FeatureFlags__SecretApiKey: preserve(),
       Fingerprint__MasterKey: preserve(),
       PostHog__HostUrl: 'https://eu.i.posthog.com',
       PostHog__ProjectToken: preserve(),
+      PostHog__SecretApiKey: preserve(),
       Sentry__Dsn: preserve(),
       Telemetry__FeedbackSurveyId: '0191407d-341a-0000-91d8-59879965d335',
       Telemetry__TracesSampleRate: '1',

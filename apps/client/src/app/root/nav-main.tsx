@@ -8,26 +8,26 @@ import {
 } from '@kijk/ui/components/sidebar';
 import { Link } from '@tanstack/react-router';
 import { cn } from 'cn';
+import type { ReactNode } from 'react';
 
 import { CommandMenu } from '@/app/root/command-menu';
-import { InboxNavItem } from '@/app/root/inbox-nav-item';
 import { useNavGroups } from '@/app/root/use-nav-groups';
 import { useNavigationSpaceId } from '@/shared/hooks/use-active-space';
 
+interface Props {
+  inbox: ReactNode;
+}
+
 /** Main navigation of the sidebar: the command menu followed by one group per area. */
-export function NavMain() {
+export function NavMain({ inbox }: Props) {
   const spaceId = useNavigationSpaceId();
   const navGroups = useNavGroups();
   return (
     <>
       <SidebarGroup>
-        <SidebarGroupContent>
-          <SidebarMenu>
-            <SidebarMenuItem className='w-full'>
-              <SidebarMenuButton render={<CommandMenu />} size='sm' />
-            </SidebarMenuItem>
-            <InboxNavItem />
-          </SidebarMenu>
+        <SidebarGroupContent className='flex items-center gap-1'>
+          <CommandMenu />
+          {inbox}
         </SidebarGroupContent>
       </SidebarGroup>
 

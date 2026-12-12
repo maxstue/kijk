@@ -56,6 +56,7 @@ export async function update(data: UpdateUserData) {
     client: apiClient(),
     body: {
       aiEnabled: data.aiEnabled ?? null,
+      invitationEmailsEnabled: data.invitationEmailsEnabled ?? null,
       analyticsConsent: data.analyticsConsent ?? null,
       sensitiveDataConsent: data.sensitiveDataConsent ?? null,
       useDefaultResources: data.useDefaultResources ?? null,

@@ -12,6 +12,7 @@ import { AnalyticsService } from '@/shared/lib/analytics-tracking';
 import { PrivacyFields } from './privacy-fields';
 
 const privacyFormSchema = z.object({
+  invitationEmailsEnabled: z.boolean(),
   enableAi: z.boolean(),
   enableAnalytics: z.boolean(),
   sensitiveDataConsent: z.boolean(),
@@ -24,19 +25,29 @@ export function PrivacyForm() {
   const form = useForm<PrivacyFormValues>({
     resolver: zodResolver(privacyFormSchema),
     values: {
+      invitationEmailsEnabled: currentAccount?.user?.invitationEmailsEnabled ?? false,
       enableAi: currentAccount?.user?.aiEnabled ?? false,
       enableAnalytics: currentAccount?.user?.analyticsConsent === 'Accepted',
       sensitiveDataConsent: Boolean(currentAccount?.user?.sensitiveDataConsentAt),
     },
   });
 
+  const { dirtyFields: changed } = form.formState;
+
   function onSubmit(data: PrivacyFormValues) {
     const analyticsConsent = data.enableAnalytics ? 'Accepted' : 'Declined';
     mutate(
-      { aiEnabled: data.enableAi, analyticsConsent, sensitiveDataConsent: data.sensitiveDataConsent },
+      {
+        invitationEmailsEnabled: changed.invitationEmailsEnabled ? data.invitationEmailsEnabled : null,
+        aiEnabled: changed.enableAi ? data.enableAi : null,
+        analyticsConsent: changed.enableAnalytics ? analyticsConsent : null,
+        sensitiveDataConsent: changed.sensitiveDataConsent ? data.sensitiveDataConsent : null,
+      },
       {
         onSuccess(updatedUser) {
-          AnalyticsService.setCookieConsent(updatedUser.analyticsConsent === 'Accepted' ? 'accepted' : 'declined');
+          if (changed.enableAnalytics) {
+            AnalyticsService.setCookieConsent(updatedUser.analyticsConsent === 'Accepted' ? 'accepted' : 'declined');
+          }
           toast('Privacy settings updated');
         },
       },

@@ -10,7 +10,7 @@ export function CommandTrigger({ isCollapsed, onOpen }: CommandTriggerProps) {
     <Button
       variant='outline'
       className={cn(
-        'group text-muted-foreground relative h-9 w-full justify-start text-sm',
+        'group text-muted-foreground relative h-9 min-w-0 flex-1 justify-start text-sm',
         isCollapsed ? 'p-1' : 'sm:pr-12',
       )}
       onClick={onOpen}

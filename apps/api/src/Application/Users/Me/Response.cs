@@ -54,6 +54,7 @@ public sealed record CurrentUserResponse
 /// <param name="AnalyticsConsent">The analytics preference.</param>
 /// <param name="AnalyticsConsentUpdatedAt">When the analytics preference last changed.</param>
 /// <param name="OnboardingCompletedAt">When onboarding was completed.</param>
+/// <param name="InvitationEmailsEnabled">Whether to email the user about new inbox invitations.</param>
 /// <param name="AiEnabled">Whether AI features are allowed for the user.</param>
 /// <param name="SensitiveDataConsentAt">When the user consented to processing sensitive bank data.</param>
 /// <param name="Spaces">The user's space memberships.</param>
@@ -67,6 +68,7 @@ public record GetMeUserResponse(
     AnalyticsConsent? AnalyticsConsent,
     DateTime? AnalyticsConsentUpdatedAt,
     DateTime? OnboardingCompletedAt,
+    bool InvitationEmailsEnabled,
     bool AiEnabled,
     DateTime? SensitiveDataConsentAt,
     IEnumerable<UserSpaceResponse>? Spaces,

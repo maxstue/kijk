@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Kijk.Application.Shared.Features;
+using Kijk.Infrastructure.Configuration;
 using Kijk.Infrastructure.Telemetry;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -19,6 +20,7 @@ internal sealed partial class PostHogFeatureFlags(
     IHttpClientFactory httpClientFactory,
     TelemetryDestinations destinations,
     IOptions<FeatureFlagsOptions> options,
+    IOptions<PostHogOptions> postHog,
     TimeProvider timeProvider,
     ILogger<PostHogFeatureFlags> logger) : IFeatureFlags
 {
@@ -75,7 +77,7 @@ internal sealed partial class PostHogFeatureFlags(
         var next = FailureRetry;
         try
         {
-            if (string.IsNullOrWhiteSpace(options.Value.SecretApiKey))
+            if (string.IsNullOrWhiteSpace(postHog.Value.SecretApiKey))
             {
                 LogMissingKey(logger);
                 next = TimeSpan.MaxValue;
@@ -106,7 +108,7 @@ internal sealed partial class PostHogFeatureFlags(
         using var timeout = new CancellationTokenSource(RequestTimeout);
         using var client = httpClientFactory.CreateClient(HttpClientName);
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(destinations.PostHogHost, $"/flags/definitions?token={Uri.EscapeDataString(destinations.PostHogToken!)}"));
-        request.Headers.Authorization = new("Bearer", options.Value.SecretApiKey);
+        request.Headers.Authorization = new("Bearer", postHog.Value.SecretApiKey);
         if (etag is not null && rules is not null)
         {
             request.Headers.IfNoneMatch.Add(EntityTagHeaderValue.Parse(etag));
@@ -130,7 +132,7 @@ internal sealed partial class PostHogFeatureFlags(
         etag = response.Headers.ETag?.ToString();
     }
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "FeatureFlags__SecretApiKey is not configured; the configured feature flag fallbacks apply")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "PostHog__SecretApiKey is not configured; the configured feature flag fallbacks apply")]
     private static partial void LogMissingKey(ILogger logger);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "PostHog feature flag definitions could not be loaded ({Failure}); the last definitions or the configured fallbacks apply")]

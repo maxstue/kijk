@@ -48,6 +48,11 @@ public class UpdateHandler(
             userEntity.UpdateAnalyticsConsent(request.AnalyticsConsent.Value, timeProvider.GetUtcNow().UtcDateTime);
         }
 
+        if (request.InvitationEmailsEnabled is { } enabled)
+        {
+            userEntity.SetInvitationEmailsEnabled(enabled);
+        }
+
         if (request.AiEnabled is not null)
         {
             userEntity.SetAiEnabled(request.AiEnabled.Value);

@@ -10,6 +10,7 @@ using Kijk.Infrastructure.Configuration;
 using Kijk.Infrastructure.FeatureFlags;
 using Kijk.Infrastructure.Imports;
 using Kijk.Infrastructure.Jobs;
+using Kijk.Infrastructure.Notifications;
 using Kijk.Infrastructure.Persistence;
 using Kijk.Infrastructure.Persistence.Interceptors;
 using Kijk.Infrastructure.Telemetry;
@@ -43,6 +44,7 @@ public static class DependencyInjection
                 .AddClerkBackendApi()
                 .AddAuth()
                 .AddImports()
+                .AddNotifications(configuration)
                 .AddAi();
 
         private IServiceCollection AddDatabase()

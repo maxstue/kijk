@@ -5,6 +5,7 @@ import { Outlet, createFileRoute, redirect, useParams, useSearch } from '@tansta
 import { useState } from 'react';
 
 import { GuideLauncher } from '@/app/guide/launcher';
+import { InboxPopover } from '@/app/inbox/popover';
 import { AnalyticsBanner } from '@/app/root/analytics-banner';
 import { AppSidebar } from '@/app/root/app-sidebar';
 import { SiteHeader } from '@/app/root/site-header';
@@ -32,7 +33,7 @@ function AppLayout() {
   const { introduction } = useSearch({ strict: false });
   return (
     <SidebarProvider className='h-svh overflow-hidden'>
-      <AppSidebar />
+      <AppSidebar inbox={<InboxPopover />} />
       <SidebarInset className='h-svh min-h-0 overflow-y-auto md:peer-data-[variant=inset]:h-[calc(100svh-(--spacing(4)))]'>
         <SiteHeader />
         <div className='p-4'>

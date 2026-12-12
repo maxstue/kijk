@@ -31,6 +31,7 @@ async function renderProfile() {
       analyticsConsentUpdatedAt: null,
       onboardingCompletedAt: null,
       sensitiveDataConsentAt: null,
+      invitationEmailsEnabled: false,
       aiEnabled: false,
       name: 'Max',
       tag: 4821,

@@ -124,6 +124,7 @@ function currentUser(spaces: SpaceFixture[]): CurrentUser {
       analyticsConsentUpdatedAt: null,
       onboardingCompletedAt: null,
       sensitiveDataConsentAt: null,
+      invitationEmailsEnabled: false,
       aiEnabled: false,
       name: 'Max',
       tag: 4821,

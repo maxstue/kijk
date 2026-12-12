@@ -28,6 +28,7 @@ internal static class ConfigurationDependencyInjection
         var keyRing = services.AddOptions<KeyRingOptions>().Bind(configuration.GetSection(KeyRingOptions.SectionName));
         var jobs = services.AddOptions<JobsOptions>().Bind(configuration.GetSection(JobsOptions.SectionName));
         var telemetry = services.AddOptions<TelemetryOptions>().Bind(configuration.GetSection(TelemetryOptions.SectionName));
+        services.Configure<PostHogOptions>(configuration.GetSection("PostHog"));
         var featureFlags = services.AddOptions<FeatureFlagsOptions>().Bind(configuration.GetSection(FeatureFlagsOptions.SectionName));
 
         services.AddSingleton<IValidateOptions<AuthOptions>, InfrastructureOptionsValidator>();

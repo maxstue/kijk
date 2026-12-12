@@ -7,7 +7,7 @@ import { expect, onTestFinished, test } from 'vite-plus/test';
 
 import { render } from '@/test/render-space';
 
-import { InboxNavItem } from './inbox-nav-item';
+import { InboxPopover } from './popover';
 
 interface Props extends PropsWithChildren {}
 
@@ -23,7 +23,7 @@ async function renderItem(invitations: Array<Pick<ReceivedInvitation, 'id'>>) {
       </QueryClientProvider>
     );
   }
-  const screen = await render(<InboxNavItem />, { wrapper: Wrapper });
+  const screen = await render(<InboxPopover />, { wrapper: Wrapper });
   onTestFinished(async () => {
     await screen.unmount();
     client.clear();
@@ -34,13 +34,16 @@ async function renderItem(invitations: Array<Pick<ReceivedInvitation, 'id'>>) {
 test('shows the number of pending invitations', async () => {
   const screen = await renderItem([{ id: 'first' }, { id: 'second' }]);
 
-  await expect.element(screen.getByRole('link', { name: 'Inbox, 2 pending invitations' })).toBeVisible();
+  await expect.element(screen.getByRole('button', { name: 'Inbox, 2 pending invitations' })).toBeVisible();
   await expect.element(screen.getByText('2', { exact: true })).toBeVisible();
 });
 
 test('shows no badge without invitations', async () => {
   const screen = await renderItem([]);
 
-  await expect.element(screen.getByRole('link', { name: 'Inbox' })).toBeVisible();
+  await expect.element(screen.getByRole('button', { name: 'Inbox' })).toBeVisible();
   expect(screen.container.textContent).not.toMatch(/\d/);
+  await screen.getByRole('button', { name: 'Inbox' }).click();
+  await expect.element(screen.getByText('No invitations')).toBeVisible();
+  await expect.element(screen.getByRole('link', { name: 'View all' })).toHaveAttribute('href', '/inbox');
 });

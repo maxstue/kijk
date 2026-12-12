@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Kijk.Application.Notifications;
 using Kijk.Application.Shared.Identity;
 using Kijk.Application.Spaces.CleanupInvitations;
 using Kijk.Application.Spaces.CreateInvitation;
@@ -39,6 +40,107 @@ public class SpaceInvitationHttpTests
 
     [Before(Test)]
     public Task ResetDatabase() => PostgreSqlTestDatabase.ResetAsync();
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task InboxEmailRetriesAfterCommitAndRespectsOptOutOnReplay(bool byEmail)
+    {
+        var seed = await SeedAsync(SpaceRoles.AdminName);
+        var identities = new FakeIdentityInvitations();
+        identities.Accounts["alias@example.test"] = seed.Outsider.AuthId;
+        var sender = new RetryingSender();
+        await using var host = await SpaceApiHost.StartAsync(seed.Actor.AuthId, jobsEnabled: true, configureServices: services =>
+        {
+            Use(identities)(services);
+            services.Replace(ServiceDescriptor.Singleton<IIdentityProvider>(new VerifiedIdentity()));
+            services.Replace(ServiceDescriptor.Singleton<IEmailSender>(sender));
+        });
+        using var invitee = host.CreateClient(seed.Outsider.AuthId);
+        using var optIn = await invitee.PutAsJsonAsync("/api/users/me", new { invitationEmailsEnabled = true });
+        optIn.EnsureSuccessStatusCode();
+
+        var invitation = await ReadAsync(await InviteAsync(host.Client, seed.SpaceId, byEmail
+            ? new(null, null, "alias@example.test")
+            : new(null, seed.Outsider.UniqueName, null)));
+        var delivered = await sender.Delivered.Task.WaitAsync(TimeSpan.FromSeconds(25));
+        await Assert.That(delivered).IsEqualTo("primary@example.test");
+        await Assert.That(sender.Keys).IsEquivalentTo(new[] { invitation.Id, invitation.Id });
+        await using var db = PostgreSqlTestDatabase.CreateDbContext();
+        await Assert.That(await db.SpaceInvitations.AnyAsync(item => item.Id == invitation.Id)).IsTrue();
+
+        using var optOut = await invitee.PutAsJsonAsync("/api/users/me", new { invitationEmailsEnabled = false });
+        optOut.EnsureSuccessStatusCode();
+        using var scope = host.Host.Services.CreateScope();
+        var message = scope.ServiceProvider.GetRequiredService<INotificationProtector>().Protect(invitation.Id);
+        await Assert.That(message.ProtectedId.Contains(invitation.Id.ToString("N"), StringComparison.Ordinal)).IsFalse();
+        await scope.ServiceProvider.GetRequiredService<InboxNotificationHandler>().HandleAsync(message, CancellationToken.None);
+        await Assert.That(sender.Keys.Count).IsEqualTo(2);
+    }
+
+    [Test]
+    public async Task PermanentRejectionDeadLettersOnlyTheProtectedReference()
+    {
+        var seed = await SeedAsync(SpaceRoles.AdminName);
+        var id = await AddInvitationAsync(seed.SpaceId, seed.Actor.Id, seed.Outsider.AuthId);
+        await using var db = PostgreSqlTestDatabase.CreateDbContext();
+        var user = await db.Users.SingleAsync(item => item.Id == seed.Outsider.Id);
+        user.SetInvitationEmailsEnabled(true);
+        await db.SaveChangesAsync();
+
+        await using var host = await SpaceApiHost.StartAsync(seed.Actor.AuthId, jobsEnabled: true, configureServices: services =>
+        {
+            services.Replace(ServiceDescriptor.Singleton<IIdentityProvider>(new VerifiedIdentity()));
+            services.Replace(ServiceDescriptor.Singleton<IEmailSender>(new RejectingSender()));
+        });
+        var protector = host.Host.Services.GetRequiredService<INotificationProtector>();
+        var message = protector.Protect(id);
+        var session = await host.Host.TrackActivity().DoNotAssertOnExceptionsDetected()
+            .Timeout(TimeSpan.FromSeconds(15))
+            .ExecuteAndWaitAsync(context => context.PublishAsync(message));
+        var envelope = session.MovedToErrorQueue.Envelopes().Single();
+        var payload = JsonSerializer.Serialize(envelope.Message);
+        await Assert.That(payload.Contains(message.ProtectedId, StringComparison.Ordinal)).IsTrue();
+        await Assert.That(payload.Contains("primary@example.test", StringComparison.Ordinal)).IsFalse();
+        await Assert.That(payload.Contains(id.ToString(), StringComparison.Ordinal)).IsFalse();
+    }
+
+    private sealed class RejectingSender : IEmailSender
+    {
+        public bool Enabled => true;
+
+        public Task SendInboxInvitationAsync(Guid key, string recipient, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("Inbox email rejected (422).");
+    }
+
+    private sealed class VerifiedIdentity : IIdentityProvider
+    {
+        public Task<ExternalIdentity> GetAsync(string authId, CancellationToken cancellationToken) =>
+            Task.FromResult(new ExternalIdentity(null, "primary@example.test", null, false) { VerifiedEmails = ["primary@example.test"] });
+
+        public Task SetUseProfileInKijkAsync(string authId, bool useProfileInKijk, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task DeleteAsync(string authId, CancellationToken cancellationToken) => throw new NotSupportedException();
+    }
+
+    private sealed class RetryingSender : IEmailSender
+    {
+        public bool Enabled => true;
+        public List<Guid> Keys { get; } = [];
+        public TaskCompletionSource<string> Delivered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task SendInboxInvitationAsync(Guid key, string recipient, CancellationToken cancellationToken)
+        {
+            Keys.Add(key);
+            if (Keys.Count == 1)
+            {
+                throw new HttpRequestException("Temporary failure");
+            }
+
+            Delivered.TrySetResult(recipient);
+            return Task.CompletedTask;
+        }
+    }
 
     [Test]
     public async Task AnInvitationByNameAppearsInTheInboxAndAcceptingJoinsTheSpace()

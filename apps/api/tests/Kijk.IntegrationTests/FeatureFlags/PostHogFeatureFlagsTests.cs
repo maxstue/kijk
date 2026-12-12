@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using Kijk.Infrastructure.Configuration;
 using Kijk.Infrastructure.FeatureFlags;
 using Kijk.Infrastructure.Telemetry;
 using Kijk.Shared;
@@ -175,11 +176,11 @@ public class PostHogFeatureFlagsTests
     private static PostHogFeatureFlags Create(FakeDefinitions posthog, FeatureFlagsOptions? options = null, Clock? clock = null, string? secretApiKey = "phs_test", string? projectToken = "phc_test")
     {
         options ??= new();
-        options.SecretApiKey = secretApiKey;
         return new(
             posthog,
             new(null, projectToken, new("https://posthog.example.test")),
             Options.Create(options),
+            Options.Create(new PostHogOptions { SecretApiKey = secretApiKey }),
             clock ?? new Clock(),
             NullLogger<PostHogFeatureFlags>.Instance);
     }

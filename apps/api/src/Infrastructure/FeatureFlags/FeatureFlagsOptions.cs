@@ -26,12 +26,6 @@ public sealed class FeatureFlagsOptions
     public bool AiImportFallback { get; set; } = true;
 
     /// <summary>
-    /// Gets or sets the project secret API key with the <c>feature_flag:read</c> scope that downloads the flag
-    /// definitions. Without it the fallbacks apply. It is a secret and never leaves the API.
-    /// </summary>
-    public string? SecretApiKey { get; set; }
-
-    /// <summary>
     /// Gets or sets how long the flag definitions are used before they are downloaded again, so a change in PostHog takes
     /// up to this long to apply. PostHog bills an unchanged download as one flag request and a changed one as ten.
     /// </summary>

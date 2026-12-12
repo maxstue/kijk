@@ -95,6 +95,13 @@ function PrivacyInvitations() {
     <section className='space-y-3' id='invitations'>
       <h3 className='font-semibold'>Invitations to shared spaces</h3>
       <p>
+        If you enable invitation emails, we share your verified account address with PostHog Cloud (EU) to send a
+        generic inbox notice through Amazon SES. PostHog may associate the notice with a recipient profile based on your
+        email address. Its delivery log shows the last 30 days. The notice contains no space name, invitation token or
+        sender details. This preference is separate from product analytics. You can turn off invitation emails in your
+        privacy settings at any time without affecting your inbox.
+      </p>
+      <p>
         The person inviting you supplies your unique Kijk name or e-mail address. We use it to deliver an invitation
         tied to you. Existing accounts receive it in the inbox. If you have no account, Clerk, Inc. and its e-mail
         delivery subprocessor SendGrid (Twilio Inc., United States) process the address to send a sign-up link. The

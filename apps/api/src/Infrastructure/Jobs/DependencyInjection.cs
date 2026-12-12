@@ -2,6 +2,7 @@ using JasperFx.CodeGeneration.Model;
 using Kijk.Application.Shared.Jobs;
 using Kijk.Infrastructure.Configuration;
 using Kijk.Infrastructure.Imports;
+using Kijk.Infrastructure.Notifications;
 using Kijk.Infrastructure.Spaces;
 using Kijk.Infrastructure.Users.Delete;
 using Microsoft.Extensions.Configuration;
@@ -56,6 +57,7 @@ public static class JobsDependencyInjection
                 .IncludeType(typeof(ImportMessageHandler))
                 .IncludeType(typeof(DeleteUserAccountMessageHandler))
                 .IncludeType(typeof(CleanupInvitationsMessageHandler))
+                .IncludeType(typeof(InboxNotificationMessageHandler))
                 .IncludeType(typeof(InvitationMessageHandler))
                 .IncludeType(typeof(CleanupImportsMessageHandler));
             if (schedulesEnabled)

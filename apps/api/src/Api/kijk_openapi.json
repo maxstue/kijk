@@ -8586,6 +8586,7 @@
           "analyticsConsent",
           "analyticsConsentUpdatedAt",
           "onboardingCompletedAt",
+          "invitationEmailsEnabled",
           "aiEnabled",
           "sensitiveDataConsentAt",
           "spaces",
@@ -8654,6 +8655,10 @@
             ],
             "description": "When onboarding was completed.",
             "format": "date-time"
+          },
+          "invitationEmailsEnabled": {
+            "type": "boolean",
+            "description": "Whether to email the user about new inbox invitations."
           },
           "aiEnabled": {
             "type": "boolean",
@@ -10865,6 +10870,13 @@
               "boolean"
             ],
             "description": "Whether the user consents to processing bank transactions that may reveal sensitive data."
+          },
+          "invitationEmailsEnabled": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Whether to email the user about new inbox invitations."
           }
         },
         "description": "Changes to the current user; `null` values are left unchanged."
@@ -10914,6 +10926,7 @@
           "analyticsConsent",
           "analyticsConsentUpdatedAt",
           "onboardingCompletedAt",
+          "invitationEmailsEnabled",
           "aiEnabled",
           "sensitiveDataConsentAt"
         ],
@@ -10987,6 +11000,10 @@
             ],
             "description": "When onboarding was completed.",
             "format": "date-time"
+          },
+          "invitationEmailsEnabled": {
+            "type": "boolean",
+            "description": "Whether to email the user about new inbox invitations."
           },
           "aiEnabled": {
             "type": "boolean",

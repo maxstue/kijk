@@ -6,10 +6,12 @@ import { AccountMenu } from '@/app/root/account-menu';
 import { NavMain } from '@/app/root/nav-main';
 import { SettingsNav } from '@/app/root/settings-nav';
 
-interface Props extends React.ComponentProps<typeof Sidebar> {}
+interface Props extends React.ComponentProps<typeof Sidebar> {
+  inbox: React.ReactNode;
+}
 
 /** Main sidebar with navigation and the account menu. */
-export function AppSidebar({ ...props }: Props) {
+export function AppSidebar({ inbox, ...props }: Props) {
   const isSettingsRoute = useRouterState({
     select: (state) => state.location.pathname.startsWith('/settings'),
   });
@@ -19,7 +21,7 @@ export function AppSidebar({ ...props }: Props) {
       <SidebarHeader>
         <AccountMenu />
       </SidebarHeader>
-      <SidebarContent>{isSettingsRoute ? <SettingsNav /> : <NavMain />}</SidebarContent>
+      <SidebarContent>{isSettingsRoute ? <SettingsNav /> : <NavMain inbox={inbox} />}</SidebarContent>
     </Sidebar>
   );
 }

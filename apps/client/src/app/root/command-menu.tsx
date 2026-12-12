@@ -10,6 +10,7 @@ import {
 } from '@kijk/ui/components/command';
 import { DialogDescription, DialogTitle } from '@kijk/ui/components/dialog';
 import { useNavigate } from '@tanstack/react-router';
+import { InboxIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { useNavGroups } from '@/app/root/use-nav-groups';
@@ -84,6 +85,16 @@ export function CommandMenu({ ...props }: Props) {
                   ))}
               </CommandGroup>
             ))}
+            <CommandGroup heading='Personal'>
+              <CommandItem
+                value='Inbox'
+                keywords={['/inbox', 'invitations']}
+                onSelect={runCommand(() => navigate({ to: '/inbox' }))}
+              >
+                <InboxIcon />
+                Inbox
+              </CommandItem>
+            </CommandGroup>
             <CommandSeparator />
             <CommandGroup heading='Settings'>
               {settingsNav.map((item) => {

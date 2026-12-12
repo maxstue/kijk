@@ -20,7 +20,7 @@ namespace Kijk.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasAnnotation("Npgsql:CollationDefinition:case_insensitive", "und-u-ks-level2,und-u-ks-level2,icu,False")
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "creator_type", new[] { "system", "user" });
@@ -1730,6 +1730,10 @@ namespace Kijk.Infrastructure.Persistence.Migrations
                         .HasMaxLength(250)
                         .HasColumnType("character varying(250)")
                         .HasColumnName("image");
+
+                    b.Property<bool>("InvitationEmailsEnabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("invitation_emails_enabled");
 
                     b.Property<string>("Name")
                         .IsRequired()

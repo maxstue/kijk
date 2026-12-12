@@ -4,6 +4,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using Kijk.Application.Shared.Features;
+using Kijk.Infrastructure.Configuration;
 using Kijk.Infrastructure.FeatureFlags;
 using Kijk.Infrastructure.Telemetry;
 using Kijk.Shared;
@@ -162,7 +163,7 @@ public class TelemetryWiringTests
             ["Sentry:Dsn"] = new UriBuilder(recorder.BaseAddress) { UserName = "publickey", Path = "/2" }.Uri.ToString(),
             ["PostHog:ProjectToken"] = "phc_test",
             ["PostHog:HostUrl"] = recorder.BaseAddress.ToString(),
-            ["FeatureFlags:SecretApiKey"] = "phs_test",
+            ["PostHog:SecretApiKey"] = "phs_test",
             ["Telemetry:TracesSampleRate"] = "1"
         });
         if (railway is not null)
@@ -174,6 +175,7 @@ public class TelemetryWiringTests
         builder.WebHost.UseKestrel(options => options.Listen(IPAddress.Loopback, 0));
         builder.AddTelemetryTracking();
         builder.Services.AddOptions<TelemetryOptions>().Bind(builder.Configuration.GetSection(TelemetryOptions.SectionName));
+        builder.Services.Configure<PostHogOptions>(builder.Configuration.GetSection("PostHog"));
         builder.Services.AddOptions<FeatureFlagsOptions>().Bind(builder.Configuration.GetSection(FeatureFlagsOptions.SectionName));
         builder.Services.AddTelemetry(builder.Configuration).AddFeatureFlags();
         builder.Services.Configure<OtlpExporterOptions>("railway", options =>
