@@ -60,7 +60,7 @@ export function InvitationWelcome({ onJoined, onLater }: Props) {
         {membershipPrivacyNote}
       </p>
       <p className='text-muted-foreground text-center text-sm'>
-        <a className='underline' href='/privacy?lang=en#invitations' rel='noopener' target='_blank'>
+        <a className='underline' href='/privacy#invitations' rel='noopener' target='_blank'>
           How we use invitation data
         </a>
       </p>

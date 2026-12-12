@@ -96,7 +96,7 @@ export function InboxInvitations({ email, onJoined }: Props) {
         ))}
       </ul>
       <p className='text-muted-foreground px-(--card-spacing) py-3 text-sm'>
-        <a className='underline' href='/privacy?lang=en#invitations'>
+        <a className='underline' href='/privacy#invitations'>
           How we use invitation data
         </a>
       </p>
