@@ -45,6 +45,9 @@ public static class AppConstants
         public const string AiImport = "ai-import";
     }
 
+    /// <summary>The request log property with the endpoint's route template; unlike the path it holds no ids.</summary>
+    public const string RequestRoute = "RequestRoute";
+
     /// <summary>The response header carrying the request's trace id.</summary>
     public const string TraceId = "X-Trace-Id";
 

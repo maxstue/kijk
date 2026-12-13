@@ -1,4 +1,5 @@
 ﻿using HealthChecks.UI.Client;
+using Kijk.Shared;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Scalar.AspNetCore;
 using Serilog;
@@ -14,26 +15,34 @@ public static class ApplicationExtensions
     /// <returns>The application builder.</returns>
     public static IApplicationBuilder UseRequestLogging(this IApplicationBuilder applicationBuilder)
     {
-        applicationBuilder.UseSerilogRequestLogging(options => options.GetLevel = (ctx, _, ex) =>
+        applicationBuilder.UseSerilogRequestLogging(options =>
         {
-            if (ex == null && ctx.Response.StatusCode <= 499)
-            {
-                return LogEventLevel.Information;
-            }
-
-            if (ctx.Request.Path.StartsWithSegments("/api/health") && ex is OperationCanceledException)
-            {
-                // If the incoming HTTP request for a healthcheck is aborted, don't log the resultant OperationCanceledException
-                // as an error. beware that the ASP.NET DefaultHealthCheckService ensures that if the exception occurs
-                // within the healthcheck implementation (and the request wasn't aborted) a failed healthcheck is logged
-                // see https://github.com/dotnet/aspnetcore/blob/ce9e1ae5500c3f0c4b9bd682fd464b3493e48e61/src/HealthChecks/HealthChecks/src/DefaultHealthCheckService.cs#L121
-                return LogEventLevel.Information;
-            }
-
-            return LogEventLevel.Error;
+            // The route template identifies the endpoint without the ids in the path; the OTLP log export keeps only it.
+            options.EnrichDiagnosticContext = (diagnostics, context) => diagnostics.Set(
+                AppConstants.RequestRoute, (context.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText ?? "unmatched");
+            options.GetLevel = GetLevel;
         });
 
         return applicationBuilder;
+    }
+
+    private static LogEventLevel GetLevel(HttpContext ctx, double elapsed, Exception? ex)
+    {
+        if (ex == null && ctx.Response.StatusCode <= 499)
+        {
+            return LogEventLevel.Information;
+        }
+
+        if (ctx.Request.Path.StartsWithSegments("/api/health") && ex is OperationCanceledException)
+        {
+            // If the incoming HTTP request for a healthcheck is aborted, don't log the resultant OperationCanceledException
+            // as an error. beware that the ASP.NET DefaultHealthCheckService ensures that if the exception occurs
+            // within the healthcheck implementation (and the request wasn't aborted) a failed healthcheck is logged
+            // see https://github.com/dotnet/aspnetcore/blob/ce9e1ae5500c3f0c4b9bd682fd464b3493e48e61/src/HealthChecks/HealthChecks/src/DefaultHealthCheckService.cs#L121
+            return LogEventLevel.Information;
+        }
+
+        return LogEventLevel.Error;
     }
 
     /// <summary>Serves the OpenAPI documents and the Scalar API reference.</summary>

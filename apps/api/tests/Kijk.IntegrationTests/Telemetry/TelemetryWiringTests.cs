@@ -26,7 +26,7 @@ public class TelemetryWiringTests
     private const string Secret = "jane@example.test";
 
     [Test]
-    public async Task BothLogDestinationsReceiveOnlyTheApplicationTemplate()
+    public async Task BothLogDestinationsReceiveTechnicalLogsWithoutValues()
     {
         await using var recorder = Recorder.Start();
         await using (var app = await StartAsync(recorder))
@@ -34,21 +34,35 @@ public class TelemetryWiringTests
             var destinations = app.Services.GetRequiredService<TelemetryDestinations>();
             using var logger = new Serilog.LoggerConfiguration().WriteToOtlp(destinations, "Testing", "log-release").CreateLogger();
             using var activity = new Activity("request").Start();
-            logger.ForContext("SourceContext", "Kijk.Application.Test").Warning(new InvalidOperationException(Secret), "Failed for {Account}", Secret);
-            logger.ForContext("SourceContext", "Microsoft.Test").Warning(Secret);
+            logger.ForContext("SourceContext", "Kijk.Application.Test").Information("Imported for {Account}", Secret);
+            logger.ForContext("SourceContext", OtlpLogs.RequestLogSource)
+                .ForContext("RequestPath", $"/api/spaces/{Secret}/accounts")
+                .ForContext(AppConstants.RequestRoute, "/api/spaces/{spaceId}/accounts")
+                .Information("HTTP {RequestMethod} {RequestPath} responded {StatusCode} in {Elapsed:0.0000} ms", "GET", $"/api/spaces/{Secret}/accounts", 418, 12.5);
+            logger.ForContext("SourceContext", "Microsoft.EntityFrameworkCore.Test").Warning(new TimeoutException(Secret), "Query for {Email} was slow", Secret);
+            // Excluded: library information, the platform's health checks and the telemetry libraries' own warnings.
+            logger.ForContext("SourceContext", "Microsoft.Test").Information("library-information {Value}", Secret);
+            logger.ForContext("SourceContext", OtlpLogs.RequestLogSource).ForContext(AppConstants.RequestRoute, "/health").Information("health-request");
+            logger.ForContext("SourceContext", "OpenTelemetry.Exporter").Warning("telemetry-warning");
         }
 
+        // The app's own startup warnings are exported too, so a destination can receive several batches.
         var logs = recorder.Requests.Where(request => request.Path.EndsWith("/logs", StringComparison.Ordinal)).ToList();
-        await Assert.That(logs.Count).IsEqualTo(2);
-        await Assert.That(logs.Single(item => item.Path == "/i/v1/logs").Headers["authorization"]).IsEqualTo("Bearer phc_test");
-        await Assert.That(logs.Single(item => item.Path == "/api/2/integration/otlp/v1/logs").Headers["x-sentry-auth"]).IsEqualTo("sentry sentry_key=publickey");
-        foreach (var body in logs.Select(log => log.Body))
+        await Assert.That(logs.Select(item => item.Path).Distinct()).IsEquivalentTo(["/i/v1/logs", "/api/2/integration/otlp/v1/logs"]);
+        await Assert.That(logs.Where(item => item.Path == "/i/v1/logs").Select(item => item.Headers["authorization"]).Distinct()).IsEquivalentTo(["Bearer phc_test"]);
+        await Assert.That(logs.Where(item => item.Path != "/i/v1/logs").Select(item => item.Headers["x-sentry-auth"]).Distinct()).IsEquivalentTo(["sentry sentry_key=publickey"]);
+        foreach (var body in logs.GroupBy(log => log.Path).Select(group => string.Concat(group.Select(log => log.Body))))
         {
             await Assert.That(body).Contains("kijk-api");
-            await Assert.That(body).Contains("Failed for {Account}");
             await Assert.That(body).Contains("log-release");
+            await Assert.That(body).Contains("Imported for {Account}");
+            await Assert.That(body).Contains("/api/spaces/{spaceId}/accounts");
+            await Assert.That(body).Contains("Query for {Email} was slow");
+            await Assert.That(body).Contains(typeof(TimeoutException).FullName!);
             await Assert.That(body).DoesNotContain(Secret);
-            await Assert.That(body).DoesNotContain(nameof(InvalidOperationException));
+            await Assert.That(body).DoesNotContain("library-information");
+            await Assert.That(body).DoesNotContain("health-request");
+            await Assert.That(body).DoesNotContain("telemetry-warning");
         }
     }
 
