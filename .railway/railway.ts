@@ -82,8 +82,6 @@ export default defineRailway(() => {
       ConnectionStrings__DefaultConnection: preserve(),
       DataProtection__KeyEncryptionKey: preserve(),
       Email__InvitationEmailsEnabled: 'true',
-      // Keep the previous release working until the shared key has rolled out.
-      FeatureFlags__SecretApiKey: preserve(),
       Fingerprint__MasterKey: preserve(),
       PostHog__HostUrl: 'https://eu.i.posthog.com',
       PostHog__ProjectToken: preserve(),
