@@ -45,9 +45,7 @@ internal static class OtlpLogs
             resource["service.version"] = version;
         }
 
-        return logger.WriteTo.Logger(otlp => LoggerSinkConfiguration.Wrap(otlp
-                .Filter.ByExcluding(IsTelemetryLog)
-                .WriteTo, sink => new AllowlistSink(sink), exporters =>
+        var export = LoggerSinkConfiguration.Wrap(sink => new AllowlistSink(sink), exporters =>
             {
                 if (destinations.Sentry && Uri.TryCreate(destinations.SentryDsn, UriKind.Absolute, out var dsn))
                 {
@@ -62,7 +60,9 @@ internal static class OtlpLogs
                     exporters.OpenTelemetry(options => Configure(options, resource,
                         new(destinations.PostHogHost, "/i/v1/logs"), "Authorization", $"Bearer {destinations.PostHogToken}"));
                 }
-            }));
+            });
+
+        return logger.WriteTo.Logger(otlp => otlp.Filter.ByExcluding(IsTelemetryLog).WriteTo.Sink(export));
     }
 
     private static bool IsTelemetryLog(LogEvent logEvent) =>
