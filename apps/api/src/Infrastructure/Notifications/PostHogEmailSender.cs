@@ -10,7 +10,7 @@ namespace Kijk.Infrastructure.Notifications;
 
 internal sealed class EmailOptions
 {
-    public Guid InboxInvitationTemplateId { get; init; }
+    public Guid InboxInvitationTemplateId { get; set; }
 }
 
 internal sealed class PostHogEmailSender(HttpClient client, IOptions<EmailOptions> options, IOptions<PostHogOptions> postHog) : IEmailSender

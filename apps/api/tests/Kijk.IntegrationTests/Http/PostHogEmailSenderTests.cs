@@ -3,12 +3,26 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Kijk.Infrastructure.Configuration;
 using Kijk.Infrastructure.Notifications;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 namespace Kijk.IntegrationTests.Http;
 
 public class PostHogEmailSenderTests
 {
+    [Test]
+    public async Task BindsInboxTemplateFromConfiguration()
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Email:InboxInvitationTemplateId"] = TemplateId.ToString()
+        }).Build();
+        using var provider = new ServiceCollection().AddNotifications(configuration).BuildServiceProvider();
+
+        await Assert.That(provider.GetRequiredService<IOptions<EmailOptions>>().Value.InboxInvitationTemplateId).IsEqualTo(TemplateId);
+    }
+
     [Test]
     public async Task WithoutProjectSecretNoEmailIsSent()
     {
