@@ -12,15 +12,15 @@ namespace Kijk.IntegrationTests.Http;
 public class PostHogEmailSenderTests
 {
     [Test]
-    public async Task BindsInboxTemplateFromConfiguration()
+    public async Task BindsInboxEmailPreferenceFromConfiguration()
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["Email:InboxInvitationTemplateId"] = TemplateId.ToString()
+            ["Email:InvitationEmailsEnabled"] = "true"
         }).Build();
         using var provider = new ServiceCollection().AddNotifications(configuration).BuildServiceProvider();
 
-        await Assert.That(provider.GetRequiredService<IOptions<EmailOptions>>().Value.InboxInvitationTemplateId).IsEqualTo(TemplateId);
+        await Assert.That(provider.GetRequiredService<IOptions<EmailOptions>>().Value.InvitationEmailsEnabled).IsTrue();
     }
 
     [Test]
@@ -35,7 +35,7 @@ public class PostHogEmailSenderTests
     }
 
     [Test]
-    public async Task SendsOnlyTemplateAndRecipientWithStableKey()
+    public async Task SendsSensitiveEmailWithoutTrackingOrRemoteImagesWithStableKey()
     {
         var key = Guid.NewGuid();
         var transport = new Transport(HttpStatusCode.Accepted, true);
@@ -68,11 +68,9 @@ public class PostHogEmailSenderTests
         await Assert.That(failure!.ToString().Contains("user@example.test", StringComparison.Ordinal)).IsFalse();
     }
 
-    private static readonly Guid TemplateId = Guid.NewGuid();
-
     private static PostHogEmailSender Sender(HttpClient client, string? secret = "test") => new(
         client,
-        Options.Create(new EmailOptions { InboxInvitationTemplateId = TemplateId }),
+        Options.Create(new EmailOptions { InvitationEmailsEnabled = true }),
         Options.Create(new PostHogOptions { SecretApiKey = secret }));
 
     private sealed class Transport(HttpStatusCode status, bool accepted) : HttpMessageHandler
@@ -85,9 +83,17 @@ public class PostHogEmailSenderTests
             var payload = await request.Content!.ReadFromJsonAsync<JsonElement>(cancellationToken);
             await Assert.That(request.RequestUri!.AbsoluteUri).IsEqualTo("https://eu.posthog.com/api/messaging/send/email/");
             await Assert.That(request.Headers.Authorization!.ToString()).IsEqualTo("Bearer test");
-            await Assert.That(payload.GetProperty("template_id").GetGuid()).IsEqualTo(TemplateId);
+            await Assert.That(payload.GetProperty("template_key").GetString()).IsEqualTo("kijk-space-invitation");
+            await Assert.That(payload.GetProperty("tracking").GetBoolean()).IsFalse();
+            await Assert.That(payload.GetProperty("sensitive").GetBoolean()).IsTrue();
+            await Assert.That(payload.GetProperty("from").GetString()).IsEqualTo("kijk <invitations@kijk.justmax.xyz>");
+            await Assert.That(payload.GetProperty("subject").GetString()).IsEqualTo("Your invitation to a shared space in Kijk");
+            await Assert.That(payload.GetProperty("text").GetString()).Contains("https://kijk.justmax.xyz/inbox");
+            var html = payload.GetProperty("html").GetString()!;
+            await Assert.That(html).Contains("src=\"data:image/png;base64,").And.Contains("href=\"https://kijk.justmax.xyz/inbox\"");
+            await Assert.That(html.Replace("https://kijk.justmax.xyz/inbox", "", StringComparison.Ordinal)).DoesNotContain("https://").And.DoesNotContain("http://");
             await Assert.That(payload.GetProperty("to").GetString()).IsEqualTo("user@example.test");
-            await Assert.That(payload.EnumerateObject().Count()).IsEqualTo(2);
+            await Assert.That(payload.EnumerateObject().Count()).IsEqualTo(8);
             return new HttpResponseMessage(status)
             {
                 ReasonPhrase = "user@example.test",

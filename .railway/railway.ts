@@ -81,7 +81,7 @@ export default defineRailway(() => {
       Auth__SecretKey: preserve(),
       ConnectionStrings__DefaultConnection: preserve(),
       DataProtection__KeyEncryptionKey: preserve(),
-      Email__InboxInvitationTemplateId: '01a26ae6-59a1-0000-089c-71f0d9635038',
+      Email__InvitationEmailsEnabled: 'true',
       // Keep the previous release working until the shared key has rolled out.
       FeatureFlags__SecretApiKey: preserve(),
       Fingerprint__MasterKey: preserve(),

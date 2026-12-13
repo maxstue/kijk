@@ -10,7 +10,7 @@ namespace Kijk.Infrastructure.Notifications;
 
 internal sealed class EmailOptions
 {
-    public Guid InboxInvitationTemplateId { get; set; }
+    public bool InvitationEmailsEnabled { get; set; }
 }
 
 internal sealed class PostHogEmailSender(HttpClient client, IOptions<EmailOptions> options, IOptions<PostHogOptions> postHog) : IEmailSender
@@ -21,7 +21,7 @@ internal sealed class PostHogEmailSender(HttpClient client, IOptions<EmailOption
 
     private readonly EmailOptions _settings = options.Value;
 
-    public bool Enabled => _settings.InboxInvitationTemplateId != Guid.Empty && !string.IsNullOrWhiteSpace(postHog.Value.SecretApiKey);
+    public bool Enabled => _settings.InvitationEmailsEnabled && !string.IsNullOrWhiteSpace(postHog.Value.SecretApiKey);
 
     public async Task SendInboxInvitationAsync(Guid key, string recipient, CancellationToken cancellationToken)
     {
@@ -34,8 +34,14 @@ internal sealed class PostHogEmailSender(HttpClient client, IOptions<EmailOption
         {
             Content = JsonContent.Create(new
             {
-                template_id = _settings.InboxInvitationTemplateId,
-                to = recipient
+                template_key = "kijk-space-invitation",
+                to = recipient,
+                from = "kijk <invitations@kijk.justmax.xyz>",
+                subject = InvitationEmail.Subject,
+                html = InvitationEmail.Html,
+                text = InvitationEmail.Text,
+                sensitive = true,
+                tracking = false
             })
         };
         request.Headers.Authorization = new("Bearer", postHog.Value.SecretApiKey);

@@ -98,7 +98,7 @@ Optional configuration in Infisical:
 - **Client:** `VITE_SENTRY_DSN`, `VITE_POSTHOG_KEY`, `VITE_POSTHOG_URL`.
 - **Feedback:** move the former `VITE_POSTHOG_SURVEY_ID` value to API setting `Telemetry__FeedbackSurveyId`.
 - **PostHog:** `PostHog__SecretApiKey` stays API-only and needs `feature_flag:read` and `transactional_email:write`.
-  Set `Email__InboxInvitationTemplateId` to enable inbox notifications in production.
+  Set `Email__InvitationEmailsEnabled=true` to enable inbox notifications in production. The API sends the embedded Kijk email with PostHog open, click and engagement tracking disabled.
 - **Flags:** Use global boolean `finances` / `ai-import` flags with
   0% or 100%, no targeting or variants, and server evaluation. The client reads the API decision.
 

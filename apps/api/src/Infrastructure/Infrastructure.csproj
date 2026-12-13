@@ -4,6 +4,7 @@
         <RootNamespace>Kijk.Infrastructure</RootNamespace>
     </PropertyGroup>
     <ItemGroup>
+        <EmbeddedResource Include="Notifications/Kijk.png" />
         <!-- Auth -->
         <PackageReference Include="Clerk.BackendAPI"/>
         <PackageReference Include="AspNetCore.HealthChecks.NpgSql" />
