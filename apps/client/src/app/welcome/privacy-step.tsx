@@ -24,7 +24,7 @@ export function PrivacyStep({ control }: PrivacyStepProps) {
               Kijk can be improved. Router tracing (Sentry and PostHog) starts only after you accept and uses a 10%
               sample without route parameters or request tracing. Minimal technical error reports are processed
               separately and remain active so we can detect and fix problems. They contain scrubbed diagnostics and a
-              short-lived request correlation ID, not account IDs or submitted space, resource or consumption values.{' '}
+              short-lived request trace ID, not account IDs or submitted space, resource or consumption values.{' '}
               <a
                 className='text-foreground underline underline-offset-4'
                 href='/privacy'

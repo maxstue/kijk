@@ -26,6 +26,33 @@ public class TelemetryWiringTests
     private const string Secret = "jane@example.test";
 
     [Test]
+    public async Task BothLogDestinationsReceiveOnlyTheApplicationTemplate()
+    {
+        await using var recorder = Recorder.Start();
+        await using (var app = await StartAsync(recorder))
+        {
+            var destinations = app.Services.GetRequiredService<TelemetryDestinations>();
+            using var logger = new Serilog.LoggerConfiguration().WriteToOtlp(destinations, "Testing", "log-release").CreateLogger();
+            using var activity = new Activity("request").Start();
+            logger.ForContext("SourceContext", "Kijk.Application.Test").Warning(new InvalidOperationException(Secret), "Failed for {Account}", Secret);
+            logger.ForContext("SourceContext", "Microsoft.Test").Warning(Secret);
+        }
+
+        var logs = recorder.Requests.Where(request => request.Path.EndsWith("/logs", StringComparison.Ordinal)).ToList();
+        await Assert.That(logs.Count).IsEqualTo(2);
+        await Assert.That(logs.Single(item => item.Path == "/i/v1/logs").Headers["authorization"]).IsEqualTo("Bearer phc_test");
+        await Assert.That(logs.Single(item => item.Path == "/api/2/integration/otlp/v1/logs").Headers["x-sentry-auth"]).IsEqualTo("sentry sentry_key=publickey");
+        foreach (var body in logs.Select(log => log.Body))
+        {
+            await Assert.That(body).Contains("kijk-api");
+            await Assert.That(body).Contains("Failed for {Account}");
+            await Assert.That(body).Contains("log-release");
+            await Assert.That(body).DoesNotContain(Secret);
+            await Assert.That(body).DoesNotContain(nameof(InvalidOperationException));
+        }
+    }
+
+    [Test]
     public async Task FeatureFlagsAreEvaluatedWithoutSendingUserDataOrTraceHeaders()
     {
         await using var recorder = Recorder.Start();
@@ -69,6 +96,7 @@ public class TelemetryWiringTests
         await Assert.That(exports.Select(item => item.Path)).IsEquivalentTo(["/i/v1/traces", "/api/2/integration/otlp/v1/traces"]);
         foreach (var export in exports)
         {
+            await Assert.That(export.Body).Contains("kijk-api").Because(export.Path);
             await Assert.That(export.Body).Contains("wolverine-test").Because(export.Path);
             await Assert.That(export.Body).DoesNotContain(Secret).Because(export.Path);
             await Assert.That(export.Body).DoesNotContain("failed-job").Because(export.Path);
@@ -112,7 +140,8 @@ public class TelemetryWiringTests
 
             app.Services.GetRequiredService<TracerProvider>().ForceFlush();
             var exports = string.Concat(recorder.Requests.Where(item => item.Path == "/v1/traces").Select(item => item.Body));
-            await Assert.That(exports).Contains("railway-api-test");
+            await Assert.That(exports).Contains("kijk-api");
+            await Assert.That(exports).DoesNotContain("railway-api-test");
             await Assert.That(exports).Contains("test-release");
             await Assert.That(exports).Contains("Npgsql");
             await Assert.That(exports).Contains("postgresql");

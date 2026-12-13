@@ -9,7 +9,7 @@ namespace Kijk.IntegrationTests.Telemetry;
 public class ErrorTrackingTests
 {
     private const string Secret = "jane@example.test";
-    private static readonly string[] ExpectedTags = ["correlation_id", "trace_id"];
+    private static readonly string[] ExpectedTags = ["trace_id"];
 
     [Test]
     public async Task SentryReceivesOnlyTechnicalDiagnostics()
@@ -27,7 +27,6 @@ public class ErrorTrackingTests
                 }
             ]
         };
-        sentryEvent.SetTag("correlation_id", "00-abc-def-01");
         sentryEvent.SetTag("trace_id", "abc");
         sentryEvent.SetTag("customer", Secret);
         sentryEvent.SetExtra("input", Secret);
@@ -54,7 +53,7 @@ public class ErrorTrackingTests
     {
         await using var posthog = new FakePostHog(options => options.BeforeSend = PostHogEventScrubber.Scrub);
         var sink = new PostHogErrorSink(posthog.Client);
-        using var request = new Activity("request").SetIdFormat(ActivityIdFormat.W3C).SetTag("correlation_id", "00-abc-def-01").Start();
+        using var request = new Activity("request").SetIdFormat(ActivityIdFormat.W3C).Start();
         using var child = new Activity("handler").Start();
 
         sink.Capture(Thrown());
@@ -73,7 +72,6 @@ public class ErrorTrackingTests
         var properties = posthogEvent.GetProperty("properties");
         await Assert.That(posthogEvent.GetProperty("event").GetString()).IsEqualTo("$exception");
         await Assert.That(properties.GetProperty("$process_person_profile").GetBoolean()).IsFalse();
-        await Assert.That(properties.GetProperty("correlation_id").GetString()).IsEqualTo("00-abc-def-01");
         await Assert.That(properties.GetProperty("trace_id").GetString()).IsEqualTo(child.TraceId.ToString());
         var exception = properties.GetProperty("$exception_list")[0];
         await Assert.That(exception.GetProperty("type").GetString()).IsEqualTo("System.InvalidOperationException");

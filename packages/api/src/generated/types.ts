@@ -1679,8 +1679,8 @@ export type Problem = {
    * Format: `date-time`
    */
   timestamp?: string;
-  /** The correlation ID for the request. */
-  correlationId?: string;
+  /** The trace ID of the request; it finds the request's trace, logs and errors in Sentry and PostHog. */
+  traceId?: string;
 };
 
 export type ProblemDetails = {

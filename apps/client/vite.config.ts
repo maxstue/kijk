@@ -34,7 +34,7 @@ export default defineConfig(({ mode }) => {
       tanstackDevtools({
         removeDevtoolsOnBuild: true,
       }),
-      nitro({ plugins: ['./src/server/railway-tracing.ts'] }),
+      nitro({ plugins: ['./src/server/telemetry-shutdown.ts'] }),
       tanstackStart({
         router: {
           routeFileIgnorePattern: String.raw`\.(test|spec)\.[cm]?[jt]sx?$`,

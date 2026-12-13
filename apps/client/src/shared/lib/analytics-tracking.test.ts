@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, test, vi } from 'vite-plus/test';
 
 import { config } from '@/shared/config/env';
 import type { CookieConsent } from '@/shared/types/analytics';
-import { COOKIE_CONSENT_KEY, LEGACY_CORRELATION_ID_KEY } from '@/shared/types/analytics';
+import { COOKIE_CONSENT_KEY } from '@/shared/types/analytics';
 
 const storage = vi.hoisted(() => ({
   getItem: vi.fn<(key: string) => unknown>(),
@@ -38,7 +38,6 @@ beforeEach(async () => {
 
 describe('analytics consent', () => {
   test('does not initialize the SDK before consent, including a declined choice', () => {
-    AnalyticsService.init();
     AnalyticsService.setCookieConsent('declined');
     AnalyticsService.setCookieConsent('undecided');
     AnalyticsService.captureEvent('$pageview');
@@ -124,12 +123,5 @@ describe('analytics consent', () => {
     const properties = { view: 'annual' };
     AnalyticsService.captureEvent('view changed', properties, { send_instantly: true });
     expect(sdk.capture).toHaveBeenCalledWith('view changed', properties, { send_instantly: true });
-  });
-
-  test('removes the former persistent request id from the browser, even without analytics', () => {
-    config.PosthogKey = '';
-    AnalyticsService.init();
-    expect(storage.removeItem).toHaveBeenCalledWith(LEGACY_CORRELATION_ID_KEY);
-    expect(storage.setItem).not.toHaveBeenCalled();
   });
 });

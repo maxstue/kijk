@@ -38,6 +38,7 @@
     <!-- Logging -->
     <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
     <PackageVersion Include="Serilog.Expressions" Version="5.1.1" />
+    <PackageVersion Include="Serilog.Sinks.OpenTelemetry" Version="4.3.1" />
     <!-- Telemetry: Sentry and PostHog receive the same traces (OTLP) and the same scrubbed errors. The OpenTelemetry
          packages are pinned above the 1.12 line that Sentry.OpenTelemetry.Exporter references (known advisories). -->
     <PackageVersion Include="Sentry" Version="6.13.0" />

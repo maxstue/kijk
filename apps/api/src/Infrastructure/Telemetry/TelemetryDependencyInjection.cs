@@ -35,7 +35,6 @@ internal static class TelemetryDependencyInjection
         var railway = !string.IsNullOrWhiteSpace(configuration["OTEL_EXPORTER_OTLP_ENDPOINT"])
             || !string.IsNullOrWhiteSpace(configuration["OTEL_EXPORTER_OTLP_TRACES_ENDPOINT"]);
         services.AddSingleton(destinations);
-        services.AddSingleton<ITelemetryService, TelemetryService>();
         // Feedback must not carry trace headers that could link the message to an account's request.
         services.AddHttpClient<IFeedbackSender, PostHogFeedbackSender>(client => client.Timeout = TimeSpan.FromSeconds(10))
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
@@ -114,8 +113,7 @@ internal static class TelemetryDependencyInjection
 
             tracing
                 .ConfigureResource(resource => resource
-                    .AddService(configuration["OTEL_SERVICE_NAME"] ?? ServiceName,
-                        serviceVersion: configuration["OTEL_SERVICE_VERSION"] ?? typeof(TelemetryDependencyInjection).Assembly.GetName().Version?.ToString())
+                    .AddService(ServiceName, serviceVersion: ServiceVersion(configuration))
                     // The environment is named the way each tool reads it.
                     .AddAttributes([
                         new("deployment.environment.name", environment.EnvironmentName.ToLowerInvariant()),
@@ -124,6 +122,12 @@ internal static class TelemetryDependencyInjection
                 .SetSampler(sampler);
         });
     }
+
+    /// <summary>Gets the version that traces and logs of one deployment report.</summary>
+    /// <param name="configuration">The application configuration.</param>
+    /// <returns>The release version, or the assembly version without one.</returns>
+    internal static string? ServiceVersion(IConfiguration configuration) =>
+        configuration["OTEL_SERVICE_VERSION"] ?? typeof(TelemetryDependencyInjection).Assembly.GetName().Version?.ToString();
 
     private static bool IsTraced(HttpRequest request)
     {

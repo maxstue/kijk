@@ -18,6 +18,66 @@ describe('route names', () => {
 });
 
 describe('error scrubbing parity', () => {
+  test('keeps build IDs for stack frames without URL parameters or arbitrary metadata', () => {
+    const id = 'a1234567-1234-5678-abcd-123456789012';
+    const sentry = scrubErrorEvent({
+      type: undefined,
+      exception: { values: [{ stacktrace: { frames: [frame] } }] },
+      debug_meta: {
+        images: [
+          { type: 'sourcemap', debug_id: id, code_file: frame.filename },
+          { type: 'sourcemap', debug_id: id, code_file: 'private' },
+        ],
+      },
+    });
+    expect(sentry.debug_meta?.images).toEqual([
+      { type: 'sourcemap', debug_id: id, code_file: 'https://app.example/assets/index.js' },
+    ]);
+    const posthog = scrubPosthogEvent({
+      event: '$exception',
+      uuid: 'id',
+      properties: {
+        $exception_list: [
+          {
+            stacktrace: {
+              frames: [
+                { ...frame, chunk_id: id },
+                { ...frame, chunk_id: 'private' },
+              ],
+            },
+          },
+        ],
+      },
+    } as CaptureResult);
+    expect(JSON.stringify(posthog)).toContain(id);
+    expect(JSON.stringify(posthog)).not.toContain('private');
+  });
+
+  test('keeps SDK device details only when requested', () => {
+    const sentryEvent = {
+      type: undefined,
+      request: { url: 'https://app.example/secret', headers: { 'User-Agent': 'Agent/1.0', Referer: 'secret' } },
+    };
+    expect(scrubErrorEvent(sentryEvent)).not.toHaveProperty('request');
+    expect(scrubErrorEvent(sentryEvent, true).request).toEqual({ headers: { 'User-Agent': 'Agent/1.0' } });
+
+    const posthogEvent = {
+      event: '$exception',
+      uuid: 'id',
+      properties: {
+        $browser: 'Chrome',
+        $os: 'macOS',
+        $screen_width: 1280,
+        $current_url: 'secret',
+        $device_id: 'secret',
+      },
+    } as CaptureResult;
+    expect(scrubPosthogEvent(posthogEvent)?.properties).not.toHaveProperty('$browser');
+    const withDevice = scrubPosthogEvent(posthogEvent, true)?.properties;
+    expect(withDevice).toMatchObject({ $browser: 'Chrome', $os: 'macOS', $screen_width: 1280 });
+    expect(JSON.stringify(withDevice)).not.toContain('secret');
+  });
+
   const error = new TypeError('Private input');
 
   test('Sentry and PostHog keep the same type, frames and a filtered value', () => {

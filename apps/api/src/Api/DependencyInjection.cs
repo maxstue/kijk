@@ -28,7 +28,7 @@ public static class DependencyInjection
 
     private static IServiceCollection AddMiddlewares(this IServiceCollection services)
     {
-        services.AddTransient<CorrelationIdMiddleware>();
+        services.AddTransient<TraceIdMiddleware>();
         services.AddTransient<CurrentUserMiddleware>();
         return services;
     }
@@ -38,7 +38,8 @@ public static class DependencyInjection
         {
             context.ProblemDetails.Instance = $"{context.HttpContext.Request.Method} {context.HttpContext.Request.Path}";
             context.ProblemDetails.Extensions.TryAdd("timestamp", DateTime.UtcNow);
-            context.ProblemDetails.Extensions.TryAdd("correlationId", CorrelationIdMiddleware.Get(context.HttpContext));
+            // Replaces ASP.NET Core's default traceId (the full W3C activity id) with the plain trace id of the header.
+            context.ProblemDetails.Extensions["traceId"] = TraceIdMiddleware.Get(context.HttpContext);
 
             context.ProblemDetails.Extensions["errorType"] = GetErrorType(context);
         });

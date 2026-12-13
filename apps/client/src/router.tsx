@@ -7,7 +7,6 @@ import { serverAuth } from '@/server/session';
 import { RouteError } from '@/shared/components/errors/route-error';
 import { NotFound } from '@/shared/components/not-found';
 import { Loader } from '@/shared/components/ui/loaders/loader';
-import { AnalyticsService } from '@/shared/lib/analytics-tracking';
 import { setupApiClient } from '@/shared/lib/api-client';
 import { ErrorService } from '@/shared/lib/error-tracking';
 import { createQueryClient } from '@/shared/lib/query-client';
@@ -34,8 +33,7 @@ export function getRouter() {
   if (!import.meta.env.SSR) {
     setupApiClient();
     hydrateTheme();
-    ErrorService.init();
-    AnalyticsService.init();
+    ErrorService.init(router);
     TracingService.init(router);
   }
   return router;

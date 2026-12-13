@@ -22,7 +22,7 @@ configureApiClient({ baseUrl: import.meta.env.VITE_BASE_API_URL, getAuthToken: (
 | `@kijk/api/<feature>/types`    | Aliases of the generated schemas plus mutation variables.                    |
 | `@kijk/api/query-keys`         | All query keys; use them for every cache read, write and invalidation.       |
 | `@kijk/api/client`             | `configureApiClient` and the configured Kubb fetch client.                   |
-| `@kijk/api/errors`             | `ApiError`, problem details and the correlation id header.                   |
+| `@kijk/api/errors`             | `ApiError`, problem details and the trace id header.                         |
 | `@kijk/api/generated/types`    | Types generated from the OpenAPI document; never edit by hand.               |
 | `@kijk/api/generated/sdk`      | Request functions generated from the OpenAPI document; never edit by hand.   |
 

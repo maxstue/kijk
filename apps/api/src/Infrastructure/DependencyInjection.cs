@@ -21,6 +21,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Serilog;
 
@@ -166,6 +167,12 @@ public static class DependencyInjection
                     .WriteTo.Logger(errors => errors
                         .Filter.ByIncludingOnly(logEvent => logEvent.Exception is not null)
                         .WriteTo.Sentry());
+
+                if (sp.GetService<TelemetryDestinations>() is { } destinations)
+                {
+                    lc.WriteToOtlp(destinations, sp.GetRequiredService<IHostEnvironment>().EnvironmentName,
+                        TelemetryDependencyInjection.ServiceVersion(configuration));
+                }
 
                 if (sp.GetService<ErrorTrackingSerilogSink>() is { } postHogErrors)
                 {

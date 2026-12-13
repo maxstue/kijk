@@ -26,11 +26,13 @@ catalog:
   "@kubb/plugin-ts": 6.0.11
   "@microsoft/eslint-formatter-sarif": ^3.1.0
   "@opentelemetry/api": ~1.10.0
+  "@opentelemetry/exporter-logs-otlp-proto": 0.302.0
   "@opentelemetry/exporter-trace-otlp-proto": ~0.302.0
   "@opentelemetry/instrumentation": 0.302.0
   "@opentelemetry/instrumentation-http": 0.302.0
   "@opentelemetry/instrumentation-undici": 0.36.1
   "@opentelemetry/resources": 3.1.2
+  "@opentelemetry/sdk-logs": 3.1.2
   "@opentelemetry/sdk-node": 0.302.0
   "@opentelemetry/sdk-trace": 3.1.2
   "@opentelemetry/semantic-conventions": ^1.45.0
@@ -76,6 +78,7 @@ catalog:
   eslint-plugin-react-hooks: ^7.1.1
   globals: ^17.15.0
   husky: ^9.1.7
+  import-in-the-middle: 3.7.1
   kubb: 5.39.1
   lint-staged: ^17.7.0
   lucide-react: ^1.89.0
@@ -100,7 +103,6 @@ catalog:
   typescript: ^7.0.2
   vite: npm:@voidzero-dev/vite-plus-core@8.4.2000
   vitest: 5.1.2
-  web-vitals: ^6.2.3
   vitest-browser-react: ^2.3.0
   zod: ^4.6.7
   zustand: ^5.1.0

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -47,7 +48,7 @@ public class ApiPipelineHttpTests
 
         await Assert.That(limited.StatusCode).IsEqualTo(HttpStatusCode.TooManyRequests);
         await Assert.That(unaffected.StatusCode).IsEqualTo(HttpStatusCode.OK);
-        await Assert.That(limited.Headers.Contains(AppConstants.CorrelationId)).IsTrue();
+        await Assert.That(limited.Headers.Contains(AppConstants.TraceId)).IsTrue();
     }
 
     [Test]
@@ -64,25 +65,29 @@ public class ApiPipelineHttpTests
 
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.InternalServerError);
         await Assert.That(body).DoesNotContain("internal detail");
-        await Assert.That(problem.Extensions["correlationId"]!.ToString())
-            .IsEqualTo(response.Headers.GetValues(AppConstants.CorrelationId).Single());
+        await Assert.That(problem.Extensions["traceId"]!.ToString())
+            .IsEqualTo(response.Headers.GetValues(AppConstants.TraceId).Single());
     }
 
     [Test]
-    public async Task EveryRequestGetsItsOwnCorrelationId()
+    public async Task EveryRequestGetsItsOwnTraceId()
     {
         var user = await CreateUserAsync("actor");
         await using var host = await SpaceApiHost.StartAsync(user.AuthId);
 
+        // Independent callers: without an ambient trace, every request starts its own trace and so its own id. Requests
+        // within one trace, such as the relay calls of one BFF request, share it.
+        Activity.Current = null;
         using var first = new HttpRequestMessage(HttpMethod.Get, "/api/units");
-        first.Headers.Add(AppConstants.CorrelationId, "client-id");
+        first.Headers.Add(AppConstants.TraceId, "client-id");
         using var firstResponse = await host.Client.SendAsync(first);
         using var secondResponse = await host.Client.GetAsync("/api/units");
-        var firstId = firstResponse.Headers.GetValues(AppConstants.CorrelationId).Single();
-        var secondId = secondResponse.Headers.GetValues(AppConstants.CorrelationId).Single();
+        var firstId = firstResponse.Headers.GetValues(AppConstants.TraceId).Single();
+        var secondId = secondResponse.Headers.GetValues(AppConstants.TraceId).Single();
 
         await Assert.That(firstId).IsNotEqualTo<string>("client-id");
         await Assert.That(secondId).IsNotEqualTo<string>(firstId);
+        await Assert.That(firstId).Matches("^[0-9a-f]{32}$");
     }
 
     [Test]

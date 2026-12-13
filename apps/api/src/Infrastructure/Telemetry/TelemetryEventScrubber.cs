@@ -8,16 +8,13 @@ namespace Kijk.Infrastructure.Telemetry;
 /// </summary>
 public static class TelemetryEventScrubber
 {
-    /// <summary>The tag that carries the correlation id of the failing request.</summary>
-    internal const string CorrelationIdTag = "correlation_id";
-
     /// <summary>The tag that carries the id of the trace the error occurred in.</summary>
     internal const string TraceIdTag = "trace_id";
 
     /// <summary>The value that replaces every exception message.</summary>
     internal const string FilteredValue = "[Filtered]";
 
-    private static readonly HashSet<string> AllowedTags = [CorrelationIdTag, TraceIdTag];
+    private static readonly HashSet<string> AllowedTags = [TraceIdTag];
 
     /// <summary>
     /// Reduces an event to technical diagnostics and explicitly allowlisted tags.

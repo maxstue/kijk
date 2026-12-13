@@ -62,7 +62,7 @@ public class SentryPipelineTests
         {
             SentrySdk.CaptureException(Thrown(), scope =>
             {
-                scope.SetTag("correlation_id", "00-abc-def-01");
+                scope.SetTag("trace_id", "5b8efff798038103d269b633813fc60c");
                 scope.SetTag("customer", Secret);
                 scope.SetExtra("input", Secret);
                 scope.User = new() { Email = Secret };
@@ -73,7 +73,7 @@ public class SentryPipelineTests
         var payload = await transport.SerializedAsync();
         await Assert.That(payload).Contains("InvalidOperationException");
         await Assert.That(payload).Contains("[Filtered]");
-        await Assert.That(payload).Contains("correlation_id");
+        await Assert.That(payload).Contains("trace_id");
         await Assert.That(payload).DoesNotContain(Secret);
         await Assert.That(payload).DoesNotContain("customer");
         await Assert.That(payload).DoesNotContain("context_line");

@@ -50,7 +50,7 @@ try
     app.MapStaticAssets();
 
     app.UseExceptionHandler()
-        .UseMiddleware<CorrelationIdMiddleware>()
+        .UseMiddleware<TraceIdMiddleware>()
         .UseRequestLogging()
         .UseForwardedHeaders(new() { ForwardedHeaders = ForwardedHeaders.All })
         .UseAuthentication()

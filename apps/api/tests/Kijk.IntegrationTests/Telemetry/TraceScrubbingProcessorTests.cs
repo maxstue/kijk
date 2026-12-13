@@ -8,7 +8,7 @@ public class TraceScrubbingProcessorTests
 {
     private const string SourceName = "Kijk.Tests.Scrubbing";
     private static readonly ActivitySource Source = new(SourceName);
-    private static readonly string[] AllowedTags = ["correlation_id", "http.request.method", "http.response.status_code", "http.route"];
+    private static readonly string[] AllowedTags = ["http.request.method", "http.response.status_code", "http.route"];
 
     [Test]
     public async Task OnlyAllowlistedAttributesLeaveTheProcess()
@@ -18,7 +18,7 @@ public class TraceScrubbingProcessorTests
         activity.SetTag("http.request.method", "GET");
         activity.SetTag("http.route", "api/spaces/{spaceId}/accounts");
         activity.SetTag("http.response.status_code", 200);
-        activity.SetTag("correlation_id", "00-trace-span-01");
+        activity.SetTag("app.request_id", "00-trace-span-01");
         activity.SetTag("url.full", "https://example.test/api/spaces/6f9619ff/accounts?name=private");
         activity.SetTag("url.path", "/api/spaces/6f9619ff/accounts");
         activity.SetTag("client.address", "203.0.113.7");
