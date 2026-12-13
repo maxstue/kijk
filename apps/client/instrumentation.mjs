@@ -47,10 +47,12 @@ function isTelemetryUrl(value) {
 
 if (process.env.OTEL_EXPORTER_OTLP_ENDPOINT || process.env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT) {
   const sdk = new NodeSDK({
+    serviceName: 'kijk-client',
     resourceDetectors: [envDetector],
-    resource: resourceFromAttributes(
-      process.env.OTEL_SERVICE_VERSION ? { 'service.version': process.env.OTEL_SERVICE_VERSION } : {},
-    ),
+    resource: resourceFromAttributes({
+      'kijk.runtime': 'server',
+      ...(process.env.OTEL_SERVICE_VERSION && { 'service.version': process.env.OTEL_SERVICE_VERSION }),
+    }),
     metricReaders: [],
     logRecordProcessors: [],
     spanProcessors: [

@@ -2,8 +2,10 @@ import * as Sentry from '@sentry/react';
 import { posthog } from 'posthog-js';
 import type { PostHog } from 'posthog-js';
 
+import type { AppRouter } from '@/router';
 import { config } from '@/shared/config/env';
-import { scrubErrorEvent, scrubPosthogEvent } from '@/shared/lib/error-event-scrubber';
+import { getCookieConsent } from '@/shared/lib/cookie-consent';
+import { sanitizeRouteName, scrubErrorEvent, scrubPosthogEvent } from '@/shared/lib/error-event-scrubber';
 
 /** Name of the PostHog instance that only reports errors; analytics starts separately after consent. */
 const ERRORS_INSTANCE = 'errors';
@@ -11,8 +13,7 @@ const ERRORS_INSTANCE = 'errors';
 /**
  * Provider-neutral entry point for privacy-preserving error reporting. Sentry and PostHog are set up the same way: both
  * capture unhandled errors and rejections on their own, both receive manual captures from here, and both reduce every
- * error to type and stack frames before it leaves the browser. Errors carry no user data, so they do not depend on the
- * analytics consent.
+ * error to technical diagnostics before it leaves the browser. Device details require analytics consent.
  */
 class ErrorTrackingService {
   private posthogErrors?: PostHog;
@@ -22,7 +23,11 @@ class ErrorTrackingService {
     this.posthogErrors?.captureException(error);
   }
 
-  init() {
+  init(router?: AppRouter) {
+    const route = () => sanitizeRouteName(router?.state.matches.at(-1)?.fullPath);
+    // Device details come from the SDKs themselves and are kept only with analytics consent.
+    const withDevice = () => typeof window !== 'undefined' && getCookieConsent() === 'accepted';
+
     Sentry.init({
       dsn: config.SentryDsn,
       environment: config.Mode,
@@ -30,7 +35,8 @@ class ErrorTrackingService {
       attachStacktrace: false,
       maxBreadcrumbs: 0,
       beforeBreadcrumb: () => null,
-      beforeSend: scrubErrorEvent,
+      release: config.Version,
+      beforeSend: (event) => ({ ...scrubErrorEvent(event, withDevice()), tags: { route: route() } }),
       dataCollection: {
         userInfo: false,
         cookies: false,
@@ -46,10 +52,10 @@ class ErrorTrackingService {
       },
     });
 
-    this.initPosthog();
+    this.initPosthog(route, withDevice);
   }
 
-  private initPosthog() {
+  private initPosthog(route: () => string, withDevice: () => boolean) {
     if (!config.PosthogKey || !config.PosthogUrl) {
       return;
     }
@@ -59,7 +65,13 @@ class ErrorTrackingService {
       {
         api_host: config.PosthogUrl,
         autocapture: false,
-        before_send: scrubPosthogEvent,
+        before_send: (event) => {
+          const clean = scrubPosthogEvent(event, withDevice());
+          if (clean) {
+            Object.assign(clean.properties, { route: route(), environment: config.Mode, release: config.Version });
+          }
+          return clean;
+        },
         capture_exceptions: {
           capture_console_errors: false,
           capture_unhandled_errors: true,

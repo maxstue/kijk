@@ -216,6 +216,9 @@ catalogs:
     '@opentelemetry/api':
       specifier: ~1.10.0
       version: 1.10.0
+    '@opentelemetry/exporter-logs-otlp-proto':
+      specifier: 0.302.0
+      version: 0.302.0
     '@opentelemetry/exporter-trace-otlp-proto':
       specifier: ~0.302.0
       version: 0.302.0
@@ -229,6 +232,9 @@ catalogs:
       specifier: 0.36.1
       version: 0.36.1
     '@opentelemetry/resources':
+      specifier: 3.1.2
+      version: 3.1.2
+    '@opentelemetry/sdk-logs':
       specifier: 3.1.2
       version: 3.1.2
     '@opentelemetry/sdk-node':
@@ -522,6 +528,9 @@ importers:
       '@opentelemetry/api':
         specifier: 'catalog:'
         version: 1.10.0
+      '@opentelemetry/exporter-logs-otlp-proto':
+        specifier: 'catalog:'
+        version: 0.302.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/exporter-trace-otlp-proto':
         specifier: 'catalog:'
         version: 0.302.0(@opentelemetry/api@1.10.0)
@@ -535,6 +544,9 @@ importers:
         specifier: 'catalog:'
         version: 0.36.1(@opentelemetry/api@1.10.0)(supports-color@7.2.0)
       '@opentelemetry/resources':
+        specifier: 'catalog:'
+        version: 3.1.2(@opentelemetry/api@1.10.0)
+      '@opentelemetry/sdk-logs':
         specifier: 'catalog:'
         version: 3.1.2(@opentelemetry/api@1.10.0)
       '@opentelemetry/sdk-node':

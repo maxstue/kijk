@@ -5,6 +5,9 @@ export default definePlugin((app) => {
     const shutdown = Reflect.get(globalThis, Symbol.for('kijk.railwayTracing.shutdown')) as
       | (() => Promise<void>)
       | undefined;
-    await shutdown?.();
+    const shutdownLogs = Reflect.get(globalThis, Symbol.for('kijk.webLogs.shutdown')) as
+      | (() => Promise<void>)
+      | undefined;
+    await Promise.all([shutdown?.(), shutdownLogs?.()]);
   });
 });

@@ -32,6 +32,22 @@ test('real analytics respects consent while error reporting stays active after w
   const errors = init.mock.results[0]!.value!;
   const errorOptions = init.mock.calls[0]![1]!;
   init.mockRestore();
+  const scrub = errorOptions.before_send!;
+  if (Array.isArray(scrub)) {
+    throw new Error('Expected one error scrubber');
+  }
+  const diagnostics = () =>
+    scrub({
+      event: '$exception',
+      properties: {
+        $current_url: 'secret',
+        $device_id: 'secret',
+        $screen_width: 1280,
+        $screen_height: 720,
+        $browser_language: 'de-DE',
+      },
+      uuid: 'test',
+    })?.properties;
   // PostHog normally drops HeadlessChrome events as bot traffic; allow them only in this test.
   errors.set_config({ opt_out_useragent_filter: true, request_batching: false });
   AnalyticsService.init();
@@ -44,6 +60,8 @@ test('real analytics respects consent while error reporting stays active after w
   await expect.poll(() => captures.length).toBe(1);
 
   AnalyticsService.setCookieConsent('accepted');
+  expect(diagnostics()).toMatchObject({ $screen_width: 1280, $screen_height: 720, $browser_language: 'de-DE' });
+  expect(JSON.stringify(diagnostics())).not.toContain('secret');
   posthog.set_config({ opt_out_useragent_filter: true });
   AnalyticsService.captureEvent('accepted', null, { send_instantly: true });
   await expect.poll(() => captures.length).toBe(2);
@@ -63,6 +81,7 @@ test('real analytics respects consent while error reporting stays active after w
 
   AnalyticsService.setCookieConsent('declined');
   await new Promise((resolve) => setTimeout(resolve, 100));
+  expect(diagnostics()).not.toHaveProperty('$screen_width');
   const count = requests.length;
   AnalyticsService.captureEvent('after-withdrawal', null, { send_instantly: true });
   posthog.capture('direct-after-withdrawal', null, { send_instantly: true });

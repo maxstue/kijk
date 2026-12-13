@@ -3,6 +3,7 @@ import { posthog } from 'posthog-js';
 import type { PostHog } from 'posthog-js';
 import { beforeEach, expect, test, vi } from 'vite-plus/test';
 
+import type { AppRouter } from '@/router';
 import { config } from '@/shared/config/env';
 
 const sentry = vi.hoisted(() => ({
@@ -55,6 +56,32 @@ test('filters personal error data in Sentry independently of optional analytics 
   expect(result).toMatchObject({ exception: { values: [{ type: 'TypeError', value: '[Filtered]' }] } });
   expect(result).not.toHaveProperty('user');
   expect(result).not.toHaveProperty('message');
+});
+
+test('reports only the current route template to both tools without consent', () => {
+  const match = { fullPath: '/$spaceId/finances' };
+  service.init({ state: { matches: [match] } } as unknown as AppRouter);
+  const sentryOptions = sentry.init.mock.calls[0]![0]!;
+  const posthogOptions = posthogSdk.init.mock.calls[0]![1]!;
+  const beforeSend = posthogOptions.before_send!;
+  if (Array.isArray(beforeSend)) {
+    throw new Error('Expected one scrubber');
+  }
+  for (const [path, route] of [
+    ['/$spaceId/finances', '/:parameter/finances'],
+    ['/resources/$id?secret=x', '/resources/:parameter'],
+  ] as const) {
+    match.fullPath = path;
+    const event = sentryOptions.beforeSend?.({ type: undefined }, {});
+    expect(event).toMatchObject({ tags: { route } });
+    const clean = beforeSend({
+      event: '$exception',
+      properties: { $current_url: 'secret', $session_id: 'secret', $browser: 'secret' },
+      uuid: 'id',
+    });
+    expect(clean?.properties.route).toBe(route);
+    expect(JSON.stringify(clean)).not.toContain('secret');
+  }
 });
 
 test('PostHog reports errors from its own anonymous instance that ignores the analytics opt-out', () => {

@@ -34,7 +34,7 @@ export function getRouter() {
   if (!import.meta.env.SSR) {
     setupApiClient();
     hydrateTheme();
-    ErrorService.init();
+    ErrorService.init(router);
     AnalyticsService.init();
     TracingService.init(router);
   }

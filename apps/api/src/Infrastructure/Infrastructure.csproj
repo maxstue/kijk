@@ -43,6 +43,7 @@
         <!-- Logging -->
         <PackageReference Include="Serilog.AspNetCore"/>
         <PackageReference Include="Serilog.Expressions"/>
+        <PackageReference Include="Serilog.Sinks.OpenTelemetry"/>
         <!-- AI -->
         <PackageReference Include="Microsoft.Extensions.AI.OpenAI"/>
         <!-- Background jobs -->

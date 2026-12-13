@@ -165,6 +165,7 @@ export function startTracing(options: TracingOptions) {
       'deployment.environment': options.environment,
       'deployment.environment.name': options.environment,
       [ATTR_SERVICE_NAME]: 'kijk-client',
+      'kijk.runtime': 'browser',
       [ATTR_SERVICE_VERSION]: options.version,
     }),
     sampler: new ConsentSampler(

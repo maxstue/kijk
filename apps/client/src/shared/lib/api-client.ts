@@ -8,5 +8,19 @@ export function setupApiClient() {
   configureApiClient({
     baseUrl: globalThis.location.origin,
     headers: { [bffRequestHeader.name]: bffRequestHeader.value },
+    fetch: reportUnreachable,
   });
+}
+
+/** Logs requests that fail before any response, such as offline clients or an unreachable BFF; errors still propagate. */
+async function reportUnreachable(input: RequestInfo | URL, init?: RequestInit) {
+  try {
+    return await globalThis.fetch(input, init);
+  } catch (error) {
+    const method = input instanceof Request ? input.method : (init?.method ?? 'GET');
+    if (!(error instanceof DOMException && error.name === 'AbortError')) {
+      void import('./technical-logs').then(({ logBffUnreachable }) => logBffUnreachable(method)).catch(() => undefined);
+    }
+    throw error;
+  }
 }

@@ -93,7 +93,8 @@ test.each(['SIGTERM', 'SIGINT'] as const)(
         errors: errors.replace(/.*ExperimentalWarning.*\n|.*register\(\).*\n|--import.*\n|.*trace-warnings.*\n/g, ''),
       }).toEqual({ code: 0, errors: '' });
       const payload = Buffer.concat(exports);
-      expect(payload.toString()).toContain('railway-client-test');
+      expect(payload.toString()).toContain('kijk-client');
+      expect(payload.toString()).not.toContain('railway-client-test');
       expect(payload.toString()).toContain('test-release');
       expect(payload.toString()).toContain('@opentelemetry/instrumentation-http');
       expect(payload.toString()).toContain('@opentelemetry/instrumentation-undici');

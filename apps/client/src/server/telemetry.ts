@@ -39,7 +39,11 @@ function getProvider() {
     return;
   }
   provider = new TracerProvider({
-    resource: resourceFromAttributes({ 'service.name': 'kijk-web', 'service.version': release.version }),
+    resource: resourceFromAttributes({
+      'service.name': 'kijk-client',
+      'kijk.runtime': 'server',
+      'service.version': release.version,
+    }),
     sampler: new TraceIdRatioBasedSampler(0.1),
     spanProcessors: destinations.map(
       (destination) => new BatchSpanProcessor({ exporter: new OTLPTraceExporter(destination) }),
@@ -55,7 +59,7 @@ export function startServerSpan(request: Request) {
     : 'OTHER';
   const route = serverRouteTemplate(request);
   return getProvider()
-    ?.getTracer('kijk-web')
+    ?.getTracer('kijk-client')
     .startSpan(
       `${method} ${route}`,
       {
@@ -82,7 +86,7 @@ export function captureServerError(error: unknown) {
         genAI: { inputs: false, outputs: false },
       },
       maxBreadcrumbs: 0,
-      beforeSend: scrubErrorEvent,
+      beforeSend: (event) => scrubErrorEvent(event),
     });
     errorsInitialized = true;
   }
@@ -100,7 +104,7 @@ export function captureServerError(error: unknown) {
         distinct_id: 'anonymous',
         properties: {
           $process_person_profile: false,
-          $lib: 'kijk-web',
+          $lib: 'kijk-client',
           $lib_version: release.version,
           $exception_level: 'error',
           $exception_list: event.exception?.values?.map((exception) => ({
