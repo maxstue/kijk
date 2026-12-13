@@ -7,7 +7,7 @@ import { scrubAnalyticsEvent } from '@/shared/lib/analytics-event-scrubber';
 import { getCookieConsent } from '@/shared/lib/cookie-consent';
 import { TracingService } from '@/shared/lib/tracing';
 import type { CookieConsent } from '@/shared/types/analytics';
-import { COOKIE_CONSENT_KEY, LEGACY_CORRELATION_ID_KEY } from '@/shared/types/analytics';
+import { COOKIE_CONSENT_KEY } from '@/shared/types/analytics';
 
 let initialized = false;
 let enabled = false;
@@ -23,9 +23,6 @@ const AnalyticsService = {
 
   getCookieConsent,
 
-  init: () => {
-    browserStorage.removeItem(LEGACY_CORRELATION_ID_KEY);
-  },
   setCookieConsent: (consent: CookieConsent) => {
     if (appliedConsent === consent) {
       return;

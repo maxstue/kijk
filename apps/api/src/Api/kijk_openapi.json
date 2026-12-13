@@ -9868,9 +9868,9 @@
             "description": "The date and time when the error occurred.",
             "format": "date-time"
           },
-          "correlationId": {
+          "traceId": {
             "type": "string",
-            "description": "The correlation ID for the request."
+            "description": "The trace ID of the request; it finds the request's trace, logs and errors in Sentry and PostHog."
           }
         }
       },

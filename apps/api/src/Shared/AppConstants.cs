@@ -45,8 +45,8 @@ public static class AppConstants
         public const string AiImport = "ai-import";
     }
 
-    /// <summary>The response header carrying the request correlation id.</summary>
-    public const string CorrelationId = "X-Correlation-Id";
+    /// <summary>The response header carrying the request's trace id.</summary>
+    public const string TraceId = "X-Trace-Id";
 
     /// <summary>The name of the per-user rate limit policy.</summary>
     public const string RateLimit = "PerUserRatelimit";

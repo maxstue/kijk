@@ -93,14 +93,14 @@ test('lists every validation message of a validation problem', async () => {
   );
 });
 
-test('does not send or store a correlation id', async () => {
-  respond(new Response(null, { status: 204, headers: { 'X-Correlation-Id': 'server-id' } }));
+test('does not send or store a trace id', async () => {
+  respond(new Response(null, { status: 204, headers: { 'X-Trace-Id': 'server-id' } }));
   await accountsApi.remove('space', 'account');
   respond(new Response(null, { status: 204 }));
   await accountsApi.remove('space', 'account');
 
   const [request] = vi.mocked(fetch).mock.calls[0] as [Request];
-  expect(request.headers.has('X-Correlation-Id')).toBe(false);
+  expect(request.headers.has('X-Trace-Id')).toBe(false);
   expect(new URL(request.url).pathname).toBe('/api/spaces/space/accounts/account');
 });
 

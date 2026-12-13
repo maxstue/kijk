@@ -50,7 +50,6 @@ test('real analytics respects consent while error reporting stays active after w
     })?.properties;
   // PostHog normally drops HeadlessChrome events as bot traffic; allow them only in this test.
   errors.set_config({ opt_out_useragent_filter: true, request_batching: false });
-  AnalyticsService.init();
   AnalyticsService.setCookieConsent('declined');
   AnalyticsService.captureEvent('before-consent', null, { send_instantly: true });
   await new Promise((resolve) => setTimeout(resolve, 100));

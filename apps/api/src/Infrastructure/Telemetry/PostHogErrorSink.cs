@@ -25,7 +25,7 @@ internal sealed class PostHogErrorSink(IPostHogClient client)
         }
 
         var properties = new Dictionary<string, object> { [PostHogEventScrubber.ProcessPersonProfile] = false };
-        // The trace id is also the correlation id of the request, so it links the error to its trace and response.
+        // The trace id is also returned to the caller, so it links the error to its trace and response.
         if (Activity.Current is { IdFormat: ActivityIdFormat.W3C } activity)
         {
             properties[TelemetryEventScrubber.TraceIdTag] = activity.TraceId.ToString();

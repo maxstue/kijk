@@ -56,10 +56,10 @@ public class ComponentResponseTransformer : IOpenApiDocumentTransformer
             Format = "date-time",
             Description = "The date and time when the error occurred."
         };
-        problemSchema.Properties["correlationId"] = new OpenApiSchema
+        problemSchema.Properties["traceId"] = new OpenApiSchema
         {
             Type = JsonSchemaType.String,
-            Description = "The correlation ID for the request."
+            Description = "The trace ID of the request; it finds the request's trace, logs and errors in Sentry and PostHog."
         };
         return problemSchema;
     }

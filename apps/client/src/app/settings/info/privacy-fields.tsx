@@ -40,8 +40,8 @@ export function PrivacyFields({ control }: PrivacyFieldsProps) {
                 usage and navigation performance. Tracing starts only after consent, samples 10% of navigations, and
                 excludes route parameters and request tracing. Turning this off stops new performance traces. Minimal
                 technical error reports are separate and remain active so we can detect and fix problems. They contain
-                scrubbed diagnostics and a short-lived request correlation ID, not account IDs or submitted space,
-                resource or consumption values.{' '}
+                scrubbed diagnostics and a short-lived request trace ID, not account IDs or submitted space, resource or
+                consumption values.{' '}
                 <a
                   className='text-foreground underline underline-offset-4'
                   href='/privacy'

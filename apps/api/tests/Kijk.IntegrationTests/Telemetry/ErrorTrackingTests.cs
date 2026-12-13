@@ -72,7 +72,6 @@ public class ErrorTrackingTests
         var properties = posthogEvent.GetProperty("properties");
         await Assert.That(posthogEvent.GetProperty("event").GetString()).IsEqualTo("$exception");
         await Assert.That(properties.GetProperty("$process_person_profile").GetBoolean()).IsFalse();
-        await Assert.That(properties.TryGetProperty("correlation_id", out _)).IsFalse();
         await Assert.That(properties.GetProperty("trace_id").GetString()).IsEqualTo(child.TraceId.ToString());
         var exception = properties.GetProperty("$exception_list")[0];
         await Assert.That(exception.GetProperty("type").GetString()).IsEqualTo("System.InvalidOperationException");

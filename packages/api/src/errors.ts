@@ -3,12 +3,10 @@ import type * as Api from '@kijk/api/generated/types';
 
 /** Problem details returned by the API, including Kijk's extension fields. */
 export type ApiProblemDetails = Api.Problem & {
-  correlationId?: string;
   errorType?: string;
   /** Validation messages per request property. */
   errors?: Record<string, string[]>;
   timestamp?: string;
-  traceId?: string;
 };
 
 /**
