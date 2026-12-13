@@ -9,15 +9,12 @@ using Serilog.Sinks.OpenTelemetry;
 namespace Kijk.Infrastructure.Telemetry;
 
 /// <summary>
-/// Exports technical logs over OTLP to Sentry and PostHog: Kijk's own logs, the request log and warnings or errors of any
-/// library. Each record keeps its message template and only allowlisted properties; argument values, request paths,
-/// exception messages and scopes never leave the process.
+/// Exports the logs that the Serilog configuration lets through (its minimum levels and filters decide which) over OTLP to
+/// Sentry and PostHog. Each record keeps its message template and only allowlisted properties; argument values, request
+/// paths, exception messages and scopes never leave the process.
 /// </summary>
 internal static class OtlpLogs
 {
-    /// <summary>The request log of Serilog.AspNetCore, which carries method, route template, status code and duration.</summary>
-    internal const string RequestLogSource = "Serilog.AspNetCore.RequestLoggingMiddleware";
-
     // Values that describe the technical outcome only. Everything else, such as RequestPath or handler arguments, is dropped.
     private static readonly HashSet<string> AllowedProperties =
         [Constants.SourceContextPropertyName, "RequestMethod", AppConstants.RequestRoute, "StatusCode", "Elapsed", "ExceptionType"];
@@ -49,8 +46,7 @@ internal static class OtlpLogs
         }
 
         return logger.WriteTo.Logger(otlp => LoggerSinkConfiguration.Wrap(otlp
-                .MinimumLevel.Information()
-                .Filter.ByIncludingOnly(IsExported)
+                .Filter.ByExcluding(IsTelemetryLog)
                 .WriteTo, sink => new AllowlistSink(sink), exporters =>
             {
                 if (destinations.Sentry && Uri.TryCreate(destinations.SentryDsn, UriKind.Absolute, out var dsn))
@@ -69,24 +65,10 @@ internal static class OtlpLogs
             }));
     }
 
-    private static bool IsExported(LogEvent logEvent)
-    {
-        var source = logEvent.Properties.TryGetValue(Constants.SourceContextPropertyName, out var value) && value is ScalarValue { Value: string name }
-            ? name
-            : string.Empty;
-        if (TelemetrySources.Any(prefix => source.StartsWith(prefix, StringComparison.Ordinal)))
-        {
-            return false;
-        }
-
-        if (source == RequestLogSource)
-        {
-            // Health checks of the platform would outnumber real requests.
-            return !(logEvent.Properties.TryGetValue(AppConstants.RequestRoute, out var route) && route is ScalarValue { Value: "/health" });
-        }
-
-        return logEvent.Level >= LogEventLevel.Warning || source.StartsWith("Kijk.", StringComparison.Ordinal);
-    }
+    private static bool IsTelemetryLog(LogEvent logEvent) =>
+        logEvent.Properties.TryGetValue(Constants.SourceContextPropertyName, out var value)
+        && value is ScalarValue { Value: string source }
+        && TelemetrySources.Any(prefix => source.StartsWith(prefix, StringComparison.Ordinal));
 
     private static void Configure(BatchedOpenTelemetrySinkOptions options, Dictionary<string, object> resource, Uri endpoint, string header, string value)
     {

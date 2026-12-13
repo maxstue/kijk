@@ -26,7 +26,7 @@ public class TelemetryWiringTests
     private const string Secret = "jane@example.test";
 
     [Test]
-    public async Task BothLogDestinationsReceiveTechnicalLogsWithoutValues()
+    public async Task BothLogDestinationsReceiveLogsWithAllowlistedPropertiesOnly()
     {
         await using var recorder = Recorder.Start();
         await using (var app = await StartAsync(recorder))
@@ -35,14 +35,12 @@ public class TelemetryWiringTests
             using var logger = new Serilog.LoggerConfiguration().WriteToOtlp(destinations, "Testing", "log-release").CreateLogger();
             using var activity = new Activity("request").Start();
             logger.ForContext("SourceContext", "Kijk.Application.Test").Information("Imported for {Account}", Secret);
-            logger.ForContext("SourceContext", OtlpLogs.RequestLogSource)
+            logger.ForContext("SourceContext", "Serilog.AspNetCore.RequestLoggingMiddleware")
                 .ForContext("RequestPath", $"/api/spaces/{Secret}/accounts")
                 .ForContext(AppConstants.RequestRoute, "/api/spaces/{spaceId}/accounts")
                 .Information("HTTP {RequestMethod} {RequestPath} responded {StatusCode} in {Elapsed:0.0000} ms", "GET", $"/api/spaces/{Secret}/accounts", 418, 12.5);
             logger.ForContext("SourceContext", "Microsoft.EntityFrameworkCore.Test").Warning(new TimeoutException(Secret), "Query for {Email} was slow", Secret);
-            // Excluded: library information, the platform's health checks and the telemetry libraries' own warnings.
-            logger.ForContext("SourceContext", "Microsoft.Test").Information("library-information {Value}", Secret);
-            logger.ForContext("SourceContext", OtlpLogs.RequestLogSource).ForContext(AppConstants.RequestRoute, "/health").Information("health-request");
+            // Which logs are exported is decided by the Serilog levels; the telemetry libraries' own logs never are.
             logger.ForContext("SourceContext", "OpenTelemetry.Exporter").Warning("telemetry-warning");
         }
 
@@ -60,8 +58,6 @@ public class TelemetryWiringTests
             await Assert.That(body).Contains("Query for {Email} was slow");
             await Assert.That(body).Contains(typeof(TimeoutException).FullName!);
             await Assert.That(body).DoesNotContain(Secret);
-            await Assert.That(body).DoesNotContain("library-information");
-            await Assert.That(body).DoesNotContain("health-request");
             await Assert.That(body).DoesNotContain("telemetry-warning");
         }
     }
