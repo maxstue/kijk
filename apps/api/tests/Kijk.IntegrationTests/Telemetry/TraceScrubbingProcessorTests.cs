@@ -8,7 +8,7 @@ public class TraceScrubbingProcessorTests
 {
     private const string SourceName = "Kijk.Tests.Scrubbing";
     private static readonly ActivitySource Source = new(SourceName);
-    private static readonly string[] AllowedTags = ["correlation_id", "http.request.method", "http.response.status_code", "http.route"];
+    private static readonly string[] AllowedTags = ["http.request.method", "http.response.status_code", "http.route"];
 
     [Test]
     public async Task OnlyAllowlistedAttributesLeaveTheProcess()

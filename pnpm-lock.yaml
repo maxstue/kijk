@@ -372,6 +372,9 @@ catalogs:
     husky:
       specifier: ^9.1.7
       version: 9.1.7
+    import-in-the-middle:
+      specifier: 3.7.1
+      version: 3.7.1
     kubb:
       specifier: 5.39.1
       version: 5.39.1
@@ -450,9 +453,6 @@ catalogs:
     vitest-browser-react:
       specifier: ^2.3.0
       version: 2.3.0
-    web-vitals:
-      specifier: ^6.2.3
-      version: 6.2.3
     zod:
       specifier: ^4.6.7
       version: 4.6.7
@@ -603,6 +603,9 @@ importers:
       driver.js:
         specifier: 'catalog:'
         version: 1.14.0
+      import-in-the-middle:
+        specifier: 'catalog:'
+        version: 3.7.1
       lucide-react:
         specifier: 'catalog:'
         version: 1.89.0(@types/react@19.3.3)(react@19.3.1)
@@ -624,9 +627,6 @@ importers:
       sonner:
         specifier: 'catalog:'
         version: 2.0.8(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      web-vitals:
-        specifier: 'catalog:'
-        version: 6.2.3
       zod:
         specifier: 'catalog:'
         version: 4.6.7

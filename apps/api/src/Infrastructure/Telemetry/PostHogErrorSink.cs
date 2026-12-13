@@ -25,30 +25,13 @@ internal sealed class PostHogErrorSink(IPostHogClient client)
         }
 
         var properties = new Dictionary<string, object> { [PostHogEventScrubber.ProcessPersonProfile] = false };
+        // The trace id is also the correlation id of the request, so it links the error to its trace and response.
         if (Activity.Current is { IdFormat: ActivityIdFormat.W3C } activity)
         {
             properties[TelemetryEventScrubber.TraceIdTag] = activity.TraceId.ToString();
-            if (CorrelationId(activity) is { } correlationId)
-            {
-                properties[TelemetryEventScrubber.CorrelationIdTag] = correlationId;
-            }
         }
 
         // PostHog needs a distinct id; a fresh one per error keeps errors from being attributed to anyone.
         client.CaptureException(exception, Guid.NewGuid().ToString("N"), properties);
-    }
-
-    // The correlation id middleware tags the request activity; errors can occur in its child activities.
-    private static string? CorrelationId(Activity activity)
-    {
-        for (var current = activity; current is not null; current = current.Parent)
-        {
-            if (current.GetTagItem(TelemetryEventScrubber.CorrelationIdTag) is string correlationId)
-            {
-                return correlationId;
-            }
-        }
-
-        return null;
     }
 }

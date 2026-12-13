@@ -18,7 +18,7 @@ internal static class PostHogEventScrubber
     private static readonly HashSet<string> AllowedProperties =
     [
         "$exception_type", "$exception_level", ExceptionList, ExceptionMessage, "$lib", "$lib_version", "$geoip_disable", "$is_server",
-        ProcessPersonProfile, "distinct_id", TelemetryEventScrubber.CorrelationIdTag, TelemetryEventScrubber.TraceIdTag
+        ProcessPersonProfile, "distinct_id", TelemetryEventScrubber.TraceIdTag
     ];
 
     private static readonly HashSet<string> AllowedFrameFields = ["filename", "function", "module", "lineno", "colno", "platform", "lang", "in_app"];

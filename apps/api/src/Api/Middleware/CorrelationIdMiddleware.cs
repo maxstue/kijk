@@ -1,49 +1,32 @@
-using Kijk.Infrastructure.Telemetry;
+using System.Diagnostics;
 using Kijk.Shared;
 using Microsoft.AspNetCore.Http.Features;
-using Serilog.Context;
 
 namespace Kijk.Api.Middleware;
 
 /// <summary>
-/// Assigns every request its own correlation id and attaches it to the response header, the log context and
-/// telemetry events. Ids sent by the client are ignored, so an id always identifies exactly one request.
+/// Exposes the request's trace id as its correlation id in the response header and problem details, so a reported id
+/// leads straight to the trace, its logs and errors in Sentry and PostHog. Correlation ids sent by the client are ignored.
 /// </summary>
-/// <param name="telemetryService">The telemetry service.</param>
-public class CorrelationIdMiddleware(ITelemetryService telemetryService) : IMiddleware
+public class CorrelationIdMiddleware : IMiddleware
 {
-    private static readonly object ItemKey = new();
-
-    /// <summary>Gets the correlation id of the request.</summary>
+    /// <summary>Gets the correlation id of the request: its W3C trace id, or the request id without a trace.</summary>
     /// <param name="context">The HTTP context.</param>
     /// <returns>The correlation id.</returns>
-    public static string Get(HttpContext context)
-    {
-        if (context.Items.TryGetValue(ItemKey, out var value) && value is string correlationId)
-        {
-            return correlationId;
-        }
-
-        correlationId = context.Features.Get<IHttpActivityFeature>()?.Activity.Id ?? context.TraceIdentifier;
-        context.Items[ItemKey] = correlationId;
-        return correlationId;
-    }
+    public static string Get(HttpContext context) =>
+        context.Features.Get<IHttpActivityFeature>()?.Activity is { IdFormat: ActivityIdFormat.W3C } activity
+            ? activity.TraceId.ToHexString()
+            : context.TraceIdentifier;
 
     /// <inheritdoc />
-    public async Task InvokeAsync(HttpContext context, RequestDelegate next)
+    public Task InvokeAsync(HttpContext context, RequestDelegate next)
     {
-        var correlationId = Get(context);
         // Set when the response starts, because the exception handler clears the headers of failed requests.
         context.Response.OnStarting(() =>
         {
-            context.Response.Headers[AppConstants.CorrelationId] = correlationId;
+            context.Response.Headers[AppConstants.CorrelationId] = Get(context);
             return Task.CompletedTask;
         });
-        telemetryService.SetCorrelationId(correlationId);
-
-        using (LogContext.PushProperty("correlationId", correlationId))
-        {
-            await next(context);
-        }
+        return next(context);
     }
 }

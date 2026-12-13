@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -69,11 +70,14 @@ public class ApiPipelineHttpTests
     }
 
     [Test]
-    public async Task EveryRequestGetsItsOwnCorrelationId()
+    public async Task EveryRequestGetsItsTraceIdAsCorrelationId()
     {
         var user = await CreateUserAsync("actor");
         await using var host = await SpaceApiHost.StartAsync(user.AuthId);
 
+        // Independent callers: without an ambient trace, every request starts its own trace and so its own id. Requests
+        // within one trace, such as the relay calls of one BFF request, share it.
+        Activity.Current = null;
         using var first = new HttpRequestMessage(HttpMethod.Get, "/api/units");
         first.Headers.Add(AppConstants.CorrelationId, "client-id");
         using var firstResponse = await host.Client.SendAsync(first);
@@ -83,6 +87,7 @@ public class ApiPipelineHttpTests
 
         await Assert.That(firstId).IsNotEqualTo<string>("client-id");
         await Assert.That(secondId).IsNotEqualTo<string>(firstId);
+        await Assert.That(firstId).Matches("^[0-9a-f]{32}$");
     }
 
     [Test]

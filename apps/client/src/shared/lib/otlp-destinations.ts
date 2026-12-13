@@ -1,4 +1,4 @@
-import { trimTrailingSlashes } from '@/shared/utils/url';
+// Self-contained: the Node preload (`instrumentation.mjs`) imports this file directly, without path aliases.
 
 export interface OtlpDestination {
   headers: Record<string, string>;
@@ -24,5 +24,9 @@ export function sentryDestination(dsn: string, signal: 'traces' | 'logs' = 'trac
 
 /** Derives the OTLP endpoint from the PostHog ingestion host and authenticates with the public project token. */
 export function posthogDestination(key: string, url: string, signal: 'traces' | 'logs' = 'traces'): OtlpDestination {
-  return { headers: { Authorization: `Bearer ${key}` }, url: `${trimTrailingSlashes(url)}/i/v1/${signal}` };
+  let host = url;
+  while (host.endsWith('/')) {
+    host = host.slice(0, -1);
+  }
+  return { headers: { Authorization: `Bearer ${key}` }, url: `${host}/i/v1/${signal}` };
 }

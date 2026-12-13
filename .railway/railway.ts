@@ -88,7 +88,8 @@ export default defineRailway(() => {
       PostHog__SecretApiKey: preserve(),
       Sentry__Dsn: preserve(),
       Telemetry__FeedbackSurveyId: '0191407d-341a-0000-91d8-59879965d335',
-      Telemetry__TracesSampleRate: '1',
+      // Same rate as the BFF and browser; relayed requests follow the BFF's sampling decision (parent-based).
+      Telemetry__TracesSampleRate: '0.1',
     },
   });
 

@@ -1,31 +1,53 @@
-import { context, createTraceState, ROOT_CONTEXT, trace, TraceFlags } from '@opentelemetry/api';
+import { trace } from '@opentelemetry/api';
+import type { Span } from '@opentelemetry/api';
 import { afterEach, expect, test, vi } from 'vite-plus/test';
 
-import { serverRouteTemplate, startServerSpan, toServerErrorEvent } from './telemetry';
+import { captureServerError, nameRequestSpan, serverRouteTemplate, toServerErrorEvent } from './telemetry';
 
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
 });
 
-test('anonymous spans do not inherit the active Railway trace or trace state', () => {
-  const incoming = {
-    traceId: '12345678901234567890123456789012',
-    spanId: '1234567890123456',
-    traceFlags: TraceFlags.SAMPLED,
-    traceState: createTraceState('vendor=private-correlation'),
-    isRemote: true,
+function activeSpan(recording: boolean) {
+  const span = {
+    isRecording: () => recording,
+    spanContext: () => ({ traceId: '0af7651916cd43dd8448eb211c80319c', spanId: 'b7ad6b7169203331', traceFlags: 1 }),
+    setAttribute: vi.fn<Span['setAttribute']>(),
+    updateName: vi.fn<Span['updateName']>(),
   };
-  vi.spyOn(context, 'active').mockReturnValue(trace.setSpanContext(ROOT_CONTEXT, incoming));
+  span.setAttribute.mockReturnValue(span as unknown as Span);
+  span.updateName.mockReturnValue(span as unknown as Span);
+  vi.spyOn(trace, 'getActiveSpan').mockReturnValue(span as unknown as Span);
+  return span;
+}
+
+test('names the request span after its route template only', () => {
+  const span = activeSpan(true);
+  nameRequestSpan(new Request('https://app.example/x', { method: 'PROPFIND' }), '/api/spaces/{spaceId}');
+  expect(span.updateName).toHaveBeenCalledWith('OTHER /api/spaces/{spaceId}');
+  expect(span.setAttribute).toHaveBeenCalledWith('http.route', '/api/spaces/{spaceId}');
+});
+
+test.each([
+  [true, '0af7651916cd43dd8448eb211c80319c'],
+  [false, undefined],
+])('links a server error to the exported trace only (recording: %s)', async (recording, traceId) => {
+  activeSpan(recording);
   vi.stubEnv('VITE_SENTRY_DSN', '');
   vi.stubEnv('VITE_POSTHOG_KEY', 'phc_test');
-  vi.stubEnv('VITE_POSTHOG_URL', 'http://127.0.0.1:1');
+  vi.stubEnv('VITE_POSTHOG_URL', 'https://eu.i.posthog.example/');
+  const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response());
+  vi.stubGlobal('fetch', fetch);
 
-  const span = startServerSpan(new Request('https://app.example/'));
-  expect(span).toBeDefined();
-  expect(span?.spanContext().traceId).not.toBe(incoming.traceId);
-  expect(span?.spanContext().traceState?.serialize()).toBeUndefined();
-  span?.end();
+  captureServerError(new Error('private'));
+  captureServerError(new Error('private'));
+
+  const bodies = fetch.mock.calls.map(([, init]) => JSON.parse(init?.body as string));
+  expect(bodies[0].properties.trace_id).toBe(traceId);
+  expect(bodies[0].distinct_id).not.toBe(bodies[1].distinct_id);
+  expect(JSON.stringify(bodies)).not.toContain('private');
 });
 
 test('server traces retain only route templates, never IDs, search or fragments', () => {

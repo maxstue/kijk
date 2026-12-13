@@ -22,7 +22,7 @@
     "fmt:fix": "oxfmt",
     "clean": "rimraf ./dist ./.output ./.tanstack",
     "clean:dedupe": "pnpm dedupe --check",
-    "start": "node --experimental-loader=@opentelemetry/instrumentation/hook.mjs --import ./instrumentation.mjs .output/server/index.mjs"
+    "start": "node --import ./instrumentation.mjs .output/server/index.mjs"
   },
   "dependencies": {
     "@base-ui/react": "catalog:",
@@ -43,6 +43,7 @@
     "@opentelemetry/sdk-trace": "catalog:",
     "@opentelemetry/semantic-conventions": "catalog:",
     "@sentry/node": "catalog:",
+    "import-in-the-middle": "catalog:",
     "@sentry/react": "catalog:",
     "@tanstack/charts": "catalog:",
     "@tanstack/react-devtools": "catalog:",
@@ -64,7 +65,6 @@
     "react-error-boundary": "catalog:",
     "react-hook-form": "catalog:",
     "sonner": "catalog:",
-    "web-vitals": "catalog:",
     "zod": "catalog:",
     "zustand": "catalog:"
   },

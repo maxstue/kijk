@@ -35,7 +35,6 @@ internal static class TelemetryDependencyInjection
         var railway = !string.IsNullOrWhiteSpace(configuration["OTEL_EXPORTER_OTLP_ENDPOINT"])
             || !string.IsNullOrWhiteSpace(configuration["OTEL_EXPORTER_OTLP_TRACES_ENDPOINT"]);
         services.AddSingleton(destinations);
-        services.AddSingleton<ITelemetryService, TelemetryService>();
         // Feedback must not carry trace headers that could link the message to an account's request.
         services.AddHttpClient<IFeedbackSender, PostHogFeedbackSender>(client => client.Timeout = TimeSpan.FromSeconds(10))
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler

@@ -31,12 +31,6 @@ vi.mock('@opentelemetry/exporter-trace-otlp-proto', () => ({
   },
 }));
 
-const vitals = vi.hoisted(() => ({ callbacks: new Map<string, (metric: unknown) => void>() }));
-vi.mock('web-vitals', () => {
-  const register = (name: string) => (callback: (metric: unknown) => void) => void vitals.callbacks.set(name, callback);
-  return { onCLS: register('CLS'), onFCP: register('FCP'), onLCP: register('LCP'), onTTFB: register('TTFB') };
-});
-
 type Handler = () => void;
 
 function createRouter(resolved = false) {
@@ -67,7 +61,6 @@ const options = {
 
 beforeEach(() => {
   exporters.length = 0;
-  vitals.callbacks.clear();
 });
 
 describe('destinations', () => {
@@ -160,38 +153,6 @@ describe('router tracing', () => {
       'pageload /:parameter/finances/budgets',
       'navigation /:parameter/finances/budgets',
     ]);
-  });
-
-  test('reports the web vitals of the first page load into its trace for both tools', async () => {
-    const { emit, router } = createRouter(false);
-    const stop = startTracing({ ...options, hasConsent: () => true, router });
-
-    emit('onBeforeNavigate');
-    emit('onResolved');
-    vitals.callbacks.get('LCP')!({ name: 'LCP', rating: 'good', value: 1200 });
-    vitals.callbacks.get('CLS')!({ name: 'CLS', rating: 'needs-improvement', value: 0.12 });
-    await stop();
-
-    expect([...vitals.callbacks.keys()].toSorted()).toEqual(['CLS', 'FCP', 'LCP', 'TTFB']);
-    for (const exporter of exporters) {
-      const spans = exporter.spans as ReadableSpan[];
-      const pageload = spans.find((span) => span.name.startsWith('pageload'))!;
-      const lcp = spans.find((span) => span.name === 'web-vital lcp')!;
-      expect(spans.map((span) => span.name).toSorted()).toEqual(
-        ['pageload /:parameter/finances/budgets', 'web-vital cls', 'web-vital lcp'].toSorted(),
-      );
-      expect(lcp.attributes).toEqual({ 'web_vital.name': 'LCP', 'web_vital.rating': 'good', 'web_vital.value': 1200 });
-      expect(lcp.spanContext().traceId).toBe(pageload.spanContext().traceId);
-      expect(lcp.parentSpanContext?.spanId).toBe(pageload.spanContext().spanId);
-    }
-  });
-
-  test('reports no web vitals when tracing starts after the first page load', async () => {
-    const { router } = createRouter(true);
-    const stop = startTracing({ ...options, hasConsent: () => true, router });
-    await stop();
-
-    expect(vitals.callbacks.size).toBe(0);
   });
 
   test('creates no span without consent', async () => {
