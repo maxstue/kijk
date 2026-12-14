@@ -29,10 +29,14 @@ public class TelemetryWiringTests
     public async Task BothLogDestinationsReceiveLogsWithAllowlistedPropertiesOnly()
     {
         await using var recorder = Recorder.Start();
+        // Railway injects its own service name; the explicit destinations and resource must win over OTEL_* variables.
+        var railwayServiceName = Environment.GetEnvironmentVariable("OTEL_SERVICE_NAME");
+        Environment.SetEnvironmentVariable("OTEL_SERVICE_NAME", "railway-api-test");
         await using (var app = await StartAsync(recorder))
         {
             var destinations = app.Services.GetRequiredService<TelemetryDestinations>();
             using var logger = new Serilog.LoggerConfiguration().WriteToOtlp(destinations, "Testing", "log-release").CreateLogger();
+            Environment.SetEnvironmentVariable("OTEL_SERVICE_NAME", railwayServiceName);
             using var activity = new Activity("request").Start();
             logger.ForContext("SourceContext", "Kijk.Application.Test").Information("Imported for {Account}", Secret);
             logger.ForContext("SourceContext", "Serilog.AspNetCore.RequestLoggingMiddleware")
@@ -52,6 +56,7 @@ public class TelemetryWiringTests
         foreach (var body in logs.GroupBy(log => log.Path).Select(group => string.Concat(group.Select(log => log.Body))))
         {
             await Assert.That(body).Contains("kijk-api");
+            await Assert.That(body).DoesNotContain("railway-api-test");
             await Assert.That(body).Contains("log-release");
             await Assert.That(body).Contains("Imported for {Account}");
             await Assert.That(body).Contains("/api/spaces/{spaceId}/accounts");

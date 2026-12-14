@@ -45,6 +45,8 @@ internal static class OtlpLogs
             resource["service.version"] = version;
         }
 
+        // `ignoreEnvironment`: Railway's OTEL_* variables (service name, endpoint, headers) describe its own collector and
+        // must not override the explicit destinations and resource.
         var export = LoggerSinkConfiguration.Wrap(sink => new AllowlistSink(sink), exporters =>
             {
                 if (destinations.Sentry && Uri.TryCreate(destinations.SentryDsn, UriKind.Absolute, out var dsn))
@@ -52,13 +54,13 @@ internal static class OtlpLogs
                     var host = new UriBuilder(dsn) { UserName = "", Password = "", Query = "", Fragment = "", Path = "" }.Uri;
                     exporters.OpenTelemetry(options => Configure(options, resource,
                         new(host, $"api/{dsn.Segments[^1].TrimEnd('/')}/integration/otlp/v1/logs"),
-                        "x-sentry-auth", $"sentry sentry_key={dsn.UserInfo.Split(':')[0]}"));
+                        "x-sentry-auth", $"sentry sentry_key={dsn.UserInfo.Split(':')[0]}"), ignoreEnvironment: true);
                 }
 
                 if (destinations.PostHog)
                 {
                     exporters.OpenTelemetry(options => Configure(options, resource,
-                        new(destinations.PostHogHost, "/i/v1/logs"), "Authorization", $"Bearer {destinations.PostHogToken}"));
+                        new(destinations.PostHogHost, "/i/v1/logs"), "Authorization", $"Bearer {destinations.PostHogToken}"), ignoreEnvironment: true);
                 }
             });
 
