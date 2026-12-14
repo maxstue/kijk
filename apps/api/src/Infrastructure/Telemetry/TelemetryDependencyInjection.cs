@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Reflection;
 using Kijk.Application.Users.Feedback;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
@@ -112,22 +113,38 @@ internal static class TelemetryDependencyInjection
                 : new ParentBasedSampler(new TraceIdRatioBasedSampler(options.TracesSampleRate));
 
             tracing
-                .ConfigureResource(resource => resource
-                    .AddService(ServiceName, serviceVersion: ServiceVersion(configuration))
-                    // The environment is named the way each tool reads it.
-                    .AddAttributes([
-                        new("deployment.environment.name", environment.EnvironmentName.ToLowerInvariant()),
-                        new("deployment.environment", environment.EnvironmentName.ToLowerInvariant())
-                    ]))
+                .ConfigureResource(resource => resource.AddAttributes(Resource(environment.EnvironmentName, configuration)))
                 .SetSampler(sampler);
         });
     }
 
-    /// <summary>Gets the version that traces and logs of one deployment report.</summary>
+    /// <summary>Gets the resource attributes that traces and logs of one deployment share.</summary>
+    /// <param name="environmentName">The host environment name.</param>
     /// <param name="configuration">The application configuration.</param>
-    /// <returns>The release version, or the assembly version without one.</returns>
-    internal static string? ServiceVersion(IConfiguration configuration) =>
-        configuration["OTEL_SERVICE_VERSION"] ?? typeof(TelemetryDependencyInjection).Assembly.GetName().Version?.ToString();
+    /// <returns>Service, release version, environment and, on Railway, the deployment id.</returns>
+    internal static Dictionary<string, object> Resource(string environmentName, IConfiguration configuration)
+    {
+        var environment = environmentName.ToLowerInvariant();
+        Dictionary<string, object> resource = new()
+        {
+            ["service.name"] = ServiceName,
+            ["service.version"] = ServiceVersion,
+            // The environment is named the way each tool reads it.
+            ["deployment.environment.name"] = environment,
+            ["deployment.environment"] = environment
+        };
+        // Railway's OTEL_SERVICE_VERSION holds its deployment id for CLI deployments; the version stays the release.
+        if (configuration["RAILWAY_DEPLOYMENT_ID"] is { Length: > 0 } deployment)
+        {
+            resource["deployment.id"] = deployment;
+        }
+
+        return resource;
+    }
+
+    // The release version that CI writes into Directory.Build.Release.props, without the commit suffix.
+    private static readonly string ServiceVersion = typeof(TelemetryDependencyInjection).Assembly
+        .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "0.0.0";
 
     private static bool IsTraced(HttpRequest request)
     {

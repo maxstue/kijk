@@ -35,7 +35,9 @@ public class TelemetryWiringTests
         await using (var app = await StartAsync(recorder))
         {
             var destinations = app.Services.GetRequiredService<TelemetryDestinations>();
-            using var logger = new Serilog.LoggerConfiguration().WriteToOtlp(destinations, "Testing", "log-release").CreateLogger();
+            using var logger = new Serilog.LoggerConfiguration().WriteToOtlp(destinations,
+                TelemetryDependencyInjection.Resource("Testing", new ConfigurationBuilder().AddInMemoryCollection(
+                    new Dictionary<string, string?> { ["RAILWAY_DEPLOYMENT_ID"] = "log-deployment" }).Build())).CreateLogger();
             Environment.SetEnvironmentVariable("OTEL_SERVICE_NAME", railwayServiceName);
             using var activity = new Activity("request").Start();
             logger.ForContext("SourceContext", "Kijk.Application.Test").Information("Imported for {Account}", Secret);
@@ -57,7 +59,7 @@ public class TelemetryWiringTests
         {
             await Assert.That(body).Contains("kijk-api");
             await Assert.That(body).DoesNotContain("railway-api-test");
-            await Assert.That(body).Contains("log-release");
+            await Assert.That(body).Contains("log-deployment");
             await Assert.That(body).Contains("Imported for {Account}");
             await Assert.That(body).Contains("/api/spaces/{spaceId}/accounts");
             await Assert.That(body).Contains("Query for {Email} was slow");
@@ -127,7 +129,8 @@ public class TelemetryWiringTests
             ["OTEL_EXPORTER_OTLP_ENDPOINT"] = recorder.BaseAddress.ToString(),
             ["OTEL_EXPORTER_OTLP_PROTOCOL"] = "http/protobuf",
             ["OTEL_SERVICE_NAME"] = "railway-api-test",
-            ["OTEL_SERVICE_VERSION"] = "test-release"
+            ["OTEL_SERVICE_VERSION"] = "railway-version-test",
+            ["RAILWAY_DEPLOYMENT_ID"] = "railway-deployment-test"
         };
         var previous = variables.ToDictionary(item => item.Key, item => Environment.GetEnvironmentVariable(item.Key));
         try
@@ -157,7 +160,10 @@ public class TelemetryWiringTests
             var exports = string.Concat(recorder.Requests.Where(item => item.Path == "/v1/traces").Select(item => item.Body));
             await Assert.That(exports).Contains("kijk-api");
             await Assert.That(exports).DoesNotContain("railway-api-test");
-            await Assert.That(exports).Contains("test-release");
+            // The version stays the release; Railway's deployment id is its own attribute.
+            await Assert.That(exports).DoesNotContain("railway-version-test");
+            await Assert.That(exports).Contains("deployment.id");
+            await Assert.That(exports).Contains("railway-deployment-test");
             await Assert.That(exports).Contains("Npgsql");
             await Assert.That(exports).Contains("postgresql");
             await Assert.That(exports).Contains("test-database");
