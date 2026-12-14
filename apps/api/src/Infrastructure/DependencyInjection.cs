@@ -170,8 +170,8 @@ public static class DependencyInjection
 
                 if (sp.GetService<TelemetryDestinations>() is { } destinations)
                 {
-                    lc.WriteToOtlp(destinations, sp.GetRequiredService<IHostEnvironment>().EnvironmentName,
-                        TelemetryDependencyInjection.ServiceVersion(configuration));
+                    lc.WriteToOtlp(destinations,
+                        TelemetryDependencyInjection.Resource(sp.GetRequiredService<IHostEnvironment>().EnvironmentName, configuration));
                 }
 
                 if (sp.GetService<ErrorTrackingSerilogSink>() is { } postHogErrors)

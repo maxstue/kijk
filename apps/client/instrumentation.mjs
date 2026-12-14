@@ -107,9 +107,11 @@ if (traceExporters.length) {
     autoDetectResources: false,
     resource: resourceFromAttributes({
       'service.name': 'kijk-client',
-      'service.version': process.env.OTEL_SERVICE_VERSION ?? release.version,
+      'service.version': release.version,
       'deployment.environment.name': process.env.NODE_ENV ?? 'production',
       'kijk.runtime': 'server',
+      // Railway's OTEL_SERVICE_VERSION holds its deployment id for CLI deployments; the version stays the release.
+      ...(process.env.RAILWAY_DEPLOYMENT_ID && { 'deployment.id': process.env.RAILWAY_DEPLOYMENT_ID }),
     }),
     sampler: new ParentBasedSampler({ root: new TraceIdRatioBasedSampler(sampleRate) }),
     textMapPropagator: edgePropagator,

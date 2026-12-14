@@ -75,7 +75,8 @@ test.each(['SIGTERM', 'SIGINT'] as const)(
         env: {
           ...process.env,
           OTEL_SERVICE_NAME: 'railway-client-test',
-          OTEL_SERVICE_VERSION: 'test-release',
+          OTEL_SERVICE_VERSION: 'railway-version-test',
+          RAILWAY_DEPLOYMENT_ID: 'railway-deployment-test',
           OTEL_TRACES_SAMPLER_ARG: '1',
           OTEL_EXPORTER_OTLP_ENDPOINT: `http://${host}`,
           OTEL_EXPORTER_OTLP_PROTOCOL: 'http/protobuf',
@@ -137,10 +138,16 @@ test.each(['SIGTERM', 'SIGINT'] as const)(
         const isTrace = path.endsWith('/traces');
         return {
           path,
-          resource: ['kijk-client', 'test-release'].every((value) => text.includes(value)),
-          leaked: ['railway-client-test', 'private-token', 'private-account', 'private-secret'].filter((value) =>
+          resource: ['kijk-client', 'development', 'deployment.id', 'railway-deployment-test'].every((value) =>
             text.includes(value),
           ),
+          leaked: [
+            'railway-client-test',
+            'railway-version-test',
+            'private-token',
+            'private-account',
+            'private-secret',
+          ].filter((value) => text.includes(value)),
           incomingTrace: count(body, Buffer.from(incomingTraceId, 'hex')),
           requestTrace: count(body, Buffer.from(traceId!, 'hex')),
           content: isTrace

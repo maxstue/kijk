@@ -25,24 +25,13 @@ internal static class OtlpLogs
     /// <summary>Adds the OTLP log export for the configured destinations.</summary>
     /// <param name="logger">The Serilog configuration.</param>
     /// <param name="destinations">The configured telemetry destinations.</param>
-    /// <param name="environment">The host environment name.</param>
-    /// <param name="version">The service version, the same one traces report.</param>
+    /// <param name="resource">The resource attributes that the traces report too.</param>
     /// <returns>The Serilog configuration.</returns>
-    public static LoggerConfiguration WriteToOtlp(this LoggerConfiguration logger, TelemetryDestinations destinations, string environment, string? version)
+    public static LoggerConfiguration WriteToOtlp(this LoggerConfiguration logger, TelemetryDestinations destinations, IDictionary<string, object> resource)
     {
         if (!destinations.Any)
         {
             return logger;
-        }
-
-        Dictionary<string, object> resource = new()
-        {
-            ["service.name"] = TelemetryDependencyInjection.ServiceName,
-            ["deployment.environment.name"] = environment.ToLowerInvariant()
-        };
-        if (version is not null)
-        {
-            resource["service.version"] = version;
         }
 
         // `ignoreEnvironment`: Railway's OTEL_* variables (service name, endpoint, headers) describe its own collector and
@@ -72,7 +61,7 @@ internal static class OtlpLogs
         && value is ScalarValue { Value: string source }
         && TelemetrySources.Any(prefix => source.StartsWith(prefix, StringComparison.Ordinal));
 
-    private static void Configure(BatchedOpenTelemetrySinkOptions options, Dictionary<string, object> resource, Uri endpoint, string header, string value)
+    private static void Configure(BatchedOpenTelemetrySinkOptions options, IDictionary<string, object> resource, Uri endpoint, string header, string value)
     {
         options.LogsEndpoint = endpoint.ToString();
         options.Protocol = OtlpProtocol.HttpProtobuf;
