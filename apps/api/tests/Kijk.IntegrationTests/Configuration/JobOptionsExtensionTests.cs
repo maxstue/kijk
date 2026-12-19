@@ -27,6 +27,32 @@ public class JobOptionsExtensionTests
         await Assert.That(logger.Warnings.Count).IsEqualTo(warns ? 1 : 0);
     }
 
+    // Any database query keeps the Railway service awake, so no background loop may poll more often than configured.
+    [Test]
+    public async Task BackgroundLoopsPollAtTheConfiguredInterval()
+    {
+        var interval = TimeSpan.FromMinutes(15);
+        var options = new WolverineOptions();
+        var extension = new JobsDependencyInjection.JobOptionsExtension(
+            Options.Create(new JobsOptions { PollingInterval = interval }),
+            new TestEnvironment("Production"),
+            new RecordingLogger());
+
+        extension.Configure(options);
+
+        var durability = options.Durability;
+        await Assert.That(durability.Mode).IsEqualTo(DurabilityMode.Solo);
+        await Assert.That(durability.ScheduledJobPollingTime).IsEqualTo(interval);
+        await Assert.That(durability.HealthCheckPollingTime).IsEqualTo(interval);
+        await Assert.That(durability.HandledMessageCleanupPollingTime).IsEqualTo(interval);
+        await Assert.That(durability.OrphanedMessageSweepPollingTime).IsEqualTo(interval);
+        await Assert.That(durability.DeduplicationCleanupPollingTime).IsEqualTo(interval);
+        await Assert.That(durability.NodeReassignmentPollingTime).IsEqualTo(interval);
+        await Assert.That(durability.CheckAssignmentPeriod).IsEqualTo(interval);
+        await Assert.That(durability.StaleNodeTimeout).IsGreaterThan(interval);
+        await Assert.That(durability.DurabilityMetricsEnabled).IsFalse();
+    }
+
     private sealed class TestEnvironment(string environmentName) : IHostEnvironment
     {
         public string EnvironmentName { get; set; } = environmentName;

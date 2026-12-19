@@ -22,7 +22,6 @@ namespace Kijk.Infrastructure.Jobs;
 public static class JobsDependencyInjection
 {
     private const string WolverineSchema = "wolverine";
-    private const string HourlyCron = "0 * * * *";
 
     /// <summary>The environment of the integration-test hosts, which turn the cleanup schedules off on purpose.</summary>
     internal const string TestingEnvironment = "Testing";
@@ -41,8 +40,8 @@ public static class JobsDependencyInjection
         services.AddWolverineExtension<JobOptionsExtension>();
         var connectionString = configuration.GetConnectionString("DefaultConnection")
                                ?? throw new InvalidOperationException("The connection string 'DefaultConnection' is missing");
-        // Schedules register Wolverine services, so they cannot be added from an extension that reads IOptions. Only the
-        // flag is read here; the rest of the section keeps its validated options path.
+        // Hosted services cannot be added from an extension that reads IOptions. Only the flag is read here; the rest of
+        // the section keeps its validated options path.
         var schedulesEnabled = configuration.GetValue<bool?>(
             $"{JobsOptions.SectionName}:{nameof(JobsOptions.CleanupSchedulesEnabled)}") ?? true;
         services.AddWolverine(options =>
@@ -60,16 +59,6 @@ public static class JobsDependencyInjection
                 .IncludeType(typeof(InboxNotificationMessageHandler))
                 .IncludeType(typeof(InvitationMessageHandler))
                 .IncludeType(typeof(CleanupImportsMessageHandler));
-            if (schedulesEnabled)
-            {
-                // Wolverine publishes each occurrence on exactly one node. The cleanups delete everything that is due
-                // by then, so a missed or failed occurrence needs no catch-up. The schedule name defaults to the
-                // message type name and feeds Wolverine's deduplication ids, so renaming a cleanup message also
-                // renames its schedule.
-                options.Schedules.ScheduleRecurring<CleanupInvitations>(HourlyCron);
-                options.Schedules.ScheduleRecurring<CleanupImports>(HourlyCron);
-            }
-
             options.PersistMessagesWithPostgresql(connectionString, WolverineSchema);
             options.UseEntityFrameworkCoreTransactions();
             options.Policies.UseDurableLocalQueues();
@@ -85,6 +74,11 @@ public static class JobsDependencyInjection
                 TimeSpan.FromMinutes(2));
         });
         services.AddScoped<IJobQueue, WolverineJobQueue>();
+        if (schedulesEnabled)
+        {
+            // Registered after Wolverine, so its queues are started before the first cleanup is queued.
+            services.AddHostedService<CleanupScheduler>();
+        }
 
         return services;
     }
@@ -95,14 +89,32 @@ public static class JobsDependencyInjection
     {
         public void Configure(WolverineOptions options)
         {
-            options.Durability.Mode = jobs.Value.DurabilityMode;
-            // The node assignment health check runs every few seconds and would otherwise start a trace each time.
-            options.Durability.NodeAssignmentHealthCheckTracingEnabled = false;
+            var durability = options.Durability;
+            durability.Mode = jobs.Value.DurabilityMode;
+            // The node assignment health check would otherwise start a trace each time it runs.
+            durability.NodeAssignmentHealthCheckTracingEnabled = false;
+
+            // Every database query counts as outbound traffic and keeps the Railway service awake. Wolverine's loops
+            // default to intervals of a few seconds, so they all wait the configured interval instead.
+            var interval = jobs.Value.PollingInterval;
+            durability.ScheduledJobPollingTime = interval;
+            durability.HealthCheckPollingTime = interval;
+            durability.HandledMessageCleanupPollingTime = interval;
+            durability.OrphanedMessageSweepPollingTime = interval;
+            durability.DeduplicationCleanupPollingTime = interval;
+            durability.NodeReassignmentPollingTime = interval;
+            durability.CheckAssignmentPeriod = interval;
+            // A node whose heartbeat is older than this counts as gone; it must outlast the slower health check.
+            durability.StaleNodeTimeout = Max(durability.StaleNodeTimeout, interval * 3);
+            // The persisted message counts are only metrics, and their poll would run every few seconds.
+            durability.DurabilityMetricsEnabled = false;
             if (!jobs.Value.CleanupSchedulesEnabled && !environment.IsEnvironment(TestingEnvironment))
             {
                 logger.LogWarning(
                     "Cleanup schedules are disabled: closed invitations and expired import files are not deleted");
             }
         }
+
+        private static TimeSpan Max(TimeSpan left, TimeSpan right) => left > right ? left : right;
     }
 }

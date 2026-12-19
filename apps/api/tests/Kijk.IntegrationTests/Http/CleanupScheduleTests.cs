@@ -1,14 +1,15 @@
 using Kijk.Infrastructure.Imports;
+using Kijk.Infrastructure.Jobs;
 using Kijk.Infrastructure.Spaces;
 using Kijk.IntegrationTests.Persistence;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Npgsql;
-using Wolverine.Runtime;
 using Wolverine.Tracking;
 
 namespace Kijk.IntegrationTests.Http;
 
-// The cleanups run as recurring Wolverine messages. Their effect through the durable queue is tested in
+// The cleanups run as Wolverine messages that CleanupScheduler queues hourly. Their effect through the durable queue is tested in
 // SpaceInvitationHttpTests and ImportHttpTests; this class checks the schedules and the error handling.
 [NotInParallel]
 public class CleanupScheduleTests
@@ -19,24 +20,23 @@ public class CleanupScheduleTests
     [Before(Class)]
     public static Task StartDatabase() => PostgreSqlTestDatabase.StartAsync();
 
-    // Also empties the Wolverine schema, so the occurrences pre-scheduled here cannot fire in a later test.
+    // Also empties the Wolverine schema, so cleanups queued here cannot run in a later test.
     [Before(Test)]
     public Task ResetDatabase() => PostgreSqlTestDatabase.ResetAsync();
 
     [Test]
-    public async Task CleanupsAreScheduledHourlyByDefault()
+    public async Task CleanupsAreQueuedHourlyByDefault()
     {
         await using var host = await SpaceApiHost.StartAsync("user_cleanup", jobsEnabled: true, configuration: ProductionDefault);
+        var scheduler = host.Host.Services.GetServices<IHostedService>().OfType<CleanupScheduler>().Single();
 
-        // The schedule names default to the message type names.
-        var schedules = host.Host.Services.GetRequiredService<IWolverineRuntime>().Options.Schedules;
-        var invitations = schedules.FindByName(nameof(CleanupInvitations));
-        var imports = schedules.FindByName(nameof(CleanupImports));
+        // The scheduler also queues both cleanups when the host starts; tracking only sees a run it triggers itself.
+        var session = await host.Host.TrackActivity().Timeout(TimeSpan.FromSeconds(30))
+            .ExecuteAndWaitAsync(_ => scheduler.QueueAsync(CancellationToken.None));
 
-        await Assert.That(invitations?.MessageType).IsEqualTo(typeof(CleanupInvitations));
-        await Assert.That(imports?.MessageType).IsEqualTo(typeof(CleanupImports));
-        await Assert.That(invitations!.Schedule.Expression).IsEqualTo("0 * * * *");
-        await Assert.That(imports!.Schedule.Expression).IsEqualTo("0 * * * *");
+        var handled = session.Executed.MessagesOf<object>().Select(message => message.GetType()).ToList();
+        await Assert.That(handled).Contains(typeof(CleanupInvitations)).And.Contains(typeof(CleanupImports));
+        await Assert.That(CleanupScheduler.Interval).IsEqualTo(TimeSpan.FromHours(1));
     }
 
     [Test]
@@ -44,10 +44,7 @@ public class CleanupScheduleTests
     {
         await using var host = await SpaceApiHost.StartAsync("user_cleanup", jobsEnabled: true);
 
-        var schedules = host.Host.Services.GetRequiredService<IWolverineRuntime>().Options.Schedules;
-
-        await Assert.That(schedules.FindByName(nameof(CleanupInvitations))).IsNull();
-        await Assert.That(schedules.FindByName(nameof(CleanupImports))).IsNull();
+        await Assert.That(host.Host.Services.GetServices<IHostedService>().OfType<CleanupScheduler>()).IsEmpty();
     }
 
     [Test]

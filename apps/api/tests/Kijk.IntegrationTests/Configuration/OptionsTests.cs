@@ -91,7 +91,8 @@ public class OptionsTests
         using var services = CreateServices(new Dictionary<string, string?>
         {
             ["Fingerprint:KeyVersion"] = "2",
-            ["Jobs:DurabilityMode"] = "Solo"
+            ["Jobs:DurabilityMode"] = "Balanced",
+            ["Jobs:PollingInterval"] = "00:20:00"
         });
 
         services.GetRequiredService<IStartupValidator>().Validate();
@@ -102,18 +103,20 @@ public class OptionsTests
         await Assert.That(fingerprint.KeyVersion).IsEqualTo(2);
         await Assert.That(Convert.FromBase64String(fingerprint.MasterKey).Length).IsEqualTo(32);
         await Assert.That(Convert.FromBase64String(keyRing.KeyEncryptionKey).Length).IsEqualTo(32);
-        await Assert.That(jobs.DurabilityMode).IsEqualTo(DurabilityMode.Solo);
+        await Assert.That(jobs.DurabilityMode).IsEqualTo(DurabilityMode.Balanced);
+        await Assert.That(jobs.PollingInterval).IsEqualTo(TimeSpan.FromMinutes(20));
     }
 
     [Test]
-    public async Task MissingJobSettingsKeepTheBalancedDefault()
+    public async Task MissingJobSettingsKeepTheSingleReplicaDefaults()
     {
         using var services = CreateServices();
 
         services.GetRequiredService<IStartupValidator>().Validate();
 
         var jobs = services.GetRequiredService<IOptions<JobsOptions>>().Value;
-        await Assert.That(jobs.DurabilityMode).IsEqualTo(DurabilityMode.Balanced);
+        await Assert.That(jobs.DurabilityMode).IsEqualTo(DurabilityMode.Solo);
+        await Assert.That(jobs.PollingInterval).IsEqualTo(TimeSpan.FromMinutes(15));
         await Assert.That(jobs.CleanupSchedulesEnabled).IsTrue();
     }
 
@@ -123,6 +126,7 @@ public class OptionsTests
     [Arguments("DataProtection:KeyEncryptionKey", "this-must-never-appear-in-validation-errors")]
     [Arguments("Fingerprint:KeyVersion", "0")]
     [Arguments("Jobs:DurabilityMode", "999")]
+    [Arguments("Jobs:PollingInterval", "00:00:00")]
     [Arguments("Auth:Authority", null)]
     [Arguments("Auth:Authority", "ftp://identity.example.test")]
     [Arguments("Auth:ClockSkewInSeconds", "-1")]

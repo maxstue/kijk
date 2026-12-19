@@ -9,8 +9,8 @@ using Wolverine.Runtime.Handlers;
 namespace Kijk.Infrastructure.Jobs;
 
 /// <summary>
-/// Error handling of the recurring cleanups: a failed occurrence is discarded instead of retried or dead-lettered,
-/// because the next occurrence deletes the same data an hour later. Wolverine logs every failure. Chain rules are
+/// Error handling of the hourly cleanups: a failed run is discarded instead of retried or dead-lettered, because the
+/// next run deletes the same data an hour later. Wolverine logs every failure. Chain rules are
 /// evaluated before the global retry rules, which <c>CleanupScheduleTests</c> checks.
 /// </summary>
 internal sealed class CleanupFailurePolicy : IHandlerPolicy
