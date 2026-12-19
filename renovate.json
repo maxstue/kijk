@@ -63,6 +63,12 @@
       "commitMessageTopic": "backend packages"
     },
     {
+      "description": "Source generators may not reference a newer Roslyn than the compiler of the .NET SDK in apps/api/global.json (CS9057); update it together with the SDK.",
+      "matchManagers": ["nuget"],
+      "matchPackageNames": ["Microsoft.CodeAnalysis.CSharp"],
+      "enabled": false
+    },
+    {
       "description": "Keep frontend and backend major updates isolated for review.",
       "matchManagers": ["npm", "nuget"],
       "matchUpdateTypes": ["major"],
