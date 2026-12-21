@@ -1,9 +1,13 @@
 import { useThemeStore } from '@kijk/core/stores/theme-store';
 import { useEffect } from 'react';
 
-/** Applies the stored theme mode (light, dark or system) to the document. Renders nothing. */
+/** Applies the stored theme mode (light, dark or system) and color theme to the document. Renders nothing. */
 export function ThemeModeSwitcher() {
-  const { mode } = useThemeStore();
+  const { mode, theme } = useThemeStore();
+
+  useEffect(() => {
+    globalThis.document.documentElement.dataset.theme = theme;
+  }, [theme]);
 
   useEffect(() => {
     const root = globalThis.document.documentElement;

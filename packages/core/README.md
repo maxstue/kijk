@@ -7,7 +7,7 @@ It contains no feature or API code.
 
 | Import path                      | Export            | Purpose                                                                               |
 | -------------------------------- | ----------------- | ------------------------------------------------------------------------------------- |
-| `@kijk/core/stores/theme-store`  | `useThemeStore`   | Theme mode (light, dark, system), persisted in local storage.                         |
+| `@kijk/core/stores/theme-store`  | `useThemeStore`   | Theme mode (light, dark, system) and color theme, persisted in local storage.         |
 | `@kijk/core/lib/browser-storage` | `browserStorage`  | JSON `getItem`/`setItem` for local or session storage, optionally validated with Zod. |
 | `@kijk/core/lib/logger`          | `logger`          | Console logger with a colored level; the console shows the caller's line.             |
 | `@kijk/core/lib/constants`       | `themeStorageKey` | Storage key of the theme settings.                                                    |

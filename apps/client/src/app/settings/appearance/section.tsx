@@ -6,6 +6,8 @@ import { MoonIcon, SunIcon, SunMoonIcon } from 'lucide-react';
 
 import { PageHeader, PageHeaderContent, PageHeaderTitle, PageHeaderDescription } from '@/shared/components/page-header';
 
+import { ThemePicker } from './theme-picker';
+
 /** Settings section to choose the theme mode. */
 export function AppearanceSection() {
   const { mode } = useThemeStore();
@@ -17,7 +19,7 @@ export function AppearanceSection() {
         <PageHeaderContent>
           <PageHeaderTitle>Appearance</PageHeaderTitle>
           <PageHeaderDescription>
-            {'Customize the appearance of the app. Automatically switch between light and dark themes.'}
+            {'Customize the appearance of the app. Pick a theme and switch between light and dark automatically.'}
           </PageHeaderDescription>
         </PageHeaderContent>
       </PageHeader>
@@ -52,6 +54,7 @@ export function AppearanceSection() {
               </Button>
             </div>
           </div>
+          <ThemePicker />
         </div>
       </div>
     </div>

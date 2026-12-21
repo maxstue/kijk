@@ -10,8 +10,9 @@ const originalClassName = document.documentElement.className;
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  useThemeStore.setState({ mode: originalMode });
+  useThemeStore.setState({ mode: originalMode, theme: 'default' });
   document.documentElement.className = originalClassName;
+  delete document.documentElement.dataset.theme;
 });
 
 test('tracks the system theme only while selected and removes its listener on mode change and unmount', async () => {
@@ -60,6 +61,23 @@ test.each(['light', 'dark'] as const)('a fixed %s theme does not subscribe to sy
   try {
     expect(document.documentElement.classList.contains(mode)).toBe(true);
     expect(matchMedia).not.toHaveBeenCalled();
+  } finally {
+    await screen.unmount();
+  }
+});
+
+test('applies the color theme and its font to the document and follows changes', async () => {
+  const root = document.documentElement;
+  useThemeStore.setState({ mode: 'dark', theme: 'terminal' });
+  const screen = await render(<ThemeModeSwitcher />);
+  try {
+    expect(root.dataset.theme).toBe('terminal');
+    expect(getComputedStyle(root).fontFamily).toContain('JetBrains Mono');
+
+    await act(async () => useThemeStore.setState({ theme: 'default' }));
+    expect(root.dataset.theme).toBe('default');
+    expect(getComputedStyle(root).fontFamily).toContain('Inter');
+    expect(root.classList.contains('dark')).toBe(true);
   } finally {
     await screen.unmount();
   }

@@ -8,7 +8,7 @@ interface ThemeCommandsProps {
 export function ThemeCommands({ runCommand }: ThemeCommandsProps) {
   const { setMode } = useThemeStoreActions();
   return (
-    <CommandGroup heading='Theme'>
+    <CommandGroup heading='Mode'>
       <CommandItem
         value='theme-light'
         onSelect={runCommand(() => {

@@ -1,0 +1,22 @@
+import { themeNames, useThemeStore } from '@kijk/core/stores/theme-store';
+import { afterEach, expect, test } from 'vite-plus/test';
+import { render } from 'vitest-browser-react';
+
+import { AppearanceSection } from './section';
+
+afterEach(() => {
+  useThemeStore.setState({ mode: 'system', theme: 'default' });
+  localStorage.removeItem('kijk-theme');
+});
+
+test('offers every theme and stores the chosen one without changing the mode', async () => {
+  useThemeStore.setState({ mode: 'dark' });
+  const screen = await render(<AppearanceSection />);
+  expect(screen.getByRole('radio').elements()).toHaveLength(themeNames.length);
+  await expect.element(screen.getByRole('radio', { name: 'Default' })).toBeChecked();
+
+  await screen.getByRole('radio', { name: 'Terminal' }).click();
+
+  await expect.element(screen.getByRole('radio', { name: 'Terminal' })).toBeChecked();
+  expect(JSON.parse(localStorage.getItem('kijk-theme') ?? '')).toEqual({ mode: 'dark', theme: 'terminal' });
+});
