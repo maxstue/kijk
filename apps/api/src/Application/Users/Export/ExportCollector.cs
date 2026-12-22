@@ -54,6 +54,10 @@ public sealed class ExportCollector(IAppDbContext dbContext, TimeProvider timePr
             await dbContext.Units.AsNoTracking().Where(item => unitIds.Contains(item.Id)).OrderBy(item => item.Name)
                 .ToExport().ToListAsync(cancellationToken),
             await resources.OrderBy(item => item.Name).ToExport().ToListAsync(cancellationToken),
+            await dbContext.Residences.AsNoTracking().Where(item => item.SpaceId == space.Id)
+                .OrderBy(item => item.StartDate).ThenBy(item => item.Name).ToExport().ToListAsync(cancellationToken),
+            await dbContext.MeterSeries.AsNoTracking().Where(item => item.SpaceId == space.Id)
+                .OrderBy(item => item.Resource.Name).ThenBy(item => item.CreatedAt).ToExport().ToListAsync(cancellationToken),
             await dbContext.Consumptions.AsNoTracking().Where(item => item.SpaceId == space.Id)
                 .OrderBy(item => item.Date).ThenBy(item => item.CreatedAt).ToExport().ToListAsync(cancellationToken),
             await dbContext.Limits.AsNoTracking().Where(item => item.SpaceId == space.Id)

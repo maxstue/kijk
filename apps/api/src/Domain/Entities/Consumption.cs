@@ -55,6 +55,13 @@ public sealed class Consumption : BaseEntity
     /// </summary>
     public required Resource Resource { get; set; }
 
+    /// <summary>Gets or sets the id of <see cref="MeterSeries" />.</summary>
+    public Guid MeterSeriesId { get; set; }
+    /// <summary>
+    /// The meter series the entry belongs to. It has the same space and resource as the entry.
+    /// </summary>
+    public required MeterSeries MeterSeries { get; set; }
+
     /// <summary>
     /// The UTC calendar day of the consumption.
     /// </summary>
@@ -69,16 +76,14 @@ public sealed class Consumption : BaseEntity
 
     /// <summary>Creates a consumption; the date is normalized to the UTC calendar day.</summary>
     /// <param name="name">The display name.</param>
-    /// <param name="type">The consumed resource.</param>
-    /// <param name="space">The owning space.</param>
+    /// <param name="series">The meter series, which determines the space and the resource.</param>
     /// <param name="date">The consumption date.</param>
     /// <param name="reading">The entered value and how it is interpreted.</param>
     /// <param name="description">An optional description.</param>
     /// <returns>The new consumption.</returns>
     public static Consumption Create(
         string name,
-        Resource type,
-        Space space,
+        MeterSeries series,
         DateTime date,
         ConsumptionReading reading,
         string? description = null) =>
@@ -86,12 +91,26 @@ public sealed class Consumption : BaseEntity
         {
             Name = name,
             Description = description,
-            Resource = type,
+            Resource = series.Resource,
+            ResourceId = series.ResourceId,
+            MeterSeries = series,
+            MeterSeriesId = series.Id,
             Value = reading.Value,
             ValueType = reading.ValueType,
             StartsNewMeterSegment = reading.StartsNewMeterSegment,
             CalculatedConsumption = reading.CalculatedConsumption,
             Date = new DateTime(date.Year, date.Month, date.Day, 0, 0, 0, DateTimeKind.Utc),
-            Space = space
+            Space = series.Space,
+            SpaceId = series.SpaceId
         };
+
+    /// <summary>Moves the entry to another meter series of the same space and takes over its resource.</summary>
+    /// <param name="series">The new series.</param>
+    public void MoveTo(MeterSeries series)
+    {
+        MeterSeries = series;
+        MeterSeriesId = series.Id;
+        Resource = series.Resource;
+        ResourceId = series.ResourceId;
+    }
 }

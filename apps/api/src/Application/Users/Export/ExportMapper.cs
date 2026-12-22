@@ -15,6 +15,10 @@ internal static partial class ExportMapper
 
     public static partial IQueryable<ExportedResource> ToExport(this IQueryable<Resource> source);
 
+    public static partial IQueryable<ExportedResidence> ToExport(this IQueryable<Residence> source);
+
+    public static partial IQueryable<ExportedMeterSeries> ToExport(this IQueryable<MeterSeries> source);
+
     public static partial IQueryable<ExportedConsumption> ToExport(this IQueryable<Consumption> source);
 
     public static partial IQueryable<ExportedLimit> ToExport(this IQueryable<Limit> source);
@@ -46,6 +50,7 @@ internal static partial class ExportMapper
     private static partial ExportedResource Map(Resource source);
 
     [MapProperty(new[] { nameof(Consumption.Resource), nameof(Resource.Unit), nameof(Unit.Symbol) }, nameof(ExportedConsumption.Unit))]
+    [MapProperty(new[] { nameof(Consumption.MeterSeries), nameof(MeterSeries.Residence), nameof(Residence.Name) }, nameof(ExportedConsumption.ResidenceName))]
     private static partial ExportedConsumption Map(Consumption source);
 
     [MapProperty(new[] { nameof(Limit.Resource), nameof(Resource.Unit), nameof(Unit.Symbol) }, nameof(ExportedLimit.Unit))]

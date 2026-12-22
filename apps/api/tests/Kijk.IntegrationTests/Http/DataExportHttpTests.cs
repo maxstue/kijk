@@ -33,7 +33,7 @@ public class DataExportHttpTests
 
     private static readonly string[] ExpectedFiles =
     [
-        "README.txt", "data.json", "account.csv", "spaces.csv", "units.csv", "resources.csv", "consumptions.csv", "limits.csv",
+        "README.txt", "data.json", "account.csv", "spaces.csv", "units.csv", "resources.csv", "residences.csv", "meter-series.csv", "consumptions.csv", "limits.csv",
         "categories.csv", "budgets.csv", "accounts.csv", "transactions.csv", "category-rules.csv", "imports.csv"
     ];
 
@@ -70,6 +70,11 @@ public class DataExportHttpTests
             .IsEquivalentTo([(300m, Visibility.Shared), (111m, Visibility.Private)]);
         await Assert.That(shared.CategoryRules.Select(item => item.Label)).IsEquivalentTo(["Shared rule", "Viewer rule"]);
         await Assert.That(shared.Imports.Select(item => item.FileName)).IsEquivalentTo(["joint.csv"]);
+        await Assert.That(shared.Residences.Select(item => (item.Name, item.StartDate, item.EndDate)))
+            .IsEquivalentTo([("Old flat", (DateOnly?)new DateOnly(2025, 1, 1), (DateOnly?)null)]);
+        await Assert.That(shared.MeterSeries.Single().ResidenceName).IsEqualTo("Old flat");
+        await Assert.That(shared.Consumptions.Single().ResidenceName).IsEqualTo("Old flat");
+        await Assert.That(shared.Consumptions.Single().MeterSeriesId).IsEqualTo(shared.MeterSeries.Single().Id);
         await Assert.That(shared.Resources.Select(item => item.Name)).Contains("Gas");
         await Assert.That(shared.Units).Count().IsGreaterThanOrEqualTo(1);
         await Assert.That(shared.Consumptions.Single().ResourceName).IsEqualTo("Gas");
@@ -343,6 +348,9 @@ public class DataExportHttpTests
         var ownerImport = ImportJob.Create("Owner import.csv", ownerAccount, owner, shared);
         var gas = new Resource { Name = "Gas", Unit = unit, Color = "#334455", Icon = "flame", CreatorType = CreatorType.User, Space = shared };
 
+        var flat = Residence.Create(shared, "Old flat", new DateOnly(2025, 1, 1)).Value;
+        var gasMeter = MeterSeries.Create(shared, gas, "Kitchen", flat, isDefault: true).Value;
+
         dbContext.AddRange(
             joint, viewerAccount, ownerAccount, ownerElsewhere, jointImport, ownerImport, gas,
             Transaction.CreateImported(Booking("=Shared shop", -10m), new TransactionKeys(BookingKey, CounterpartyKey, 1, false), joint, jointImport, owner, shared),
@@ -356,7 +364,7 @@ public class DataExportHttpTests
             CategoryRule.CreateFromCorrection(CategoryRuleScope.Counterparty, CounterpartyKey, "Shared rule", groceries, shared.Id),
             CategoryRule.CreateFromCorrection(CategoryRuleScope.Merchant, "viewer", "Viewer rule", groceries, shared.Id, viewer.Id),
             CategoryRule.CreateFromCorrection(CategoryRuleScope.Merchant, "private", "Owner rule", groceries, shared.Id, owner.Id),
-            Consumption.Create("October", gas, shared, October, new ConsumptionReading(5m, ConsumptionValueType.Relative, 5m)),
+            Consumption.Create("October", gasMeter, October, new ConsumptionReading(5m, ConsumptionValueType.Relative, 5m)),
             Limit.Create(new LimitSettings("Gas limit", null, 50m, Period.Month, true), gas, owner, shared));
         await dbContext.SaveChangesAsync();
         return new Seed(viewer, owner, personal.Name);
