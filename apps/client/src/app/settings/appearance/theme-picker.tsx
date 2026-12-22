@@ -1,5 +1,4 @@
 import { useThemeStore, useThemeStoreActions, type ThemeName } from '@kijk/core/stores/theme-store';
-import { Label } from '@kijk/ui/components/label';
 import { RadioGroup } from '@kijk/ui/components/radio-group';
 
 import { OptionCard } from './option-card';
@@ -24,19 +23,25 @@ export function ThemePicker() {
   const { setTheme } = useThemeStoreActions();
 
   return (
-    <div className='space-y-1.5'>
-      <Label id='theme-picker-label' className='text-xs'>
-        Theme
-      </Label>
+    <div className='space-y-3'>
+      <div className='space-y-1'>
+        <h3 id='theme-picker-label' className='font-medium'>
+          Theme
+        </h3>
+        <p id='theme-picker-hint' className='text-muted-foreground text-sm'>
+          Colors, fonts and shapes of the app.
+        </p>
+      </div>
       <RadioGroup
+        aria-describedby='theme-picker-hint'
         aria-labelledby='theme-picker-label'
-        className='grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
+        className='grid-cols-1 @md:grid-cols-2 @xl:grid-cols-3'
         value={theme}
         onValueChange={(value: ThemeName) => setTheme(value)}
       >
         {themeOptions.map(({ name, title, description }) => (
           <OptionCard key={name} data-theme={name} title={title} description={description} value={name}>
-            <span aria-hidden className='flex gap-1.5'>
+            <span aria-hidden className='mt-auto flex gap-1.5'>
               <span className='bg-primary h-5 flex-1 rounded-md' />
               <span className='bg-accent h-5 flex-1 rounded-md' />
               <span className='bg-chart-2 h-5 flex-1 rounded-md' />

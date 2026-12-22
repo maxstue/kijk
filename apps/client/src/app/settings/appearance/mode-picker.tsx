@@ -1,5 +1,4 @@
 import { useThemeStore, useThemeStoreActions } from '@kijk/core/stores/theme-store';
-import { Label } from '@kijk/ui/components/label';
 import { RadioGroup } from '@kijk/ui/components/radio-group';
 import { MoonIcon, SunIcon, SunMoonIcon } from 'lucide-react';
 
@@ -11,11 +10,17 @@ export function ModePicker() {
   const { setMode } = useThemeStoreActions();
 
   return (
-    <div className='space-y-1.5'>
-      <Label id='mode-picker-label' className='text-xs'>
-        Mode
-      </Label>
+    <div className='space-y-3'>
+      <div className='space-y-1'>
+        <h3 id='mode-picker-label' className='font-medium'>
+          Mode
+        </h3>
+        <p id='mode-picker-hint' className='text-muted-foreground text-sm'>
+          System follows your device setting.
+        </p>
+      </div>
       <RadioGroup
+        aria-describedby='mode-picker-hint'
         aria-labelledby='mode-picker-label'
         className='grid-cols-3'
         value={mode}
