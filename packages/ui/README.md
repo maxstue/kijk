@@ -6,7 +6,7 @@ primitives, Tailwind CSS v4) and live as source in this package, so they can be 
 ## Usage
 
 Import the global styles once in the app entry point. They contain Tailwind, the theme tokens (light and dark) and the
-Inter font:
+fonts:
 
 ```ts
 import '@kijk/ui/globals.css';
@@ -36,6 +36,12 @@ Merge class names with `cn` from the `cn` package, as the components do.
 
 Some components need a provider higher up in the tree, e.g. `TooltipProvider` for tooltips and `SidebarProvider` for
 the sidebar.
+
+## Themes
+
+`src/styles/globals.css` holds the default tokens, `src/styles/themes.css` the additional color themes. The `data-theme`
+attribute selects a theme and the `dark` class its dark variant. To add a theme, define all tokens for light and dark in
+`themes.css` and add its name to `themeNames` in `@kijk/core/stores/theme-store`. A test checks completeness and contrast.
 
 ## Composition conventions
 

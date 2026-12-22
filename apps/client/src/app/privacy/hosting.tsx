@@ -50,7 +50,7 @@ function BrowserStorageTable() {
     [
       'kijk-theme, kijk-last-space:*, kijk-hidden-rule-suggestions',
       'Until removed by the app or in the browser',
-      'Remembers the display mode, last space and hidden suggestions you chose (§ 25(2) no. 2 TDDDG)',
+      'Remembers the display mode and theme, last space and hidden suggestions you chose (§ 25(2) no. 2 TDDDG)',
     ],
   ];
 

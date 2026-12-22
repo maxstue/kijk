@@ -2,13 +2,20 @@
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 @import '@fontsource-variable/inter';
+@import './themes.css';
 
 @custom-variant dark (&:is(.dark *));
 @source '../../../apps/**/*.{ts,tsx}';
 @source '../../../components/**/*.{ts,tsx}';
 @source '../**/*.{ts,tsx}';
 
-:root {
+/*
+ * Tokens of the default theme. `:where` keeps their specificity at zero, so the themes in themes.css override them.
+ * `data-theme` also works on nested elements, which the theme previews in the settings use.
+ */
+:where(:root, [data-theme='default']) {
+  --font-family-sans: 'Inter Variable', sans-serif;
+  --font-family-heading: var(--font-family-sans);
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -43,7 +50,7 @@
   --sidebar-ring: oklch(0.708 0 0);
 }
 
-.dark {
+:where(.dark, .dark [data-theme='default']) {
   --background: oklch(0.18 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -116,8 +123,8 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  --font-sans: 'Inter Variable', sans-serif;
-  --font-heading: var(--font-sans);
+  --font-sans: var(--font-family-sans);
+  --font-heading: var(--font-family-heading);
 }
 
 @layer base {
@@ -133,6 +140,11 @@
   }
   html {
     @apply font-sans;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-heading;
   }
   button:not(:disabled),
   [role='button']:not(:disabled) {

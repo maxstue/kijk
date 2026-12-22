@@ -198,9 +198,21 @@ catalogs:
     '@csmith/release-it-calver-plugin':
       specifier: ^2026.9.0
       version: 2026.9.0
+    '@fontsource-variable/fraunces':
+      specifier: ^5.3.2
+      version: 5.3.2
     '@fontsource-variable/inter':
       specifier: ^5.3.2
       version: 5.3.2
+    '@fontsource-variable/jetbrains-mono':
+      specifier: ^5.3.1
+      version: 5.3.1
+    '@fontsource-variable/nunito':
+      specifier: ^5.3.1
+      version: 5.3.1
+    '@fontsource-variable/space-grotesk':
+      specifier: ^5.3.1
+      version: 5.3.1
     '@hookform/resolvers':
       specifier: ^5.9.2
       version: 5.9.2
@@ -885,9 +897,21 @@ importers:
       '@base-ui/react':
         specifier: 'catalog:'
         version: 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.4)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@fontsource-variable/fraunces':
+        specifier: 'catalog:'
+        version: 5.3.2
       '@fontsource-variable/inter':
         specifier: 'catalog:'
         version: 5.3.2
+      '@fontsource-variable/jetbrains-mono':
+        specifier: 'catalog:'
+        version: 5.3.1
+      '@fontsource-variable/nunito':
+        specifier: 'catalog:'
+        version: 5.3.1
+      '@fontsource-variable/space-grotesk':
+        specifier: 'catalog:'
+        version: 5.3.1
       '@kijk/core':
         specifier: workspace:*
         version: link:../core
@@ -1390,8 +1414,20 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
+  '@fontsource-variable/fraunces@5.3.2':
+    resolution: {integrity: sha512-OGyiJOTaae2Wf6PO26LGuXTAgZTV11gb0vqs+F6xpmk5OkUvnCArlIT//2yV78XgYGvrgDPUJzC4Gq9jdso7DQ==}
+
   '@fontsource-variable/inter@5.3.2':
     resolution: {integrity: sha512-uCZvVMkXSHx/ZIfx4ahVFFH1iyI+Lm2utPI5X12NXXfoAjWBm50tC6N9clm5vBrAl0Fm0sa5Vrnr1qYGcEs67A==}
+
+  '@fontsource-variable/jetbrains-mono@5.3.1':
+    resolution: {integrity: sha512-vMT6GZLekHGSS+WxmiIcIiA7rStudDPKVMNezDVonS/8cVB12vyF0bhGAHWWBJuTq4c8VYf36/N+eMLhlPsQBg==}
+
+  '@fontsource-variable/nunito@5.3.1':
+    resolution: {integrity: sha512-u19JtI1Qw2Hn0875WF1a3ggiLj+hy5pgS+/JDuYOh/YpzK9cOa4M+DyIWXveA23BMaPKXzacelgz7RSswOXjPQ==}
+
+  '@fontsource-variable/space-grotesk@5.3.1':
+    resolution: {integrity: sha512-GhwnT6YFaclGwj/9pICM7l1TIXxlV1SH4m2hc0dFkkrmonervA/Hl88sMblYVYMFxfDVLaUQ7Hr4xw8lqM4+Dg==}
 
   '@graphql-typed-document-node/core@3.3.0':
     resolution: {integrity: sha512-crK4T0JUWj6LdSnXeSRgjXk3oJ36YfeTkJSDDjCv/K7n6gW9Nb+hzfzMaaJLuR3rQNduQQY8LywKILaK0UmWVQ==}
@@ -7814,7 +7850,15 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
+  '@fontsource-variable/fraunces@5.3.2': {}
+
   '@fontsource-variable/inter@5.3.2': {}
+
+  '@fontsource-variable/jetbrains-mono@5.3.1': {}
+
+  '@fontsource-variable/nunito@5.3.1': {}
+
+  '@fontsource-variable/space-grotesk@5.3.1': {}
 
   '@graphql-typed-document-node/core@3.3.0(graphql@16.15.0)':
     dependencies:

@@ -4,7 +4,7 @@ import { hydrateTheme, useThemeStore } from './theme-store';
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  useThemeStore.setState({ mode: 'system' });
+  useThemeStore.setState({ mode: 'system', theme: 'default' });
 });
 
 test('restores the device preference only when the client hydrates', () => {
@@ -38,5 +38,23 @@ test('changing the theme persists the device preference', () => {
   vi.stubGlobal('localStorage', { setItem });
   useThemeStore.getState().actions.setMode('light');
   expect(useThemeStore.getState().mode).toBe('light');
-  expect(setItem).toHaveBeenCalledWith('kijk-theme', JSON.stringify({ mode: 'light' }));
+  expect(setItem).toHaveBeenCalledWith('kijk-theme', JSON.stringify({ mode: 'light', theme: 'default' }));
+});
+
+test('mode and color theme are persisted together', () => {
+  const setItem = vi.fn<Storage['setItem']>();
+  vi.stubGlobal('localStorage', { setItem });
+  useThemeStore.getState().actions.setTheme('paper');
+  useThemeStore.getState().actions.setMode('dark');
+  expect(setItem).toHaveBeenLastCalledWith('kijk-theme', JSON.stringify({ mode: 'dark', theme: 'paper' }));
+});
+
+test.each([
+  [{ mode: 'dark', theme: 'terminal' }, 'terminal'],
+  [{ mode: 'dark', theme: 'removed-theme' }, 'default'],
+  [{ mode: 'dark' }, 'default'],
+])('restores a known color theme and falls back to the default: %o', (stored, theme) => {
+  vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(stored) });
+  hydrateTheme();
+  expect(useThemeStore.getState()).toMatchObject({ mode: 'dark', theme });
 });
