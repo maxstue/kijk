@@ -85,7 +85,8 @@ public partial class ConsumptionWorkflowTests
         };
         var foreignConsumption = Consumption.Create(
             "Foreign",
-            MeterSeries.Create(otherSpace, otherResource, isDefault: true).Value,
+            otherResource,
+            otherSpace,
             UtcDate(2026, 9, 2),
             new ConsumptionReading(42m, ConsumptionValueType.Relative, 42m));
         dbContext.AddRange(otherSpace, otherResource, foreignConsumption);

@@ -80,23 +80,10 @@ public static class ExportArchiveWriter
                 ("Color", resource => Text(resource.Color)),
                 ("Icon", resource => Text(resource.Icon)),
                 ("CreatedBy", resource => resource.CreatorType.ToString())));
-            Add(zip, "residences.csv", SpaceCsv(archive, space => space.Residences,
-                ("Name", residence => Text(residence.Name)),
-                ("StartDate", residence => Day(residence.StartDate)),
-                ("EndDate", residence => Day(residence.EndDate)),
-                ("ClosedAt", residence => Time(residence.ClosedAt))));
-            Add(zip, "meter-series.csv", SpaceCsv(archive, space => space.MeterSeries,
-                ("Resource", series => Text(series.ResourceName)),
-                ("Name", series => Text(series.Name)),
-                ("Residence", series => Text(series.ResidenceName)),
-                ("IsDefault", series => Flag(series.IsDefault)),
-                ("ClosedAt", series => Time(series.ClosedAt))));
             Add(zip, "consumptions.csv", SpaceCsv(archive, space => space.Consumptions,
                 ("Date", item => Date(item.Date)),
                 ("Name", item => Text(item.Name)),
                 ("Resource", item => Text(item.ResourceName)),
-                ("MeterSeries", item => Text(item.MeterSeriesName)),
-                ("Residence", item => Text(item.ResidenceName)),
                 ("Unit", item => Text(item.Unit)),
                 ("ValueType", item => item.ValueType.ToString()),
                 ("Value", item => Number(item.Value)),
@@ -204,8 +191,6 @@ public static class ExportArchiveWriter
     private static string Number(decimal value) => value.ToString(CultureInfo.InvariantCulture);
 
     private static string Date(DateTime value) => value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-
-    private static string? Day(DateOnly? value) => value?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     private static string? Time(DateTime? value) => value?.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
 }

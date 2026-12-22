@@ -42,17 +42,10 @@ public class RecordHandler(IAppDbContext dbContext, CurrentUser currentUser, Tim
             return Error.NotFound("Resource is not available in the active space");
         }
 
-        var series = (await DefaultMeterSeries.GetOrCreateAsync(dbContext, space.Id, [resource.Id], cancellationToken))[resource.Id];
-        var entryCheck = series.CheckEntry(DateOnly.FromDateTime(request.Date), isCorrection: false);
-        if (entryCheck.IsError)
-        {
-            logger.LogWarning("Could not add consumption to meter series '{MeterSeriesId}': {Reason}", series.Id, entryCheck.Error.Description);
-            return entryCheck.Error;
-        }
-
         var consumption = Consumption.Create(
             request.Name,
-            series,
+            resource,
+            space,
             request.Date,
             new ConsumptionReading(
                 request.Value,

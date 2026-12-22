@@ -575,11 +575,6 @@ public class SpacePermissionHttpTests
         {
             var resource = await db.Resources.Include(item => item.Unit).SingleAsync(item => item.Id == fixture.Resource.Id);
             var space = await db.Spaces.SingleAsync(item => item.Id == fixture.Space.Id);
-            // A global resource, so another space can measure it too.
-            resource.Space = null;
-            resource.SpaceId = null;
-            resource.CreatorType = CreatorType.System;
-            var series = await db.MeterSeries.SingleAsync(item => item.SpaceId == space.Id && item.ResourceId == resource.Id);
             var entries = new[]
             {
                 (2025, 12, 1, 1000m, ConsumptionValueType.Absolute, 0m, false),
@@ -591,14 +586,14 @@ public class SpacePermissionHttpTests
             };
             foreach (var (year, month, day, value, type, consumption, reset) in entries)
             {
-                db.Add(Consumption.Create("Reading", series, new DateTime(year, month, day, 0, 0, 0, DateTimeKind.Utc),
+                db.Add(Consumption.Create("Reading", resource, space, new DateTime(year, month, day, 0, 0, 0, DateTimeKind.Utc),
                     new ConsumptionReading(value, type, consumption, reset)));
             }
             var relativeOnly = new Resource { Name = "Relative only", Unit = resource.Unit, Color = "#334455", Icon = "flame", CreatorType = CreatorType.User, Space = space };
-            db.Add(Consumption.Create("No baseline", MeterSeries.Create(space, relativeOnly, isDefault: true).Value, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+            db.Add(Consumption.Create("No baseline", relativeOnly, space, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc),
                 new ConsumptionReading(15, ConsumptionValueType.Relative, 15)));
             var otherSpace = Space.Create("Other space");
-            db.Add(Consumption.Create("Other meter", MeterSeries.Create(otherSpace, resource, isDefault: true).Value, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+            db.Add(Consumption.Create("Other meter", resource, otherSpace, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc),
                 new ConsumptionReading(99999, ConsumptionValueType.Absolute, 0)));
             await db.SaveChangesAsync();
         }
@@ -636,7 +631,7 @@ public class SpacePermissionHttpTests
         var resource = new Resource { Name = "Gas", Unit = systemUnit, Color = "#334455", Icon = "flame", CreatorType = CreatorType.User, Space = space };
         user.AddResource(resource);
         otherUser.AddResource(resource);
-        var consumption = Consumption.Create("Reading", MeterSeries.Create(space, resource, isDefault: true).Value, new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Utc), new ConsumptionReading(10m, ConsumptionValueType.Relative, 10m));
+        var consumption = Consumption.Create("Reading", resource, space, new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Utc), new ConsumptionReading(10m, ConsumptionValueType.Relative, 10m));
         var limit = Limit.Create(new("Budget", null, 100m, Period.Month, true), resource, user, space);
         dbContext.AddRange(user, otherUser, resource, consumption, limit);
         await dbContext.SaveChangesAsync();

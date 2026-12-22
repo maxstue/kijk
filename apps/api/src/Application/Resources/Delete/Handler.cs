@@ -40,9 +40,6 @@ public class DeleteHandler(IAppDbContext dbContext, CurrentUser currentUser, ILo
                 $"Resource cannot be deleted because it is used by {consumptionCount} consumption(s) and {limitCount} consumption limit(s)");
         }
 
-        // Without consumptions the meter series of the resource are empty. The database rejects the deletion if a
-        // consumption is recorded in the meantime.
-        dbContext.MeterSeries.RemoveRange(await dbContext.MeterSeries.Where(series => series.ResourceId == id).ToListAsync(cancellationToken));
         dbContext.Resources.Remove(resource);
 
         await dbContext.SaveChangesAsync(cancellationToken);

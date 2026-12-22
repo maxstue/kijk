@@ -39,7 +39,6 @@ public class UpdateHandler(
 
         var existingResourceUsage = await dbContext.Consumptions
             .Include(resourceUsage => resourceUsage.Resource.Unit)
-            .Include(resourceUsage => resourceUsage.MeterSeries.Residence)
             .FirstOrDefaultAsync(x => x.Id == id && x.SpaceId == currentUser.ActiveSpaceId, cancellationToken);
         if (existingResourceUsage is null)
         {
@@ -54,31 +53,25 @@ public class UpdateHandler(
             .ToListAsync(cancellationToken);
 
         List<Consumption>? destinationTimeline = null;
-        MeterSeries? destinationSeries = null;
+        Resource? destinationResource = null;
         if (resourceId != originalResourceId)
         {
-            var destinationResource = await GetAvailableResourceAsync(resourceId, cancellationToken);
+            destinationResource = await GetAvailableResourceAsync(resourceId, cancellationToken);
             if (destinationResource is null)
             {
                 return Error.NotFound("Resource is not available in the active space");
             }
 
-            destinationSeries = (await DefaultMeterSeries.GetOrCreateAsync(dbContext, space.Id, [resourceId], cancellationToken))[resourceId];
             destinationTimeline = await dbContext.Consumptions
                 .Where(item => item.SpaceId == currentUser.ActiveSpaceId
                                && item.ResourceId == resourceId)
                 .ToListAsync(cancellationToken);
         }
 
-        if (CheckEntry(existingResourceUsage, request, destinationSeries) is { } entryError)
-        {
-            return entryError;
-        }
-
         var before = LimitOccurrence.Capture(
             originalTimeline.Concat(destinationTimeline ?? []));
 
-        if (ApplyChanges(existingResourceUsage, request, destinationSeries) is { } changeError)
+        if (ApplyChanges(existingResourceUsage, request, destinationResource) is { } changeError)
         {
             return changeError;
         }
@@ -121,26 +114,10 @@ public class UpdateHandler(
     }
 
     /// <summary>
-    /// Checks a changed day or series. Editing an entry is an explicit correction, so it also works in an archived
-    /// series; moving it into another series is a new entry there.
-    /// </summary>
-    private static Error? CheckEntry(Consumption consumption, UpdateConsumptionRequest request, MeterSeries? destinationSeries)
-    {
-        var day = DateOnly.FromDateTime(request.Date ?? consumption.Date);
-        if (destinationSeries is null && day == DateOnly.FromDateTime(consumption.Date))
-        {
-            return null;
-        }
-
-        var check = (destinationSeries ?? consumption.MeterSeries).CheckEntry(day, isCorrection: destinationSeries is null);
-        return check.IsError ? check.Error : null;
-    }
-
-    /// <summary>
     /// Applies the requested changes; when the resource changes without a new value, the value is converted into the
     /// unit of the new resource.
     /// </summary>
-    private Error? ApplyChanges(Consumption consumption, UpdateConsumptionRequest request, MeterSeries? destinationSeries)
+    private Error? ApplyChanges(Consumption consumption, UpdateConsumptionRequest request, Resource? destinationResource)
     {
         var requestedDate = request.Date ?? consumption.Date;
         consumption.Name = request.Name ?? consumption.Name;
@@ -148,9 +125,9 @@ public class UpdateHandler(
         {
             consumption.Value = request.Value.Value;
         }
-        else if (destinationSeries is not null)
+        else if (destinationResource is not null)
         {
-            var converted = unitConversionService.Convert(consumption.Value, consumption.Resource.Unit, destinationSeries.Resource.Unit);
+            var converted = unitConversionService.Convert(consumption.Value, consumption.Resource.Unit, destinationResource.Unit);
             if (converted.IsError)
             {
                 return converted.Error;
@@ -168,9 +145,10 @@ public class UpdateHandler(
 
         consumption.ValueType = valueType;
         consumption.StartsNewMeterSegment = startsNewMeterSegment;
-        if (destinationSeries is not null)
+        if (destinationResource is not null)
         {
-            consumption.MoveTo(destinationSeries);
+            consumption.ResourceId = destinationResource.Id;
+            consumption.Resource = destinationResource;
         }
 
         consumption.Date = new DateTime(requestedDate.Year, requestedDate.Month, requestedDate.Day, 0, 0, 0, DateTimeKind.Utc);

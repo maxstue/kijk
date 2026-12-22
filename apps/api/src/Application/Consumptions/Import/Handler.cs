@@ -94,25 +94,19 @@ public sealed class ImportHandler(IAppDbContext dbContext, CurrentUser currentUs
             .ToListAsync(cancellationToken);
         var before = LimitOccurrence.Capture(existing);
         var known = existing.Select(Key).ToHashSet();
-        var series = await DefaultMeterSeries.GetOrCreateAsync(dbContext, space.Id, resourceIds, cancellationToken);
         var imported = new List<(Consumption Consumption, int RowNumber)>();
         foreach (var (row, resource, name) in rows)
         {
             var consumption = Consumption.Create(
                 name,
-                series[resource.Id],
+                resource,
+                space,
                 row.Date,
                 new ConsumptionReading(row.Value, row.ValueType, CalculatedConsumption: 0m, row.StartsNewMeterSegment),
                 row.Description);
+            consumption.ResourceId = resource.Id;
             if (!known.Add(Key(consumption)))
             {
-                continue;
-            }
-
-            var entryCheck = series[resource.Id].CheckEntry(DateOnly.FromDateTime(consumption.Date), isCorrection: false);
-            if (entryCheck.IsError)
-            {
-                errors.Add(new CsvRowErrorResponse(row.RowNumber, entryCheck.Error.Description));
                 continue;
             }
 
@@ -120,11 +114,6 @@ public sealed class ImportHandler(IAppDbContext dbContext, CurrentUser currentUs
             // Steps of one microsecond survive the timestamp precision of PostgreSQL.
             consumption.CreatedAt = now.AddMicroseconds(imported.Count);
             imported.Add((consumption, row.RowNumber));
-        }
-
-        if (errors.Count > 0)
-        {
-            return Rejected(errors);
         }
 
         foreach (var group in imported.GroupBy(item => item.Consumption.ResourceId))
