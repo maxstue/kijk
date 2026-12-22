@@ -42,6 +42,7 @@ public sealed record ExportedSpaceData(
     ExportedSpace Space,
     IReadOnlyList<ExportedUnit> Units,
     IReadOnlyList<ExportedResource> Resources,
+    IReadOnlyList<ExportedResidence> Residences,
     IReadOnlyList<ExportedConsumption> Consumptions,
     IReadOnlyList<ExportedLimit> Limits,
     IReadOnlyList<ExportedCategory> Categories,
@@ -57,9 +58,14 @@ public sealed record ExportedUnit(Guid Id, string Name, string Symbol);
 /// <summary>A resource of the space or an enabled default resource.</summary>
 public sealed record ExportedResource(Guid Id, string Name, string Unit, string Color, string Icon, CreatorType CreatorType);
 
+/// <summary>A residence. The first and the last day are included; unknown days are empty.</summary>
+public sealed record ExportedResidence(Guid Id, string Name, DateOnly? StartDate, DateOnly? EndDate);
+
 /// <summary>A consumption.</summary>
 public sealed record ExportedConsumption(
     Guid Id,
+    Guid? ResidenceId,
+    string? ResidenceName,
     DateTime Date,
     string Name,
     string ResourceName,

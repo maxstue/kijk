@@ -31,6 +31,8 @@ public class AppDbContext : DbContext, IAppDbContext, IDataProtectionKeyContext
     /// <inheritdoc />
     public DbSet<Consumption> Consumptions { get; set; }
     /// <inheritdoc />
+    public DbSet<Residence> Residences { get; set; }
+    /// <inheritdoc />
     public DbSet<Limit> Limits { get; set; }
     /// <inheritdoc />
     public DbSet<Resource> Resources { get; set; }

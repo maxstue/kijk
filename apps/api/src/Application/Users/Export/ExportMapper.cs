@@ -15,6 +15,8 @@ internal static partial class ExportMapper
 
     public static partial IQueryable<ExportedResource> ToExport(this IQueryable<Resource> source);
 
+    public static partial IQueryable<ExportedResidence> ToExport(this IQueryable<Residence> source);
+
     public static partial IQueryable<ExportedConsumption> ToExport(this IQueryable<Consumption> source);
 
     public static partial IQueryable<ExportedLimit> ToExport(this IQueryable<Limit> source);

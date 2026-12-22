@@ -1,4 +1,5 @@
 using Kijk.Domain.ValueObjects;
+using Kijk.Shared;
 
 namespace Kijk.Domain.Entities;
 
@@ -67,6 +68,13 @@ public sealed class Consumption : BaseEntity
     /// </summary>
     public required Space Space { get; set; }
 
+    /// <summary>Gets or sets the id of <see cref="Residence" />.</summary>
+    public Guid? ResidenceId { get; set; }
+    /// <summary>
+    /// The residence that the consumption belongs to, or <see langword="null" /> when none is assigned.
+    /// </summary>
+    public Residence? Residence { get; private set; }
+
     /// <summary>Creates a consumption; the date is normalized to the UTC calendar day.</summary>
     /// <param name="name">The display name.</param>
     /// <param name="type">The consumed resource.</param>
@@ -92,6 +100,26 @@ public sealed class Consumption : BaseEntity
             StartsNewMeterSegment = reading.StartsNewMeterSegment,
             CalculatedConsumption = reading.CalculatedConsumption,
             Date = new DateTime(date.Year, date.Month, date.Day, 0, 0, 0, DateTimeKind.Utc),
-            Space = space
+            Space = space,
+            SpaceId = space.Id
         };
+
+    /// <summary>Assigns the consumption to a residence of the same space whose period includes its day.</summary>
+    /// <param name="residence">The residence.</param>
+    /// <returns>A successful result, or a validation error.</returns>
+    public Result<bool> AssignTo(Residence residence)
+    {
+        if (residence.SpaceId != SpaceId)
+        {
+            return Error.Validation("The residence belongs to another space");
+        }
+
+        if (!residence.Contains(DateOnly.FromDateTime(Date)))
+        {
+            return Error.Validation("The date is outside the period of the residence");
+        }
+
+        Residence = residence;
+        return true;
+    }
 }

@@ -80,10 +80,15 @@ public static class ExportArchiveWriter
                 ("Color", resource => Text(resource.Color)),
                 ("Icon", resource => Text(resource.Icon)),
                 ("CreatedBy", resource => resource.CreatorType.ToString())));
+            Add(zip, "residences.csv", SpaceCsv(archive, space => space.Residences,
+                ("Name", residence => Text(residence.Name)),
+                ("StartDate", residence => Day(residence.StartDate)),
+                ("EndDate", residence => Day(residence.EndDate))));
             Add(zip, "consumptions.csv", SpaceCsv(archive, space => space.Consumptions,
                 ("Date", item => Date(item.Date)),
                 ("Name", item => Text(item.Name)),
                 ("Resource", item => Text(item.ResourceName)),
+                ("Residence", item => Text(item.ResidenceName)),
                 ("Unit", item => Text(item.Unit)),
                 ("ValueType", item => item.ValueType.ToString()),
                 ("Value", item => Number(item.Value)),
@@ -191,6 +196,8 @@ public static class ExportArchiveWriter
     private static string Number(decimal value) => value.ToString(CultureInfo.InvariantCulture);
 
     private static string Date(DateTime value) => value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    private static string? Day(DateOnly? value) => value?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     private static string? Time(DateTime? value) => value?.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
 }

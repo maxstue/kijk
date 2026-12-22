@@ -17,6 +17,8 @@ public interface IAppDbContext
     DbSet<UserSpace> UserSpaces { get; }
     /// <summary>Gets the consumptions.</summary>
     DbSet<Consumption> Consumptions { get; }
+    /// <summary>Gets the residences.</summary>
+    DbSet<Residence> Residences { get; }
     /// <summary>Gets the consumption limits.</summary>
     DbSet<Limit> Limits { get; }
     /// <summary>Gets the resources.</summary>
