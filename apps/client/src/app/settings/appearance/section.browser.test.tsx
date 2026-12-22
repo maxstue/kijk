@@ -12,11 +12,24 @@ afterEach(() => {
 test('offers every theme and stores the chosen one without changing the mode', async () => {
   useThemeStore.setState({ mode: 'dark' });
   const screen = await render(<AppearanceSection />);
-  expect(screen.getByRole('radio').elements()).toHaveLength(themeNames.length);
+  expect(screen.getByRole('radiogroup', { name: 'Theme' }).getByRole('radio').elements()).toHaveLength(
+    themeNames.length,
+  );
   await expect.element(screen.getByRole('radio', { name: 'Default' })).toBeChecked();
 
   await screen.getByRole('radio', { name: 'Terminal' }).click();
 
   await expect.element(screen.getByRole('radio', { name: 'Terminal' })).toBeChecked();
   expect(JSON.parse(localStorage.getItem('kijk-theme') ?? '')).toEqual({ mode: 'dark', theme: 'terminal' });
+});
+
+test('switches the mode without changing the theme', async () => {
+  useThemeStore.setState({ mode: 'light', theme: 'paper' });
+  const screen = await render(<AppearanceSection />);
+  await expect.element(screen.getByRole('radio', { name: 'Light' })).toBeChecked();
+
+  await screen.getByRole('radio', { name: 'Dark' }).click();
+
+  await expect.element(screen.getByRole('radio', { name: 'Dark' })).toBeChecked();
+  expect(JSON.parse(localStorage.getItem('kijk-theme') ?? '')).toEqual({ mode: 'dark', theme: 'paper' });
 });

@@ -1,6 +1,8 @@
 import { useThemeStore, useThemeStoreActions, type ThemeName } from '@kijk/core/stores/theme-store';
 import { Label } from '@kijk/ui/components/label';
-import { RadioGroup, RadioGroupItem } from '@kijk/ui/components/radio-group';
+import { RadioGroup } from '@kijk/ui/components/radio-group';
+
+import { OptionCard } from './option-card';
 
 interface ThemeOption {
   name: ThemeName;
@@ -33,15 +35,7 @@ export function ThemePicker() {
         onValueChange={(value: ThemeName) => setTheme(value)}
       >
         {themeOptions.map(({ name, title, description }) => (
-          <Label
-            key={name}
-            data-theme={name}
-            className='bg-background text-foreground border-border has-data-checked:border-primary has-data-checked:ring-primary flex-col items-stretch gap-3 rounded-lg border p-4 font-sans leading-normal has-data-checked:ring-1'
-          >
-            <span className='flex items-center justify-between gap-2'>
-              <span className='font-heading text-base font-semibold'>{title}</span>
-              <RadioGroupItem aria-label={title} value={name} />
-            </span>
+          <OptionCard key={name} data-theme={name} title={title} value={name}>
             <span className='text-muted-foreground text-xs font-normal'>{description}</span>
             <span aria-hidden className='flex gap-1.5'>
               <span className='bg-primary h-5 flex-1 rounded-md' />
@@ -49,7 +43,7 @@ export function ThemePicker() {
               <span className='bg-chart-2 h-5 flex-1 rounded-md' />
               <span className='bg-chart-4 h-5 flex-1 rounded-md' />
             </span>
-          </Label>
+          </OptionCard>
         ))}
       </RadioGroup>
     </div>
