@@ -14,6 +14,7 @@ export const spaceKeyRoot = 'space';
 const space = (spaceId: string) => [spaceKeyRoot, spaceId] as const;
 
 const users = {
+  export: ['users', 'export'] as const,
   guide: ['users', 'guide'] as const,
   features: ['users', 'features'] as const,
   invitations: ['users', 'invitations'] as const,

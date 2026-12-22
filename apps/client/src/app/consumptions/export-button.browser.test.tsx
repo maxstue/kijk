@@ -1,5 +1,5 @@
 import * as consumptionsApi from '@kijk/api/consumptions/requests';
-import { type CsvDownload } from '@kijk/api/consumptions/requests';
+import { type FileDownload } from '@kijk/api/consumptions/requests';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { toast } from 'sonner';
@@ -79,7 +79,7 @@ test('disables single and monthly exports without the export permission', async 
 });
 
 test('blocks duplicate exports while pending and allows retry after an error', async () => {
-  const pending = Promise.withResolvers<CsvDownload>();
+  const pending = Promise.withResolvers<FileDownload>();
   exportSingle.mockReturnValueOnce(pending.promise);
   const screen = await render(<ConsumptionExportButton consumptionId='consumption-42' />);
   const button = screen.getByRole('button', { name: 'Export consumption' });

@@ -149,6 +149,7 @@ test('admins remove another member after a confirmation that names the deleted p
   await screen.getByRole('button', { name: 'Remove Anna' }).click();
   const dialog = screen.getByRole('alertdialog');
   await expect.element(dialog.getByText(/private accounts in this space are deleted/)).toBeVisible();
+  await expect.element(dialog.getByText(/data export (you|they) created is deleted too/)).toBeVisible();
   await dialog.getByRole('button', { name: 'Remove member' }).click();
 
   await expect.element(screen.getByText('Anna')).not.toBeInTheDocument();

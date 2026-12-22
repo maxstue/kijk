@@ -179,3 +179,18 @@ public enum Visibility
     /// <summary>Only its owner.</summary>
     Private
 }
+
+/// <summary>
+/// Represents the state of a user's data export.
+/// </summary>
+public enum DataExportStatus
+{
+    /// <summary>Requested and waiting for the background job.</summary>
+    Pending,
+    /// <summary>The background job collects the data.</summary>
+    Running,
+    /// <summary>The archive can be downloaded.</summary>
+    Ready,
+    /// <summary>The archive could not be created; the user can request a new one.</summary>
+    Failed
+}

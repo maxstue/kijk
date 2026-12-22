@@ -1,5 +1,5 @@
 import { apiClient } from '@kijk/api/client';
-import { type CsvDownload, toCsvDownload } from '@kijk/api/download';
+import { type FileDownload, toFileDownload } from '@kijk/api/download';
 import {
   consumptionsDelete,
   consumptionsDetails,
@@ -22,7 +22,7 @@ function serializeConsumptionDate(date: Date) {
 }
 
 /** A downloaded CSV file. */
-export type { CsvDownload } from '@kijk/api/download';
+export type { FileDownload } from '@kijk/api/download';
 
 /** Loads the years that have consumptions. */
 export async function getYears(spaceId: string, signal?: AbortSignal) {
@@ -106,10 +106,10 @@ export async function remove(spaceId: string, id: string, signal?: AbortSignal) 
 }
 
 /** Exports a single consumption as CSV. */
-export async function exportCsv(spaceId: string, id: string, signal?: AbortSignal): Promise<CsvDownload> {
+export async function exportCsv(spaceId: string, id: string, signal?: AbortSignal): Promise<FileDownload> {
   const result = await consumptionsExport({ client: apiClient(), path: { spaceId, id }, throwOnError: false, signal });
 
-  return toCsvDownload(result, `consumption-${id}.csv`);
+  return toFileDownload(result, `consumption-${id}.csv`);
 }
 
 /**
@@ -124,7 +124,7 @@ export async function exportMonth(
   year: number,
   month: string,
   signal?: AbortSignal,
-): Promise<CsvDownload> {
+): Promise<FileDownload> {
   const result = await consumptionsExportMonth({
     client: apiClient(),
     path: { spaceId },
@@ -133,7 +133,7 @@ export async function exportMonth(
     signal,
   });
 
-  return toCsvDownload(result, `consumptions-${year}-${month}.csv`);
+  return toFileDownload(result, `consumptions-${year}-${month}.csv`);
 }
 
 /** Imports consumptions from a CSV file; nothing is saved when a row cannot be imported. */
@@ -142,7 +142,7 @@ export async function importCsv(spaceId: string, file: File, signal?: AbortSigna
 }
 
 /** Downloads the CSV template of the import with an example row per resource of the space. */
-export async function getImportTemplate(spaceId: string, signal?: AbortSignal): Promise<CsvDownload> {
+export async function getImportTemplate(spaceId: string, signal?: AbortSignal): Promise<FileDownload> {
   const result = await consumptionsImportTemplate({
     client: apiClient(),
     path: { spaceId },
@@ -150,5 +150,5 @@ export async function getImportTemplate(spaceId: string, signal?: AbortSignal): 
     signal,
   });
 
-  return toCsvDownload(result, 'consumptions-import-template.csv');
+  return toFileDownload(result, 'consumptions-import-template.csv');
 }

@@ -65,5 +65,7 @@ export const apiOperations = {
   '/api/users/me/feedback': ['post'],
   '/api/users/default-space': ['put'],
   '/api/users/me/deletion': ['post'],
+  '/api/users/me/export': ['post', 'get'],
+  '/api/users/me/export/{exportId}/download': ['get'],
   '/api/users/onboarding': ['put'],
 } as const;

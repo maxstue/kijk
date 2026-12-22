@@ -52,8 +52,8 @@ export function RemoveMember({ member, spaceId, spaceName }: Props) {
           </AlertDialogTitle>
           <AlertDialogDescription>
             Their private accounts in this space are deleted with all their transactions and imports, as are their
-            private budgets and rules. Shared data they added stays in the space for everyone else. They can only return
-            with a new invitation.
+            private budgets and rules. A data export they created is deleted too. Shared data they added stays in the
+            space for everyone else. They can only return with a new invitation.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

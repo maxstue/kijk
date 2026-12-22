@@ -55,6 +55,7 @@ test('leaving asks for confirmation, names the deleted private data and calls th
   const dialog = screen.getByRole('alertdialog');
   await expect.element(dialog.getByRole('heading', { name: 'Leave Family?' })).toBeVisible();
   await expect.element(dialog.getByText(/private accounts in this space are deleted/)).toBeVisible();
+  await expect.element(dialog.getByText(/data export (you|they) created is deleted too/)).toBeVisible();
   await dialog.getByRole('button', { name: 'Leave space' }).click();
 
   await expect.poll(() => calls).toBe(1);

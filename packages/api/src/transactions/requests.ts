@@ -1,5 +1,5 @@
 import { apiClient } from '@kijk/api/client';
-import { type CsvDownload, toCsvDownload } from '@kijk/api/download';
+import { type FileDownload, toFileDownload } from '@kijk/api/download';
 import {
   transactionsCategorize,
   transactionsCategorizeMany,
@@ -54,7 +54,7 @@ export async function exportCsv(
   spaceId: string,
   filters: TransactionFilters,
   signal?: AbortSignal,
-): Promise<CsvDownload> {
+): Promise<FileDownload> {
   const result = await transactionsExport({
     client: apiClient(),
     path: { spaceId },
@@ -63,5 +63,5 @@ export async function exportCsv(
     signal,
   });
 
-  return toCsvDownload(result, 'transactions.csv');
+  return toFileDownload(result, 'transactions.csv');
 }

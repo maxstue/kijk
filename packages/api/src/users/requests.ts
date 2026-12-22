@@ -1,14 +1,18 @@
 import { apiClient } from '@kijk/api/client';
+import { type FileDownload, toFileDownload } from '@kijk/api/download';
 import {
   usersAcceptInvitation,
   usersCompleteOnboarding,
   usersDeclineInvitation,
+  usersDownloadExport,
   usersFeatures,
   usersFeedback,
   usersGuide,
   usersInvitations,
+  usersLatestExport,
   usersMe,
   usersRequestDeletion,
+  usersRequestExport,
   usersResetGuide,
   usersSetDefaultSpace,
   usersUpdate,
@@ -103,4 +107,27 @@ export async function acceptInvitation(invitationId: string) {
 /** Declines an invitation. */
 export async function declineInvitation(invitationId: string) {
   await usersDeclineInvitation({ client: apiClient(), path: { invitationId } });
+}
+
+/** Starts exporting all data the current user may see; an export that is still running is returned instead. */
+export async function requestExport() {
+  return usersRequestExport({ client: apiClient() });
+}
+
+/** Loads the state of the current user's latest data export, or `null` when there is none. */
+export async function getExport(signal?: AbortSignal) {
+  const { export: dataExport } = await usersLatestExport({ client: apiClient(), signal });
+  return dataExport;
+}
+
+/** Downloads a finished data export as ZIP. */
+export async function downloadExport(exportId: string, signal?: AbortSignal): Promise<FileDownload> {
+  const result = await usersDownloadExport({
+    client: apiClient(),
+    path: { exportId },
+    throwOnError: false,
+    signal,
+  });
+
+  return toFileDownload(result, 'kijk-export.zip');
 }

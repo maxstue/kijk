@@ -161,6 +161,8 @@ import type {
   UsersCompleteOnboardingResponses,
   UsersDeclineInvitationOptions,
   UsersDeclineInvitationResponses,
+  UsersDownloadExportOptions,
+  UsersDownloadExportResponses,
   UsersFeaturesOptions,
   UsersFeaturesResponses,
   UsersFeedbackOptions,
@@ -169,10 +171,14 @@ import type {
   UsersGuideResponses,
   UsersInvitationsOptions,
   UsersInvitationsResponses,
+  UsersLatestExportOptions,
+  UsersLatestExportResponses,
   UsersMeOptions,
   UsersMeResponses,
   UsersRequestDeletionOptions,
   UsersRequestDeletionResponses,
+  UsersRequestExportOptions,
+  UsersRequestExportResponses,
   UsersResetGuideOptions,
   UsersResetGuideResponses,
   UsersSetDefaultSpaceOptions,
@@ -2126,6 +2132,72 @@ export function usersRequestDeletion<ThrowOnError extends boolean = true>(
     apiClient<UsersRequestDeletionResponses, ThrowOnError>({
       method: 'POST',
       url: '/api/users/me/deletion',
+      security: [securitySchemes.Bearer],
+      ...config,
+      throwOnError: resolveThrowOnError(config.throwOnError, true),
+    }),
+    resolveThrowOnError(config.throwOnError, true),
+  );
+}
+
+/**
+ * `POST /api/users/me/export`
+ *
+ * @summary Starts exporting all data the current user may see in the background; an open export is returned instead of starting a second one
+ */
+export function usersRequestExport<ThrowOnError extends boolean = true>(
+  options: Options<UsersRequestExportOptions, ThrowOnError> = {},
+): Promise<UnwrappedResult<UsersRequestExportResponses, ThrowOnError>> {
+  const { client: apiClient = client, ...config } = options;
+
+  return unwrapResult(
+    apiClient<UsersRequestExportResponses, ThrowOnError>({
+      method: 'POST',
+      url: '/api/users/me/export',
+      security: [securitySchemes.Bearer],
+      ...config,
+      throwOnError: resolveThrowOnError(config.throwOnError, true),
+    }),
+    resolveThrowOnError(config.throwOnError, true),
+  );
+}
+
+/**
+ * `GET /api/users/me/export`
+ *
+ * @summary Gets the state of the current user's latest data export
+ */
+export function usersLatestExport<ThrowOnError extends boolean = true>(
+  options: Options<UsersLatestExportOptions, ThrowOnError> = {},
+): Promise<UnwrappedResult<UsersLatestExportResponses, ThrowOnError>> {
+  const { client: apiClient = client, ...config } = options;
+
+  return unwrapResult(
+    apiClient<UsersLatestExportResponses, ThrowOnError>({
+      method: 'GET',
+      url: '/api/users/me/export',
+      security: [securitySchemes.Bearer],
+      ...config,
+      throwOnError: resolveThrowOnError(config.throwOnError, true),
+    }),
+    resolveThrowOnError(config.throwOnError, true),
+  );
+}
+
+/**
+ * `GET /api/users/me/export/{exportId}/download`
+ *
+ * @summary Downloads a finished data export of the current user as ZIP
+ */
+export function usersDownloadExport<ThrowOnError extends boolean = true>(
+  options: Options<UsersDownloadExportOptions, ThrowOnError>,
+): Promise<UnwrappedResult<UsersDownloadExportResponses, ThrowOnError>> {
+  const { client: apiClient = client, ...config } = options;
+
+  return unwrapResult(
+    apiClient<UsersDownloadExportResponses, ThrowOnError>({
+      method: 'GET',
+      url: '/api/users/me/export/{exportId}/download',
       security: [securitySchemes.Bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),

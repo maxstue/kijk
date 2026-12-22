@@ -1,14 +1,18 @@
 using Kijk.Application.Imports.Csv;
 using Kijk.Application.Shared.Csv;
 using Kijk.Application.Shared.Persistence;
+using Kijk.Application.Shared.Security;
 
 namespace Kijk.Application.Imports.Shared;
 
 /// <summary>
 /// Loads and decrypts the stored file of an import.
 /// </summary>
-public sealed class ImportFileReader(IAppDbContext dbContext, IImportFileProtector protector)
+public sealed class ImportFileReader(IAppDbContext dbContext, IFileProtector protector)
 {
+    /// <summary>The encryption purpose of uploaded files.</summary>
+    internal const string ProtectionPurpose = "Kijk.Imports.File.v1";
+
     /// <summary>Loads the decrypted file.</summary>
     /// <param name="importJobId">The import.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
@@ -20,7 +24,7 @@ public sealed class ImportFileReader(IAppDbContext dbContext, IImportFileProtect
             .Select(file => file.Content)
             .FirstOrDefaultAsync(cancellationToken);
 
-        return encrypted is null ? null : protector.Unprotect(encrypted);
+        return encrypted is null ? null : protector.Unprotect(ProtectionPurpose, encrypted);
     }
 
     /// <summary>Decodes and splits a file with the given mapping.</summary>

@@ -1100,6 +1100,32 @@ export type DashboardLimit = {
   periodEnd: string;
 };
 
+export type DataExportStatus = 'Pending' | 'Running' | 'Ready' | 'Failed';
+
+/** The state of a data export. */
+export type DataExportResponse = {
+  /**
+   * The export id.
+   *
+   * Format: `uuid`
+   */
+  id: string;
+  /** The state of the export. */
+  status: DataExportStatus;
+  /**
+   * When the export was requested (UTC).
+   *
+   * Format: `date-time`
+   */
+  createdAt: string;
+  /**
+   * Until when a finished export can be downloaded (UTC).
+   *
+   * Format: `date-time`
+   */
+  expiresAt: string;
+};
+
 /**
  * The parts of Kijk that are switched on for the current user. The client hides what is off; the API enforces the same
  * decisions, so both always agree.
@@ -1413,6 +1439,11 @@ export type ImportSettingsResponse = {
 };
 
 export type ImportSort = 'CreatedAt' | 'FileName' | 'Account';
+
+/** The current user's latest data export. */
+export type LatestDataExportResponse = {
+  export: null | DataExportResponse;
+};
 
 /**
  * A recorded calendar period evaluated against the limit's current threshold and period settings. Periods without
@@ -5976,6 +6007,101 @@ export type UsersRequestDeletionResponses = {
 
 /** Union of all possible responses */
 export type UsersRequestDeletionResponse = UsersRequestDeletionStatus202;
+
+/** The state of a data export. */
+export type UsersRequestExportStatus202 = DataExportResponse;
+
+export type UsersRequestExportStatus401 = Problem;
+
+export type UsersRequestExportStatus403 = Problem;
+
+export type UsersRequestExportStatus429 = Problem;
+
+export type UsersRequestExportStatus500 = Problem;
+
+export type UsersRequestExportOptions = {
+  body?: never;
+  path?: never;
+  query?: never;
+  headers?: never;
+};
+
+export type UsersRequestExportResponses = {
+  '202': UsersRequestExportStatus202;
+  '401': UsersRequestExportStatus401;
+  '403': UsersRequestExportStatus403;
+  '429': UsersRequestExportStatus429;
+  '500': UsersRequestExportStatus500;
+};
+
+/** Union of all possible responses */
+export type UsersRequestExportResponse = UsersRequestExportStatus202;
+
+/** The current user's latest data export. */
+export type UsersLatestExportStatus200 = LatestDataExportResponse;
+
+export type UsersLatestExportStatus401 = Problem;
+
+export type UsersLatestExportStatus403 = Problem;
+
+export type UsersLatestExportStatus429 = Problem;
+
+export type UsersLatestExportStatus500 = Problem;
+
+export type UsersLatestExportOptions = {
+  body?: never;
+  path?: never;
+  query?: never;
+  headers?: never;
+};
+
+export type UsersLatestExportResponses = {
+  '200': UsersLatestExportStatus200;
+  '401': UsersLatestExportStatus401;
+  '403': UsersLatestExportStatus403;
+  '429': UsersLatestExportStatus429;
+  '500': UsersLatestExportStatus500;
+};
+
+/** Union of all possible responses */
+export type UsersLatestExportResponse = UsersLatestExportStatus200;
+
+export type UsersDownloadExportPath = {
+  /** Format: `uuid` */
+  exportId: string;
+};
+
+/** Format: `byte` */
+export type UsersDownloadExportStatus200 = string;
+
+export type UsersDownloadExportStatus401 = Problem;
+
+export type UsersDownloadExportStatus403 = Problem;
+
+export type UsersDownloadExportStatus404 = ProblemDetails;
+
+export type UsersDownloadExportStatus429 = Problem;
+
+export type UsersDownloadExportStatus500 = Problem;
+
+export type UsersDownloadExportOptions = {
+  body?: never;
+  path: UsersDownloadExportPath;
+  query?: never;
+  headers?: never;
+};
+
+export type UsersDownloadExportResponses = {
+  '200': UsersDownloadExportStatus200;
+  '401': UsersDownloadExportStatus401;
+  '403': UsersDownloadExportStatus403;
+  '404': UsersDownloadExportStatus404;
+  '429': UsersDownloadExportStatus429;
+  '500': UsersDownloadExportStatus500;
+};
+
+/** Union of all possible responses */
+export type UsersDownloadExportResponse = UsersDownloadExportStatus200;
 
 /** Represents the current account while preventing invalid account-state combinations. */
 export type UsersCompleteOnboardingStatus200 = CurrentUserResponse;

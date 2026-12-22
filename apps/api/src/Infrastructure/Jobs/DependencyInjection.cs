@@ -5,6 +5,7 @@ using Kijk.Infrastructure.Imports;
 using Kijk.Infrastructure.Notifications;
 using Kijk.Infrastructure.Spaces;
 using Kijk.Infrastructure.Users.Delete;
+using Kijk.Infrastructure.Users.Export;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -56,6 +57,8 @@ public static class JobsDependencyInjection
             options.Discovery.DisableConventionalDiscovery()
                 .IncludeType(typeof(ImportMessageHandler))
                 .IncludeType(typeof(DeleteUserAccountMessageHandler))
+                .IncludeType(typeof(ExportUserDataMessageHandler))
+                .IncludeType(typeof(CleanupDataExportsMessageHandler))
                 .IncludeType(typeof(CleanupInvitationsMessageHandler))
                 .IncludeType(typeof(InboxNotificationMessageHandler))
                 .IncludeType(typeof(InvitationMessageHandler))
@@ -68,6 +71,7 @@ public static class JobsDependencyInjection
                 // renames its schedule.
                 options.Schedules.ScheduleRecurring<CleanupInvitations>(HourlyCron);
                 options.Schedules.ScheduleRecurring<CleanupImports>(HourlyCron);
+                options.Schedules.ScheduleRecurring<CleanupDataExports>(HourlyCron);
             }
 
             options.PersistMessagesWithPostgresql(connectionString, WolverineSchema);
@@ -101,7 +105,7 @@ public static class JobsDependencyInjection
             if (!jobs.Value.CleanupSchedulesEnabled && !environment.IsEnvironment(TestingEnvironment))
             {
                 logger.LogWarning(
-                    "Cleanup schedules are disabled: closed invitations and expired import files are not deleted");
+                    "Cleanup schedules are disabled: closed invitations, expired import files and expired data exports are not deleted");
             }
         }
     }

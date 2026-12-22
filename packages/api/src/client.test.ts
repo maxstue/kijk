@@ -7,6 +7,7 @@ import { ResponseError, type ResponseErrorConfig } from './generated/.kubb/clien
 import { accountsDelete, consumptionsExportMonth, usersMe } from './generated/sdk';
 import type * as Api from './generated/types';
 import * as importsApi from './imports/requests';
+import * as usersApi from './users/requests';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -114,6 +115,22 @@ test('an import upload sends the bank export as multipart form data', async () =
   const form = await request.formData();
   expect(form.get('accountId')).toBe('account');
   expect(await (form.get('file') as File).text()).toBe('date;amount');
+});
+
+test('a data export is downloaded as a file named by the API', async () => {
+  respond(
+    new Response('PK', {
+      headers: {
+        'Content-Type': 'application/zip',
+        'Content-Disposition': 'attachment; filename=kijk-export-20261001-080000.zip',
+      },
+    }),
+  );
+
+  const download = await usersApi.downloadExport('export');
+
+  expect(await download.blob.text()).toBe('PK');
+  expect(download.fileName).toBe('kijk-export-20261001-080000.zip');
 });
 
 test('the thrown ApiError is the error type that generated Kubb helpers declare', async () => {

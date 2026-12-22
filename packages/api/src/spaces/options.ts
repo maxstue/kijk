@@ -68,11 +68,12 @@ export const deleteMutationOptions = () =>
     onSuccess: (_data, id, _result, { client }) => dropSpace(client, id),
   });
 
-/** Mutation that leaves a shared space and drops all its cached data. */
+/** Mutation that leaves a shared space and drops all its cached data; the API also deletes the data export. */
 export const leaveMutationOptions = () =>
   mutationOptions({
     mutationFn: (id: string) => leave(id),
-    onSuccess: (_data, id, _result, { client }) => dropSpace(client, id),
+    onSuccess: (_data, id, _result, { client }) =>
+      Promise.all([dropSpace(client, id), invalidate(client, queryKeys.users.export)]),
   });
 
 /**

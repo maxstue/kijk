@@ -6484,6 +6484,140 @@
         ]
       }
     },
+    "/api/users/me/export": {
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Starts exporting all data the current user may see in the background; an open export is returned instead of starting a second one",
+        "operationId": "Users.RequestExport",
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataExportResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Gets the state of the current user's latest data export",
+        "operationId": "Users.LatestExport",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LatestDataExportResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/users/me/export/{exportId}/download": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Downloads a finished data export of the current user as ZIP",
+        "operationId": "Users.DownloadExport",
+        "parameters": [
+          {
+            "name": "exportId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/users/onboarding": {
       "put": {
         "tags": [
@@ -8461,6 +8595,46 @@
         },
         "description": "A limit evaluated using its current definition; a zero threshold has no percentage."
       },
+      "DataExportResponse": {
+        "required": [
+          "id",
+          "status",
+          "createdAt",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The export id.",
+            "format": "uuid"
+          },
+          "status": {
+            "description": "The state of the export.",
+            "$ref": "#/components/schemas/DataExportStatus"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When the export was requested (UTC).",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "Until when a finished export can be downloaded (UTC).",
+            "format": "date-time"
+          }
+        },
+        "description": "The state of a data export."
+      },
+      "DataExportStatus": {
+        "enum": [
+          "Pending",
+          "Running",
+          "Ready",
+          "Failed"
+        ],
+        "description": "Represents the state of a user's data export."
+      },
       "ExternalIdentityResponse": {
         "required": [
           "fullName",
@@ -9350,6 +9524,26 @@
           "Account",
           null
         ]
+      },
+      "LatestDataExportResponse": {
+        "required": [
+          "export"
+        ],
+        "type": "object",
+        "properties": {
+          "export": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The export, or `null` when none was requested or the last one expired.",
+                "$ref": "#/components/schemas/DataExportResponse"
+              }
+            ]
+          }
+        },
+        "description": "The current user's latest data export."
       },
       "LimitPeriodResponse": {
         "required": [
