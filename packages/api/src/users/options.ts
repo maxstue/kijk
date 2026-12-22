@@ -6,10 +6,13 @@ import {
   acceptInvitation,
   completeOnboarding,
   declineInvitation,
+  downloadExport,
+  getExport,
   getInvitations,
   getFeatures,
   getMe,
   requestDeletion,
+  requestExport,
   sendFeedback,
   setDefaultSpace,
   update,
@@ -17,6 +20,14 @@ import {
   updateGuide,
   resetGuide,
 } from './requests';
+import type { DataExport } from './types';
+
+const exportPollIntervalMs = 1500;
+
+/** Returns whether the background job of a data export has not finished yet. */
+export function isExportOpen(dataExport: DataExport | null | undefined) {
+  return dataExport?.status === 'Pending' || dataExport?.status === 'Running';
+}
 
 /** User-owned introduction, shared across spaces and devices. */
 export const guideQueryOptions = () =>
@@ -122,4 +133,30 @@ export const declineInvitationMutationOptions = () =>
     mutationFn: (invitationId: string) => declineInvitation(invitationId),
     mutationKey: queryKeys.users.invitations,
     onSettled: (_data, _error, _invitationId, _result, { client }) => invalidate(client, queryKeys.users.invitations),
+  });
+
+/** Query for the state of the current user's latest data export; polls while the export is created. */
+export const exportQueryOptions = () =>
+  queryOptions({
+    queryFn: ({ signal }) => getExport(signal),
+    queryKey: queryKeys.users.export,
+    refetchInterval: (query) => (isExportOpen(query.state.data) ? exportPollIntervalMs : false),
+  });
+
+/** Mutation that starts exporting all data the current user may see. */
+export const requestExportMutationOptions = () =>
+  mutationOptions({
+    mutationFn: requestExport,
+    onSuccess: async (dataExport, _variables, _result, { client }) => {
+      // A state read before the request must not replace the new export.
+      await client.cancelQueries({ queryKey: queryKeys.users.export });
+      client.setQueryData(queryKeys.users.export, dataExport);
+    },
+  });
+
+/** Mutation that downloads a finished data export; a failure mostly means that it expired meanwhile. */
+export const downloadExportMutationOptions = () =>
+  mutationOptions({
+    mutationFn: (exportId: string) => downloadExport(exportId),
+    onError: (_error, _exportId, _result, { client }) => invalidate(client, queryKeys.users.export),
   });

@@ -1,5 +1,5 @@
-/** A downloaded CSV file. */
-export interface CsvDownload {
+/** A downloaded file. */
+export interface FileDownload {
   blob: Blob;
   fileName: string;
 }
@@ -8,10 +8,10 @@ export interface CsvDownload {
  * Turns the full result of a blob request (`throwOnError: false`) into a download named after its Content-Disposition
  * header. Failed responses never reach it: the API client raises them as `ApiError`.
  */
-export function toCsvDownload(
+export function toFileDownload(
   result: { data: unknown; headers: { get: (name: string) => string | null } },
   fallbackFileName: string,
-): CsvDownload {
+): FileDownload {
   if (!(result.data instanceof Blob)) {
     throw new TypeError('The API returned no file.');
   }

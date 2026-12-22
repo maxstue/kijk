@@ -1,5 +1,6 @@
 using Kijk.Infrastructure.Imports;
 using Kijk.Infrastructure.Spaces;
+using Kijk.Infrastructure.Users.Export;
 using Kijk.IntegrationTests.Persistence;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -9,7 +10,7 @@ using Wolverine.Tracking;
 namespace Kijk.IntegrationTests.Http;
 
 // The cleanups run as recurring Wolverine messages. Their effect through the durable queue is tested in
-// SpaceInvitationHttpTests and ImportHttpTests; this class checks the schedules and the error handling.
+// SpaceInvitationHttpTests, ImportHttpTests and DataExportHttpTests; this class checks the schedules and the error handling.
 [NotInParallel]
 public class CleanupScheduleTests
 {
@@ -32,11 +33,14 @@ public class CleanupScheduleTests
         var schedules = host.Host.Services.GetRequiredService<IWolverineRuntime>().Options.Schedules;
         var invitations = schedules.FindByName(nameof(CleanupInvitations));
         var imports = schedules.FindByName(nameof(CleanupImports));
+        var exports = schedules.FindByName(nameof(CleanupDataExports));
 
         await Assert.That(invitations?.MessageType).IsEqualTo(typeof(CleanupInvitations));
         await Assert.That(imports?.MessageType).IsEqualTo(typeof(CleanupImports));
         await Assert.That(invitations!.Schedule.Expression).IsEqualTo("0 * * * *");
         await Assert.That(imports!.Schedule.Expression).IsEqualTo("0 * * * *");
+        await Assert.That(exports?.MessageType).IsEqualTo(typeof(CleanupDataExports));
+        await Assert.That(exports!.Schedule.Expression).IsEqualTo("0 * * * *");
     }
 
     [Test]
@@ -48,6 +52,7 @@ public class CleanupScheduleTests
 
         await Assert.That(schedules.FindByName(nameof(CleanupInvitations))).IsNull();
         await Assert.That(schedules.FindByName(nameof(CleanupImports))).IsNull();
+        await Assert.That(schedules.FindByName(nameof(CleanupDataExports))).IsNull();
     }
 
     [Test]

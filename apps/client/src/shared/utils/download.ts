@@ -1,7 +1,7 @@
-import type { CsvDownload } from '@kijk/api/download';
+import type { FileDownload } from '@kijk/api/download';
 
 /** Lets the browser save a downloaded file. */
-export function saveDownload(download: CsvDownload) {
+export function saveDownload(download: FileDownload) {
   const url = URL.createObjectURL(download.blob);
   const anchor = document.createElement('a');
   anchor.href = url;

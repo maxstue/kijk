@@ -1,15 +1,25 @@
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import { expect, test, vi } from 'vite-plus/test';
 
 import { queryKeys } from '../query-keys';
 import {
   acceptInvitationMutationOptions,
   declineInvitationMutationOptions,
+  downloadExportMutationOptions,
+  exportQueryOptions,
+  requestExportMutationOptions,
   setDefaultSpaceMutationOptions,
   updateMutationOptions,
 } from './options';
-import { acceptInvitation, declineInvitation, setDefaultSpace, update } from './requests';
-import type { CurrentUser } from './types';
+import {
+  acceptInvitation,
+  declineInvitation,
+  downloadExport,
+  requestExport,
+  setDefaultSpace,
+  update,
+} from './requests';
+import type { CurrentUser, DataExport } from './types';
 
 vi.mock('./requests', { spy: true });
 
@@ -76,5 +86,40 @@ test('declining an invitation refreshes only the inbox', async () => {
   expect(declineInvitation).toHaveBeenCalledWith('invitation');
   expect(client.getQueryState(queryKeys.users.invitations)?.isInvalidated).toBe(true);
   expect(client.getQueryState(queryKeys.users.me)?.isInvalidated).toBe(false);
+  client.clear();
+});
+
+test('a requested export is cached and polled only until it is finished', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  const pending: DataExport = {
+    id: 'export',
+    status: 'Pending',
+    createdAt: '2026-10-01T08:00:00Z',
+    expiresAt: '2026-10-08T08:00:00Z',
+  };
+  vi.mocked(requestExport).mockResolvedValue(pending);
+
+  await client.getMutationCache().build(client, requestExportMutationOptions()).execute();
+
+  const query = client.getQueryCache().find({ exact: true, queryKey: queryKeys.users.export })!;
+  const { refetchInterval } = new QueryObserver(client, exportQueryOptions()).options;
+  const interval = refetchInterval as (value: unknown) => number | false;
+  expect(client.getQueryData(queryKeys.users.export)).toBe(pending);
+  expect(interval(query)).toBeGreaterThan(0);
+  client.setQueryData(queryKeys.users.export, { ...pending, status: 'Ready' });
+  expect(interval(query)).toBe(false);
+  client.clear();
+});
+
+test('a failed download refreshes the state of the export', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  client.setQueryData(queryKeys.users.export, null);
+  vi.mocked(downloadExport).mockRejectedValue(new Error('expired'));
+
+  await expect(
+    client.getMutationCache().build(client, downloadExportMutationOptions()).execute('export'),
+  ).rejects.toThrow('expired');
+
+  expect(client.getQueryState(queryKeys.users.export)?.isInvalidated).toBe(true);
   client.clear();
 });

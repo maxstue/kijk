@@ -5,6 +5,7 @@ using Kijk.Application.Users.AcceptInvitation;
 using Kijk.Application.Users.CompleteOnboarding;
 using Kijk.Application.Users.DeclineInvitation;
 using Kijk.Application.Users.Delete;
+using Kijk.Application.Users.Export;
 using Kijk.Application.Users.Features;
 using Kijk.Application.Users.Feedback;
 using Kijk.Application.Users.Guide;
@@ -27,6 +28,7 @@ namespace Kijk.Api.Endpoints;
 public class UsersEndpoints : IEndpointGroup
 {
     private const string CurrentUserOnly = "Only reads or changes the current user's own account.";
+    private const string OwnExportOnly = "Every user may export the data they can already see; the handlers only find the current user's own exports.";
     private const string InvitedUserOnly = "The invited person is not a member of the space yet; the handler only finds invitations addressed to the current user.";
 
     /// <inheritdoc />
@@ -96,6 +98,23 @@ public class UsersEndpoints : IEndpointGroup
         group.MapPost("/me/deletion", RequestDeletion).WithName("Users.RequestDeletion")
             .WithoutSpacePermission("Deletes only the current user's own account and data.")
             .WithSummary("Deletes the current user's account and all their data in the background");
+
+        group.MapPost("/me/export", RequestExport).WithName("Users.RequestExport")
+            .RequireAuthorization(AppConstants.Policies.OnboardingCompleted)
+            .WithoutSpacePermission(OwnExportOnly)
+            .WithSummary("Starts exporting all data the current user may see in the background; an open export is returned instead of starting a second one");
+
+        group.MapGet("/me/export", LatestExport).WithName("Users.LatestExport")
+            .RequireAuthorization(AppConstants.Policies.OnboardingCompleted)
+            .WithoutSpacePermission(OwnExportOnly)
+            .WithSummary("Gets the state of the current user's latest data export");
+
+        group.MapGet("/me/export/{exportId:guid}/download", DownloadExport).WithName("Users.DownloadExport")
+            .RequireAuthorization(AppConstants.Policies.OnboardingCompleted)
+            .WithoutSpacePermission(OwnExportOnly)
+            .Produces<byte[]>(StatusCodes.Status200OK, contentType: "application/zip")
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .WithSummary("Downloads a finished data export of the current user as ZIP");
 
         group.MapPut("/onboarding", CompleteOnboarding).WithName("Users.CompleteOnboarding")
             .WithoutSpacePermission("Onboarding creates the user's personal space.")
@@ -211,5 +230,22 @@ public class UsersEndpoints : IEndpointGroup
     {
         var result = await handler.HandleAsync(cancellationToken);
         return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Accepted((string?)null);
+    }
+
+    private static async Task<Accepted<DataExportResponse>> RequestExport(RequestExportHandler handler, CancellationToken cancellationToken) =>
+        TypedResults.Accepted((string?)null, await handler.HandleAsync(cancellationToken));
+
+    private static async Task<Ok<LatestDataExportResponse>> LatestExport(LatestExportHandler handler, CancellationToken cancellationToken) =>
+        TypedResults.Ok(await handler.HandleAsync(cancellationToken));
+
+    private static async Task<Results<FileContentHttpResult, ProblemHttpResult>> DownloadExport(
+        Guid exportId,
+        DownloadExportHandler handler,
+        CancellationToken cancellationToken)
+    {
+        var result = await handler.HandleAsync(exportId, cancellationToken);
+        return result.IsError
+            ? TypedResults.Problem(result.Error.ToProblemDetails())
+            : TypedResults.File(result.Value.Content, "application/zip", result.Value.FileName);
     }
 }

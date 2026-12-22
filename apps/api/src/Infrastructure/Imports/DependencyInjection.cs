@@ -1,7 +1,9 @@
 using Kijk.Application.Imports.Shared;
 using Kijk.Application.Shared.Security;
+using Kijk.Application.Users.Export;
 using Kijk.Infrastructure.Configuration;
 using Kijk.Infrastructure.Persistence;
+using Kijk.Infrastructure.Users.Export;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,7 +11,7 @@ using Microsoft.Extensions.Options;
 
 namespace Kijk.Infrastructure.Imports;
 
-/// <summary>Registers import encryption and pseudonymization.</summary>
+/// <summary>Registers the encryption of import files and data exports, and pseudonymization.</summary>
 internal static class ImportsDependencyInjection
 {
     /// <summary>Registers the import services.</summary>
@@ -19,6 +21,7 @@ internal static class ImportsDependencyInjection
     {
         services.AddSingleton<IPseudonymizer, HmacPseudonymizer>();
         services.AddSingleton<IImportFileProtector, ImportFileProtector>();
+        services.AddSingleton<IDataExportProtector, DataExportProtector>();
 
         var dataProtection = services.AddDataProtection().SetApplicationName("Kijk");
         if (ConfigurationDependencyInjection.IsGeneratingOpenApiDocument)

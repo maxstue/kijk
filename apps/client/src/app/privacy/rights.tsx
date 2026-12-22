@@ -38,8 +38,15 @@ export function PrivacyRights() {
         ))}
       </ul>
       <p>
-        Use the contact details above to exercise your rights. In the app, you can export transactions and consumption
-        as CSV, change your consent or delete your account under Settings → Info.
+        Use the contact details above to exercise your rights. Under Settings → Info, you can export all your data,
+        change your consent or delete your account. Transactions and consumption can also be exported separately as CSV.
+      </p>
+      <p>
+        The full export is a ZIP archive with CSV files and a machine-readable JSON file. It contains your account and
+        settings, your spaces and everything you can see in them: shared data and your own private accounts,
+        transactions, budgets and rules, and the import history. It leaves out private data of other members, uploaded
+        bank files and the keyed hashes described in section 2, which have no meaning outside Kijk. We store the archive
+        encrypted, only you can download it, and it expires after 7 days. An hourly cleanup then deletes it.
       </p>
       <section aria-labelledby='right-to-object' className='border-l-4 pl-4'>
         <h3 className='font-semibold' id='right-to-object'>

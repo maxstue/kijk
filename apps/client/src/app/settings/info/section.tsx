@@ -4,6 +4,7 @@ import { ExternalLink } from 'lucide-react';
 
 import { AppVersion } from '@/app/settings/info/app-version';
 import { DeleteAccount } from '@/app/settings/info/delete-account';
+import { ExportData } from '@/app/settings/info/export-data';
 import { PageHeader, PageHeaderContent, PageHeaderTitle, PageHeaderDescription } from '@/shared/components/page-header';
 
 import { PrivacyForm } from './privacy-form';
@@ -53,6 +54,7 @@ export function InfoSection() {
             <ExternalLink className='h-4 w-4' />
           </a>
         </div>
+        <ExportData />
         <DeleteAccount />
       </div>
     </div>

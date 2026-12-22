@@ -2,6 +2,7 @@ using JasperFx;
 using JasperFx.CodeGeneration;
 using Kijk.Infrastructure.Imports;
 using Kijk.Infrastructure.Spaces;
+using Kijk.Infrastructure.Users.Export;
 using Wolverine.Configuration;
 using Wolverine.ErrorHandling;
 using Wolverine.Runtime.Handlers;
@@ -15,7 +16,7 @@ namespace Kijk.Infrastructure.Jobs;
 /// </summary>
 internal sealed class CleanupFailurePolicy : IHandlerPolicy
 {
-    private static readonly HashSet<Type> CleanupMessages = [typeof(CleanupInvitations), typeof(CleanupImports)];
+    private static readonly HashSet<Type> CleanupMessages = [typeof(CleanupInvitations), typeof(CleanupImports), typeof(CleanupDataExports)];
 
     /// <inheritdoc />
     public void Apply(IReadOnlyList<HandlerChain> chains, GenerationRules rules, IServiceContainer container)

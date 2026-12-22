@@ -56,6 +56,8 @@ public class AppDbContext : DbContext, IAppDbContext, IDataProtectionKeyContext
     public DbSet<ImportCandidate> ImportCandidates { get; set; }
     /// <inheritdoc />
     public DbSet<ImportProfile> ImportProfiles { get; set; }
+    /// <inheritdoc />
+    public DbSet<DataExport> DataExports { get; set; }
 
     /// <inheritdoc />
     public DbSet<DataProtectionKey> DataProtectionKeys { get; set; }
