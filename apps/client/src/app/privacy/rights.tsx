@@ -46,7 +46,8 @@ export function PrivacyRights() {
         settings, your spaces and everything you can see in them: shared data and your own private accounts,
         transactions, budgets and rules, and the import history. It leaves out private data of other members, uploaded
         bank files and the keyed hashes described in section 2, which have no meaning outside Kijk. We store the archive
-        encrypted, only you can download it, and it expires after 7 days. An hourly cleanup then deletes it.
+        encrypted, only you can download it, and it expires after 7 days. An hourly cleanup then deletes it. Leaving a
+        shared space deletes it immediately.
       </p>
       <section aria-labelledby='right-to-object' className='border-l-4 pl-4'>
         <h3 className='font-semibold' id='right-to-object'>
