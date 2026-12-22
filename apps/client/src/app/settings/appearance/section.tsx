@@ -11,7 +11,8 @@ export function AppearanceSection() {
         <PageHeaderContent>
           <PageHeaderTitle>Appearance</PageHeaderTitle>
           <PageHeaderDescription>
-            {'Customize the appearance of the app. Pick a theme and switch between light and dark automatically.'}
+            Choose a mode and a theme. System follows the light or dark setting of your device. Your choice is saved in
+            this browser only.
           </PageHeaderDescription>
         </PageHeaderContent>
       </PageHeader>

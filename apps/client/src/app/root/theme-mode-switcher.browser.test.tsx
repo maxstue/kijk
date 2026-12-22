@@ -13,6 +13,7 @@ afterEach(() => {
   useThemeStore.setState({ mode: originalMode, theme: 'default' });
   document.documentElement.className = originalClassName;
   delete document.documentElement.dataset.theme;
+  document.documentElement.style.colorScheme = '';
 });
 
 test('tracks the system theme only while selected and removes its listener on mode change and unmount', async () => {
@@ -60,6 +61,7 @@ test.each(['light', 'dark'] as const)('a fixed %s theme does not subscribe to sy
   const screen = await render(<ThemeModeSwitcher />);
   try {
     expect(document.documentElement.classList.contains(mode)).toBe(true);
+    expect(document.documentElement.style.colorScheme).toBe(mode);
     expect(matchMedia).not.toHaveBeenCalled();
   } finally {
     await screen.unmount();

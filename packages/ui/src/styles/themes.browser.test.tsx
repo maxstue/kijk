@@ -61,6 +61,7 @@ test.each(variants)('$theme defines its own readable colors in $mode mode', ({ t
   ]) {
     expect(contrast(text, surface), `${text} on ${surface}`).toBeGreaterThanOrEqual(4.5);
   }
+  expect(contrast('ring', 'background'), 'focus ring on background').toBeGreaterThanOrEqual(3);
 });
 
 test('a nested theme is independent of the theme of the page', () => {

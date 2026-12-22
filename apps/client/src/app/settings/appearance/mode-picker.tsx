@@ -17,7 +17,7 @@ export function ModePicker() {
       </Label>
       <RadioGroup
         aria-labelledby='mode-picker-label'
-        className='grid-cols-1 sm:grid-cols-3'
+        className='grid-cols-3'
         value={mode}
         onValueChange={(value: typeof mode) => setMode(value)}
       >

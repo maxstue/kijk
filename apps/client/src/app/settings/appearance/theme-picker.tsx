@@ -35,8 +35,7 @@ export function ThemePicker() {
         onValueChange={(value: ThemeName) => setTheme(value)}
       >
         {themeOptions.map(({ name, title, description }) => (
-          <OptionCard key={name} data-theme={name} title={title} value={name}>
-            <span className='text-muted-foreground text-xs font-normal'>{description}</span>
+          <OptionCard key={name} data-theme={name} title={title} description={description} value={name}>
             <span aria-hidden className='flex gap-1.5'>
               <span className='bg-primary h-5 flex-1 rounded-md' />
               <span className='bg-accent h-5 flex-1 rounded-md' />
