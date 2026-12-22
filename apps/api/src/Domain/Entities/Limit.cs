@@ -51,13 +51,6 @@ public sealed class Limit : BaseEntity
     /// </summary>
     public required Resource Resource { get; set; }
 
-    /// <summary>Gets the id of <see cref="Residence" />.</summary>
-    public Guid? ResidenceId { get; private set; }
-    /// <summary>
-    /// The residence that the limit is for, or <see langword="null" /> when it covers the whole space.
-    /// </summary>
-    public Residence? Residence { get; private set; }
-
     /// <summary>Gets or sets the id of <see cref="CreatedBy" />.</summary>
     public Guid CreatedById { get; set; }
     /// <summary>
@@ -73,14 +66,13 @@ public sealed class Limit : BaseEntity
     public required Space Space { get; set; }
 
     /// <summary>
-    /// Creates a consumption limit for a space resource, optionally for one residence of the space.
+    /// Creates a consumption limit for a space resource.
     /// </summary>
     public static Limit Create(
         LimitSettings settings,
         Resource resource,
         User createdBy,
-        Space space,
-        Residence? residence = null) =>
+        Space space) =>
         new()
         {
             Name = settings.Name,
@@ -90,9 +82,7 @@ public sealed class Limit : BaseEntity
             Active = settings.Active,
             Resource = resource,
             CreatedBy = createdBy,
-            Space = space,
-            Residence = residence,
-            ResidenceId = residence?.Id
+            Space = space
         };
 
     /// <summary>

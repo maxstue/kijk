@@ -968,10 +968,6 @@ namespace Kijk.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("period");
 
-                    b.Property<Guid?>("ResidenceId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("residence_id");
-
                     b.Property<Guid>("ResourceId")
                         .HasColumnType("uuid")
                         .HasColumnName("resource_id");
@@ -1001,14 +997,9 @@ namespace Kijk.Infrastructure.Persistence.Migrations
                     b.HasIndex("ResourceId")
                         .HasDatabaseName("ix_limits_resource_id");
 
-                    b.HasIndex("ResidenceId", "SpaceId")
-                        .HasDatabaseName("ix_limits_residence_id_space_id");
-
-                    b.HasIndex("SpaceId", "ResourceId", "Period", "ResidenceId")
+                    b.HasIndex("SpaceId", "ResourceId", "Period")
                         .IsUnique()
-                        .HasDatabaseName("ix_limits_space_id_resource_id_period_residence_id");
-
-                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("SpaceId", "ResourceId", "Period", "ResidenceId"), false);
+                        .HasDatabaseName("ix_limits_space_id_resource_id_period");
 
                     b.ToTable("limits", (string)null);
                 });
@@ -2505,16 +2496,7 @@ namespace Kijk.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_limits_spaces_space_id");
 
-                    b.HasOne("Kijk.Domain.Entities.Residence", "Residence")
-                        .WithMany()
-                        .HasForeignKey("ResidenceId", "SpaceId")
-                        .HasPrincipalKey("Id", "SpaceId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_limits_residences_residence_id_space_id");
-
                     b.Navigation("CreatedBy");
-
-                    b.Navigation("Residence");
 
                     b.Navigation("Resource");
 

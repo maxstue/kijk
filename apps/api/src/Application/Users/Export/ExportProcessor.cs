@@ -1,5 +1,6 @@
 using System.Data;
 using Kijk.Application.Shared.Persistence;
+using Kijk.Application.Shared.Security;
 using Kijk.Shared;
 using Microsoft.Extensions.Logging;
 
@@ -12,10 +13,13 @@ namespace Kijk.Application.Users.Export;
 public sealed class ExportProcessor(
     IAppDbContext dbContext,
     ExportCollector collector,
-    IDataExportProtector protector,
+    IFileProtector protector,
     TimeProvider timeProvider,
     ILogger<ExportProcessor> logger)
 {
+    /// <summary>The encryption purpose of data exports.</summary>
+    internal const string ProtectionPurpose = "Kijk.Users.DataExport.v1";
+
     /// <summary>Creates the archive of an open export; finished exports stay unchanged.</summary>
     /// <param name="exportId">The export.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
@@ -38,7 +42,7 @@ public sealed class ExportProcessor(
             }
 
             var content = ExportArchiveWriter.Write(archive);
-            export.Complete(protector.Protect(content), timeProvider.GetUtcNow().UtcDateTime);
+            export.Complete(protector.Protect(ProtectionPurpose, content), timeProvider.GetUtcNow().UtcDateTime);
             await dbContext.SaveChangesAsync(cancellationToken);
             if (logger.IsEnabled(LogLevel.Information))
             {
@@ -73,8 +77,9 @@ public sealed class ExportProcessor(
     private async Task FailAsync(Guid exportId, CancellationToken cancellationToken)
     {
         var utcNow = timeProvider.GetUtcNow().UtcDateTime;
+        // Still pending when already the start could not be saved; it must not block the next request either.
         await dbContext.DataExports
-            .Where(item => item.Id == exportId && item.Status == DataExportStatus.Running)
+            .Where(item => item.Id == exportId && (item.Status == DataExportStatus.Pending || item.Status == DataExportStatus.Running))
             .ExecuteUpdateAsync(setters => setters
                     .SetProperty(item => item.Status, DataExportStatus.Failed)
                     .SetProperty(item => item.CompletedAt, utcNow),

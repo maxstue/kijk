@@ -36,7 +36,8 @@ export function ExportData() {
         <h3 className='font-medium'>Export my data</h3>
         <p className='text-muted-foreground text-sm'>
           Creates a ZIP archive with your account, your spaces and everything you can see in them, as CSV files and
-          JSON. Private data of other members is not included. The archive is stored encrypted and deleted after 7 days.
+          JSON. Private data of other members is not included. The archive is stored encrypted and deleted after 7 days,
+          or when you leave a shared space.
         </p>
       </div>
       <p className='text-sm empty:hidden' role='status'>

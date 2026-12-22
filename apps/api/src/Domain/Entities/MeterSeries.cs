@@ -152,14 +152,7 @@ public sealed class MeterSeries : BaseEntity
         return true;
     }
 
-    /// <summary>Changes the residence. Only <see cref="Services.MeterSeriesAssignment" /> may do this, after a preview.</summary>
-    internal void AssignTo(Residence residence)
-    {
-        Residence = residence;
-        ResidenceId = residence.Id;
-    }
-
     // Entities that are not saved yet have no id, so the reference decides for them.
-    internal static bool IsSame(Space space, Space? other, Guid? otherId) =>
+    private static bool IsSame(Space space, Space? other, Guid? otherId) =>
         ReferenceEquals(space, other) || otherId is { } id && id != Guid.Empty && id == space.Id;
 }

@@ -107,12 +107,14 @@ test('leaving a space drops its cached data and refetches the remaining spaces',
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
   client.setQueryData(queryKeys.users.me, { user: { spaces: [] } });
   client.setQueryData(queryKeys.accounts.list('left'), ['account']);
+  client.setQueryData(queryKeys.users.export, null);
   client.setQueryData(queryKeys.accounts.list('other'), ['account']);
   vi.mocked(leave).mockResolvedValue();
 
   await client.getMutationCache().build(client, leaveMutationOptions()).execute('left');
 
   expect(leave).toHaveBeenCalledWith('left');
+  expect(client.getQueryState(queryKeys.users.export)?.isInvalidated).toBe(true);
   expect(client.getQueryCache().findAll({ queryKey: queryKeys.space('left') })).toHaveLength(0);
   expect(client.getQueryData(queryKeys.accounts.list('other'))).toEqual(['account']);
   expect(client.getQueryState(queryKeys.users.me)?.isInvalidated).toBe(true);

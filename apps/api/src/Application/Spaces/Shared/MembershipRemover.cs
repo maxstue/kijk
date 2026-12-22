@@ -7,7 +7,8 @@ namespace Kijk.Application.Spaces.Shared;
 /// <summary>
 /// Takes a person out of a shared space. This is the only place that decides what happens to their data: their
 /// private accounts, transactions, imports, budgets and rules are deleted, their pending invitations are revoked, and
-/// shared data they created stays for the other members and is attributed to one of them.
+/// shared data they created stays for the other members and is attributed to one of them. Their data export is deleted
+/// too, because it contains data of the space.
 /// </summary>
 public sealed class MembershipRemover(IAppDbContext dbContext, TimeProvider timeProvider)
 {
@@ -60,6 +61,9 @@ public sealed class MembershipRemover(IAppDbContext dbContext, TimeProvider time
         await dbContext.Accounts.Where(item => item.SpaceId == spaceId && item.OwnerId == userId).ExecuteDeleteAsync(cancellationToken);
         await dbContext.Budgets.Where(item => item.SpaceId == spaceId && item.OwnerId == userId).ExecuteDeleteAsync(cancellationToken);
         await dbContext.CategoryRules.Where(item => item.SpaceId == spaceId && item.OwnerId == userId).ExecuteDeleteAsync(cancellationToken);
+
+        // An export still contains the data of the space. A running one stops when its row is gone.
+        await dbContext.DataExports.Where(item => item.UserId == userId).ExecuteDeleteAsync(cancellationToken);
 
         // Nobody should receive an invitation from someone who is no longer in the space. The invitation cleanup
         // deletes the addresses the authentication provider holds for them.

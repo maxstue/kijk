@@ -1,9 +1,6 @@
-using Kijk.Application.Imports.Shared;
 using Kijk.Application.Shared.Security;
-using Kijk.Application.Users.Export;
 using Kijk.Infrastructure.Configuration;
 using Kijk.Infrastructure.Persistence;
-using Kijk.Infrastructure.Users.Export;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,8 +17,7 @@ internal static class ImportsDependencyInjection
     public static IServiceCollection AddImports(this IServiceCollection services)
     {
         services.AddSingleton<IPseudonymizer, HmacPseudonymizer>();
-        services.AddSingleton<IImportFileProtector, ImportFileProtector>();
-        services.AddSingleton<IDataExportProtector, DataExportProtector>();
+        services.AddSingleton<IFileProtector, FileProtector>();
 
         var dataProtection = services.AddDataProtection().SetApplicationName("Kijk");
         if (ConfigurationDependencyInjection.IsGeneratingOpenApiDocument)

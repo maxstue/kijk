@@ -1,5 +1,6 @@
 using System.Globalization;
 using Kijk.Application.Shared.Persistence;
+using Kijk.Application.Shared.Security;
 using Kijk.Shared;
 
 namespace Kijk.Application.Users.Export;
@@ -13,7 +14,7 @@ public sealed record DataExportFile(byte[] Content, string FileName);
 public sealed class DownloadExportHandler(
     IAppDbContext dbContext,
     CurrentUser currentUser,
-    IDataExportProtector protector,
+    IFileProtector protector,
     TimeProvider timeProvider)
 {
     /// <summary>Decrypts the archive of an export.</summary>
@@ -38,6 +39,6 @@ public sealed class DownloadExportHandler(
         }
 
         var createdAt = export.CreatedAt.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
-        return new DataExportFile(protector.Unprotect(export.Content), $"kijk-export-{createdAt}.zip");
+        return new DataExportFile(protector.Unprotect(ExportProcessor.ProtectionPurpose, export.Content), $"kijk-export-{createdAt}.zip");
     }
 }

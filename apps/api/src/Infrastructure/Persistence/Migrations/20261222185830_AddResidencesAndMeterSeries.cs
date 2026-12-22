@@ -11,16 +11,6 @@ namespace Kijk.Infrastructure.Persistence.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropIndex(
-                name: "ix_limits_space_id_resource_id_period",
-                table: "limits");
-
-            migrationBuilder.AddColumn<Guid>(
-                name: "residence_id",
-                table: "limits",
-                type: "uuid",
-                nullable: true);
-
             migrationBuilder.AddColumn<Guid>(
                 name: "meter_series_id",
                 table: "consumptions",
@@ -94,7 +84,7 @@ namespace Kijk.Infrastructure.Persistence.Migrations
                 });
 
             // Existing entries of a resource form one timeline per space, so they become one default series. It has no
-            // residence: where and since when it was measured is unknown. Existing limits keep covering the whole space.
+            // residence: where and since when it was measured is unknown.
             // The timestamp trigger is off meanwhile, because the assignment is not a change made by a user.
             migrationBuilder.Sql("""
                 INSERT INTO meter_series (id, space_id, resource_id, is_default)
@@ -149,18 +139,6 @@ namespace Kijk.Infrastructure.Persistence.Migrations
                 oldNullable: true);
 
             migrationBuilder.CreateIndex(
-                name: "ix_limits_residence_id_space_id",
-                table: "limits",
-                columns: new[] { "residence_id", "space_id" });
-
-            migrationBuilder.CreateIndex(
-                name: "ix_limits_space_id_resource_id_period_residence_id",
-                table: "limits",
-                columns: new[] { "space_id", "resource_id", "period", "residence_id" },
-                unique: true)
-                .Annotation("Npgsql:NullsDistinct", false);
-
-            migrationBuilder.CreateIndex(
                 name: "ix_consumptions_meter_series_id_space_id_resource_id",
                 table: "consumptions",
                 columns: new[] { "meter_series_id", "space_id", "resource_id" });
@@ -194,14 +172,6 @@ namespace Kijk.Infrastructure.Persistence.Migrations
                 principalTable: "meter_series",
                 principalColumns: new[] { "id", "space_id", "resource_id" },
                 onDelete: ReferentialAction.Restrict);
-
-            migrationBuilder.AddForeignKey(
-                name: "fk_limits_residences_residence_id_space_id",
-                table: "limits",
-                columns: new[] { "residence_id", "space_id" },
-                principalTable: "residences",
-                principalColumns: new[] { "id", "space_id" },
-                onDelete: ReferentialAction.Restrict);
         }
 
         /// <inheritdoc />
@@ -210,10 +180,6 @@ namespace Kijk.Infrastructure.Persistence.Migrations
             migrationBuilder.DropForeignKey(
                 name: "fk_consumptions_meter_series_meter_series_id_space_id_resource",
                 table: "consumptions");
-
-            migrationBuilder.DropForeignKey(
-                name: "fk_limits_residences_residence_id_space_id",
-                table: "limits");
 
             migrationBuilder.DropTable(
                 name: "meter_series");
@@ -224,30 +190,12 @@ namespace Kijk.Infrastructure.Persistence.Migrations
             migrationBuilder.Sql("DROP FUNCTION check_meter_series_resource();");
 
             migrationBuilder.DropIndex(
-                name: "ix_limits_residence_id_space_id",
-                table: "limits");
-
-            migrationBuilder.DropIndex(
-                name: "ix_limits_space_id_resource_id_period_residence_id",
-                table: "limits");
-
-            migrationBuilder.DropIndex(
                 name: "ix_consumptions_meter_series_id_space_id_resource_id",
                 table: "consumptions");
 
             migrationBuilder.DropColumn(
-                name: "residence_id",
-                table: "limits");
-
-            migrationBuilder.DropColumn(
                 name: "meter_series_id",
                 table: "consumptions");
-
-            migrationBuilder.CreateIndex(
-                name: "ix_limits_space_id_resource_id_period",
-                table: "limits",
-                columns: new[] { "space_id", "resource_id", "period" },
-                unique: true);
         }
     }
 }

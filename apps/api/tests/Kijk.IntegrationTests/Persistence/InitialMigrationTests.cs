@@ -122,7 +122,7 @@ public class InitialMigrationTests
             SELECT string_agg(row, E'\n' ORDER BY row) FROM (
                 SELECT (to_jsonb(consumptions) - 'meter_series_id')::text AS row FROM consumptions
                 UNION ALL
-                SELECT (to_jsonb(limits) - 'residence_id')::text FROM limits) AS data
+                SELECT to_jsonb(limits)::text FROM limits) AS data
             """;
         var before = await ScalarAsync(database, rows);
 
@@ -138,7 +138,6 @@ public class InitialMigrationTests
             await Assert.That(series.Count).IsEqualTo(3);
             await Assert.That(series.All(item => item is { IsDefault: true, ResidenceId: null, ClosedAt: null, Name: null })).IsTrue();
             await Assert.That(await dbContext.Residences.AnyAsync()).IsFalse();
-            await Assert.That(await dbContext.Limits.AllAsync(item => item.ResidenceId == null)).IsTrue();
 
             var consumptions = await dbContext.Consumptions.AsNoTracking().ToListAsync();
             await Assert.That(consumptions.Count).IsEqualTo(12);

@@ -1,6 +1,4 @@
 using Kijk.Domain.Entities;
-using Kijk.Domain.Services;
-using Kijk.Domain.ValueObjects;
 using Kijk.Shared;
 
 namespace Kijk.UnitTests.Domain;
@@ -97,50 +95,6 @@ public class ResidenceTests
         await Assert.That(MeterSeries.Create(_space, CreateResource(), residence: closed).Error.Type).IsEqualTo(ErrorType.Conflict);
         await Assert.That(MeterSeries.Create(other, CreateResource(isGlobal: true)).IsSuccess).IsTrue();
     }
-
-    [Test]
-    public async Task AssignmentNeedsTheCurrentPreviewAndChangesNoValues()
-    {
-        var residence = Residence.Create(_space, "Flat", new DateOnly(2026, 1, 1)).Value;
-        var series = MeterSeries.Create(_space, CreateResource(), isDefault: true).Value;
-        // The stored values are not what a recalculation would produce.
-        var first = CreateEntry(series, new DateTime(2025, 12, 31, 0, 0, 0, DateTimeKind.Utc), 100m, 3m);
-        var second = CreateEntry(series, new DateTime(2026, 2, 1, 0, 0, 0, DateTimeKind.Utc), 150m, 4m);
-
-        var preview = MeterSeriesAssignment.Preview(series, residence, [first, second]);
-
-        await Assert.That(series.Residence).IsNull();
-        await Assert.That(preview.EntryCount).IsEqualTo(2);
-        await Assert.That(preview.FirstDay).IsEqualTo(new DateOnly(2025, 12, 31));
-        await Assert.That(preview.LastDay).IsEqualTo(new DateOnly(2026, 2, 1));
-        await Assert.That(preview.EntriesOutsidePeriod).IsEqualTo(1);
-        await Assert.That(preview.TotalConsumption).IsEqualTo(7m);
-        await Assert.That(MeterSeriesAssignment.Assign(series, residence, [first, second], preview).Error.Type).IsEqualTo(ErrorType.Validation);
-
-        residence.ChangePeriod(null, null);
-        await Assert.That(MeterSeriesAssignment.Assign(series, residence, [first, second], preview).Error.Type).IsEqualTo(ErrorType.Conflict);
-        await Assert.That(series.Residence).IsNull();
-
-        var confirmed = MeterSeriesAssignment.Preview(series, residence, [first, second]);
-        await Assert.That(MeterSeriesAssignment.Assign(series, residence, [first, second], confirmed).IsSuccess).IsTrue();
-        await Assert.That(series.Residence).IsEqualTo(residence);
-        await Assert.That(first.CalculatedConsumption).IsEqualTo(3m);
-        await Assert.That(second.CalculatedConsumption).IsEqualTo(4m);
-    }
-
-    [Test]
-    public async Task AssignmentRejectsAResidenceOfAnotherSpace()
-    {
-        var foreign = Residence.Create(Space.Create("Other"), "Foreign", null).Value;
-        var series = MeterSeries.Create(_space, CreateResource()).Value;
-
-        var result = MeterSeriesAssignment.Assign(series, foreign, [], MeterSeriesAssignment.Preview(series, foreign, []));
-
-        await Assert.That(result.Error.Type).IsEqualTo(ErrorType.Validation);
-    }
-
-    private static Consumption CreateEntry(MeterSeries series, DateTime date, decimal value, decimal calculated) =>
-        Consumption.Create("Reading", series, date, new ConsumptionReading(value, ConsumptionValueType.Absolute, calculated));
 
     private Resource CreateResource(bool isGlobal = false) => new()
     {

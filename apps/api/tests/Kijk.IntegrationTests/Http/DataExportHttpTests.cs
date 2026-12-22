@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Kijk.Application.Shared.Security;
 using Kijk.Application.Users.Export;
 using Kijk.Domain.Catalogs;
 using Kijk.Domain.Entities;
@@ -86,7 +87,7 @@ public class DataExportHttpTests
         {
             await Assert.That(content).DoesNotContain("Owner ");
             await Assert.That(content).DoesNotContain("owner");
-            await Assert.That(content).DoesNotContain("222");
+            await Assert.That(content).DoesNotContain("222.22");
             await Assert.That(content).DoesNotContain(BookingKey);
             await Assert.That(content).DoesNotContain(CounterpartyKey);
         }
@@ -123,7 +124,7 @@ public class DataExportHttpTests
         await using var host = await SpaceApiHost.StartAsync(
             seed.Viewer.AuthId,
             jobsEnabled: true,
-            services => services.Replace(ServiceDescriptor.Singleton<IDataExportProtector>(protector)));
+            services => services.Replace(ServiceDescriptor.Singleton<IFileProtector>(protector)));
 
         var ids = new HashSet<Guid>();
         await host.Host.TrackActivity().Timeout(TimeSpan.FromSeconds(30)).ExecuteAndWaitAsync(async Task (_) =>
@@ -195,7 +196,7 @@ public class DataExportHttpTests
         await using var host = await SpaceApiHost.StartAsync(
             seed.Viewer.AuthId,
             jobsEnabled: true,
-            services => services.Replace(ServiceDescriptor.Singleton<IDataExportProtector>(protector)));
+            services => services.Replace(ServiceDescriptor.Singleton<IFileProtector>(protector)));
 
         var failed = await ExportAsync(host, host.Client, DataExportStatus.Failed);
         using var download = await host.Client.GetAsync($"/api/users/me/export/{failed.Id}/download");
@@ -204,6 +205,49 @@ public class DataExportHttpTests
 
         await Assert.That(download.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
         await Assert.That(retried.Id).IsNotEqualTo(failed.Id);
+    }
+
+    [Test]
+    public async Task AnExportWhoseStartCannotBeSavedFailsInsteadOfBlockingTheUser()
+    {
+        var seed = await SeedAsync();
+        await using var host = await SpaceApiHost.StartAsync(seed.Viewer.AuthId);
+        var export = DataExport.Create(seed.Viewer.Id, DateTime.UtcNow);
+        await using var dbContext = PostgreSqlTestDatabase.CreateDbContext();
+        dbContext.Add(export);
+        await dbContext.SaveChangesAsync();
+        await dbContext.Database.ExecuteSqlRawAsync("ALTER TABLE data_exports ADD CONSTRAINT test_never_running CHECK (status <> 1)");
+
+        try
+        {
+            await ProcessAsync(host, export.Id);
+        }
+        finally
+        {
+            await dbContext.Database.ExecuteSqlRawAsync("ALTER TABLE data_exports DROP CONSTRAINT test_never_running");
+        }
+
+        await Assert.That((await ReadAsync(export.Id)).Status).IsEqualTo(DataExportStatus.Failed);
+    }
+
+    [Test]
+    public async Task LeavingASpaceDeletesTheExportWithItsData()
+    {
+        var seed = await SeedAsync();
+        await using var host = await SpaceApiHost.StartAsync(seed.Viewer.AuthId, jobsEnabled: true);
+        var export = await ExportAsync(host, host.Client);
+        using var other = host.CreateClient(seed.Owner.AuthId);
+        var kept = await ExportAsync(host, other);
+        await using var dbContext = PostgreSqlTestDatabase.CreateDbContext();
+        var spaceId = await dbContext.Spaces.Where(item => item.Name == "Shared").Select(item => item.Id).SingleAsync();
+
+        using var leave = await host.Client.PostAsync($"/api/spaces/{spaceId}/leave", null);
+        using var download = await host.Client.GetAsync($"/api/users/me/export/{export.Id}/download");
+
+        await Assert.That(leave.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+        await Assert.That(download.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
+        await Assert.That(await LatestAsync(host.Client)).IsNull();
+        await Assert.That((await LatestAsync(other))!.Id).IsEqualTo(kept.Id);
     }
 
     [Test]
@@ -355,11 +399,11 @@ public class DataExportHttpTests
             joint, viewerAccount, ownerAccount, ownerElsewhere, jointImport, ownerImport, gas,
             Transaction.CreateImported(Booking("=Shared shop", -10m), new TransactionKeys(BookingKey, CounterpartyKey, 1, false), joint, jointImport, owner, shared),
             Transaction.Create(Booking("Viewer shop", -11m), viewerAccount, viewer, shared),
-            Transaction.Create(Booking("Owner shop", -222m), ownerAccount, owner, shared),
-            Transaction.Create(Booking("Owner elsewhere", -222m), ownerElsewhere, owner, ownerPersonal),
+            Transaction.Create(Booking("Owner shop", -222.22m), ownerAccount, owner, shared),
+            Transaction.Create(Booking("Owner elsewhere", -222.22m), ownerElsewhere, owner, ownerPersonal),
             Budget.Create(300m, new MonthYear(October), true, groceries, owner, shared),
             Budget.Create(111m, new MonthYear(October), true, groceries, viewer, shared, Visibility.Private),
-            Budget.Create(222m, new MonthYear(October), true, groceries, owner, shared, Visibility.Private),
+            Budget.Create(222.22m, new MonthYear(October), true, groceries, owner, shared, Visibility.Private),
             Category.Create("Hobby", "palette", "#123456", CategoryKind.Expense, shared),
             CategoryRule.CreateFromCorrection(CategoryRuleScope.Counterparty, CounterpartyKey, "Shared rule", groceries, shared.Id),
             CategoryRule.CreateFromCorrection(CategoryRuleScope.Merchant, "viewer", "Viewer rule", groceries, shared.Id, viewer.Id),
@@ -383,7 +427,7 @@ public class DataExportHttpTests
     private sealed record Seed(User Viewer, User Owner, string PersonalSpaceName);
 
     // Keeps the job open until the test released it, or lets it fail.
-    private sealed class BlockingProtector : IDataExportProtector, IDisposable
+    private sealed class BlockingProtector : IFileProtector, IDisposable
     {
         private readonly ManualResetEventSlim _released = new();
         private int _calls;
@@ -394,14 +438,14 @@ public class DataExportHttpTests
 
         internal void Release() => _released.Set();
 
-        public byte[] Protect(byte[] content)
+        public byte[] Protect(string purpose, byte[] content)
         {
             Interlocked.Increment(ref _calls);
             _released.Wait(TimeSpan.FromSeconds(20));
             return Fails ? throw new CryptographicException("Simulated failure") : content;
         }
 
-        public byte[] Unprotect(byte[] content) => content;
+        public byte[] Unprotect(string purpose, byte[] content) => content;
 
         public void Dispose() => _released.Dispose();
     }

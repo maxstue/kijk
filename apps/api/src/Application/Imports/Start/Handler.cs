@@ -2,6 +2,7 @@ using Kijk.Application.Imports.Shared;
 using Kijk.Application.Shared.Finances;
 using Kijk.Application.Shared.Jobs;
 using Kijk.Application.Shared.Persistence;
+using Kijk.Application.Shared.Security;
 using Kijk.Domain.Entities;
 using Kijk.Shared;
 using Microsoft.Extensions.Logging;
@@ -14,7 +15,7 @@ namespace Kijk.Application.Imports.Start;
 public sealed class StartHandler(
     IAppDbContext dbContext,
     CurrentUser currentUser,
-    IImportFileProtector protector,
+    IFileProtector protector,
     IJobQueue queue,
     TimeProvider timeProvider,
     ILogger<StartHandler> logger)
@@ -87,7 +88,7 @@ public sealed class StartHandler(
             user,
             space);
         dbContext.ImportJobs.Add(job);
-        dbContext.ImportFiles.Add(ImportFile.Create(protector.Protect(bytes), job, timeProvider.GetUtcNow().UtcDateTime));
+        dbContext.ImportFiles.Add(ImportFile.Create(protector.Protect(ImportFileReader.ProtectionPurpose, bytes), job, timeProvider.GetUtcNow().UtcDateTime));
         // The outbox commits this transaction together with the queued message.
         await queue.SaveChangesAndEnqueueAsync(new AnalyzeImport(job.Id), cancellationToken);
 

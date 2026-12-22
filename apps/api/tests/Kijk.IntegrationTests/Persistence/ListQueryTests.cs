@@ -210,10 +210,10 @@ public class ListQueryTests
             new CurrentUser { User = new SimpleAuthUser(user.Id, user.AuthId, space.Id, user.Name, user.Email, true) });
     }
 
-    private sealed class UnusedFileProtector : Kijk.Application.Imports.Shared.IImportFileProtector
+    private sealed class UnusedFileProtector : Kijk.Application.Shared.Security.IFileProtector
     {
-        public byte[] Protect(byte[] content) => throw new InvalidOperationException("Listing must not read files");
-        public byte[] Unprotect(byte[] content) => throw new InvalidOperationException("Listing must not read files");
+        public byte[] Protect(string purpose, byte[] content) => throw new InvalidOperationException("Listing must not read files");
+        public byte[] Unprotect(string purpose, byte[] content) => throw new InvalidOperationException("Listing must not read files");
     }
 
     private sealed record TestFixture(Space Space, User User, CurrentUser CurrentUser);

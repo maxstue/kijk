@@ -59,16 +59,13 @@ public class ResidencePersistenceTests
         await using var dbContext = PostgreSqlTestDatabase.CreateDbContext();
         var space = await dbContext.Spaces.SingleAsync(item => item.Id == own.SpaceId);
         var resource = await dbContext.Resources.SingleAsync(item => item.Id == own.ResourceId);
-        var user = await dbContext.Users.SingleAsync(item => item.Id == own.UserId);
         var residence = Residence.Create(space, "Flat", null).Value;
         var series = MeterSeries.Create(space, resource, residence: residence, isDefault: true).Value;
-        var limit = Limit.Create(new LimitSettings("Flat limit", null, 5m, Period.Month, true), resource, user, space, residence);
-        dbContext.AddRange(CreateEntry(series, 1m), limit);
+        dbContext.Add(CreateEntry(series, 1m));
         await dbContext.SaveChangesAsync();
 
         await AssertRejectedAsync($"UPDATE consumptions SET space_id = '{foreign.SpaceId}'", PostgresErrorCodes.ForeignKeyViolation);
         await AssertRejectedAsync($"UPDATE consumptions SET resource_id = '{foreign.ResourceId}'", PostgresErrorCodes.ForeignKeyViolation);
-        await AssertRejectedAsync($"UPDATE limits SET space_id = '{foreign.SpaceId}'", PostgresErrorCodes.ForeignKeyViolation);
         await AssertRejectedAsync(
             $"INSERT INTO meter_series (id, space_id, resource_id, is_default) VALUES (gen_random_uuid(), '{own.SpaceId}', '{foreign.ResourceId}', false)",
             PostgresErrorCodes.IntegrityConstraintViolation);
@@ -174,9 +171,8 @@ public class ResidencePersistenceTests
         return new Fixture(
             space.Id,
             resource.Id,
-            user.Id,
             new CurrentUser { User = new SimpleAuthUser(user.Id, user.AuthId, space.Id, user.Name, user.Email, true) });
     }
 
-    private sealed record Fixture(Guid SpaceId, Guid ResourceId, Guid UserId, CurrentUser CurrentUser);
+    private sealed record Fixture(Guid SpaceId, Guid ResourceId, CurrentUser CurrentUser);
 }
