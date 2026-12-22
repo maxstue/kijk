@@ -48,6 +48,8 @@ test('requesting an export waits for the background job and then offers the down
   downloadExport.mockResolvedValue(file);
   const screen = await renderExportData();
 
+  // Screen readers only announce changes of a region that was already there.
+  await expect.element(screen.getByRole('status')).toBeInTheDocument();
   await screen.getByRole('button', { name: 'Export my data' }).click();
   await expect.element(screen.getByRole('status')).toMatchTextContent(/Your export is being created/);
   await expect.element(screen.getByRole('button', { name: 'Export my data' })).toBeDisabled();

@@ -58,8 +58,8 @@ export function LeaveSpace() {
             <AlertDialogTitle>Leave {space.name}?</AlertDialogTitle>
             <AlertDialogDescription>
               Your private accounts in this space are deleted with all their transactions and imports, as are your
-              private budgets and rules. Shared data you added stays in the space for the other members. You can only
-              return with a new invitation.
+              private budgets and rules. A data export you created is deleted too. Shared data you added stays in the
+              space for the other members. You can only return with a new invitation.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

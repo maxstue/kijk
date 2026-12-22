@@ -40,7 +40,7 @@ export function ExportData() {
           or when you leave a shared space.
         </p>
       </div>
-      <p className='text-sm empty:hidden' role='status'>
+      <p className='text-sm' role='status'>
         {isRunning && 'Your export is being created. You can leave this page and come back later.'}
         {isReady && `Your export is ready. You can download it until ${formatDateTime(dataExport.expiresAt)}.`}
         {!isRunning && dataExport?.status === 'Failed' && 'The export could not be created. Please try again.'}
