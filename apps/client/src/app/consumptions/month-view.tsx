@@ -4,7 +4,6 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { ChevronsDownUpIcon, ChevronsUpDownIcon } from 'lucide-react';
 import { useState } from 'react';
 
-import { getMonthIndex, sumConsumption } from '@/app/consumptions/helpers';
 import { MonthResourceRow } from '@/app/consumptions/month-resource-row';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import type { Consumption } from '@/shared/types/domain';
@@ -13,24 +12,17 @@ import { formatMonthYear, getMonthNumber, type Months } from '@/shared/utils/mon
 interface Props {
   consumptions: Consumption[];
   month: Months;
-  /** Entries of the year before. */
-  previousYear: Consumption[];
   /** Only shows this resource. */
   resourceId?: string;
   year: number;
 }
 
 /** Month view: one row per resource with its total, expandable to the readings of every meter. */
-export function ConsumptionMonthView({ consumptions, month, previousYear, resourceId, year }: Props) {
+export function ConsumptionMonthView({ consumptions, month, resourceId, year }: Props) {
   const spaceId = useSpaceId();
   const { data } = useSuspenseQuery(consumptionsOptions.statisticsQueryOptions(spaceId, year, month));
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(new Set());
   const entriesByResource = Map.groupBy(consumptions, (item) => item.resource.id);
-  const lastYearByResource = Map.groupBy(
-    previousYear.filter((item) => getMonthIndex(item) === getMonthNumber(month) - 1),
-    (item) => item.resource.id,
-  );
-  const lastYearLabel = formatMonthYear(year - 1, getMonthNumber(month));
   const expandableIds = [...entriesByResource.keys()];
   const allOpen = expandableIds.length > 0 && expandableIds.every((id) => openIds.has(id));
   const stats = data.stats
@@ -67,10 +59,7 @@ export function ConsumptionMonthView({ consumptions, month, previousYear, resour
             <li key={item.resource.id}>
               <MonthResourceRow
                 entries={entriesByResource.get(item.resource.id) ?? []}
-                lastYear={{
-                  label: lastYearLabel,
-                  total: sumConsumption(lastYearByResource.get(item.resource.id) ?? []),
-                }}
+                previousYearLabel={formatMonthYear(year - 1, getMonthNumber(month))}
                 open={openIds.has(item.resource.id)}
                 stats={item}
                 onOpenChange={(open) =>

@@ -4,10 +4,13 @@ using Kijk.Shared;
 
 namespace Kijk.Application.Consumptions.Statistics;
 
-/// <summary>Calculates resource statistics from monthly totals for the selected and comparison periods.</summary>
-public class StatisticsHandler(IAppDbContext dbContext, CurrentUser currentUser, TimeProvider timeProvider)
+/// <summary>Calculates the consumption of a month and of the months to compare it with.</summary>
+public class StatisticsHandler(IAppDbContext dbContext, CurrentUser currentUser)
 {
-    /// <summary>Calculates the statistics of every resource for the selected year and month.</summary>
+    /// <summary>
+    /// Sums the consumption of every resource with entries from the same month of the previous year until the end of the
+    /// selected year, so resources without an entry in the month are listed as well.
+    /// </summary>
     /// <param name="year">The selected year.</param>
     /// <param name="month">The selected month as English month name.</param>
     /// <param name="cancellationToken">The request cancellation token.</param>
@@ -19,70 +22,31 @@ public class StatisticsHandler(IAppDbContext dbContext, CurrentUser currentUser,
             return Error.Validation($"Month '{month}' is invalid");
         }
 
-        var now = timeProvider.GetUtcNow();
-        var isCurrentYear = year == now.Year;
-        var comparisonYear = year < now.Year ? now.Year : year;
-        if (isCurrentYear)
-        {
-            comparisonYear = now.Year - 1;
-        }
-        var selectedStart = new DateTime(year, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-        var selectedEnd = selectedStart.AddYears(1);
-        var comparisonStart = new DateTime(comparisonYear, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-        var comparisonEnd = comparisonStart.AddYears(1);
-        var comparisonMonthEnd = new DateTime(year, parsedMonth.Month, 1, 0, 0, 0, DateTimeKind.Utc);
-        var comparisonMonthStart = comparisonMonthEnd.AddMonths(-1);
+        var yearEnd = new DateTime(year + 1, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var selected = new DateTime(year, parsedMonth.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+        var next = selected.AddMonths(1);
+        var previous = selected.AddMonths(-1);
+        var lastYear = selected.AddYears(-1);
+        var afterLastYear = lastYear.AddMonths(1);
 
-        // Aggregate in PostgreSQL once; overlapping periods do not duplicate consumptions.
-        var monthlyTotals = await dbContext.Consumptions
-            .Where(consumption => consumption.SpaceId == currentUser.ActiveSpaceId)
-            .Where(consumption =>
-                consumption.Date >= selectedStart && consumption.Date < selectedEnd
-                || consumption.Date >= comparisonStart && consumption.Date < comparisonEnd
-                || consumption.Date >= comparisonMonthStart && consumption.Date < comparisonMonthEnd)
-            .GroupBy(consumption => new
+        var stats = await dbContext.Consumptions
+            .Where(item => item.SpaceId == currentUser.ActiveSpaceId)
+            .Where(item => item.Date >= lastYear && item.Date < yearEnd)
+            .GroupBy(item => new
             {
-                consumption.ResourceId,
-                consumption.Resource.Name,
-                consumption.Resource.Unit.Symbol,
-                consumption.Resource.Color,
-                consumption.Resource.Icon,
-                consumption.Date.Year,
-                consumption.Date.Month
+                item.ResourceId,
+                item.Resource.Name,
+                item.Resource.Unit.Symbol,
+                item.Resource.Color,
+                item.Resource.Icon
             })
-            .Select(group => new MonthlyTotal(
+            .Select(group => new ConsumptionStatsResponse(
                 new ConsumptionStatsResourceResponse(group.Key.ResourceId, group.Key.Name, group.Key.Symbol, group.Key.Color, group.Key.Icon),
-                group.Key.Year,
-                group.Key.Month,
-                group.Sum(consumption => consumption.CalculatedConsumption)))
+                group.Sum(item => item.Date >= selected && item.Date < next ? item.CalculatedConsumption : 0m),
+                group.Sum(item => item.Date >= previous && item.Date < selected ? item.CalculatedConsumption : 0m),
+                group.Sum(item => item.Date < afterLastYear ? item.CalculatedConsumption : 0m)))
             .ToListAsync(cancellationToken);
-
-        var stats = monthlyTotals.GroupBy(total => total.Resource).Select(resourceTotals =>
-        {
-            var byYear = resourceTotals.ToLookup(total => total.Year);
-            var selectedTotals = byYear[year].ToDictionary(total => total.Month, total => total.Value);
-            var yearTotal = selectedTotals.Values.Sum();
-            var monthTotal = selectedTotals.GetValueOrDefault(parsedMonth.Month);
-            var comparisonYearTotal = byYear[comparisonYear].Sum(total => total.Value);
-            var comparisonMonthTotal = byYear[comparisonMonthStart.Year]
-                .Where(total => total.Month == comparisonMonthStart.Month)
-                .Sum(total => total.Value);
-
-            return new ConsumptionStatsResponse(
-                resourceTotals.Key,
-                monthTotal,
-                yearTotal,
-                selectedTotals.Count == 0 ? 0 : selectedTotals.Values.Average(),
-                selectedTotals.Values.DefaultIfEmpty(0).Min(),
-                selectedTotals.Values.DefaultIfEmpty(0).Max(),
-                comparisonYearTotal,
-                isCurrentYear ? yearTotal - comparisonYearTotal : comparisonYearTotal - yearTotal,
-                comparisonMonthTotal,
-                monthTotal - comparisonMonthTotal);
-        }).ToList();
 
         return new GetStatsConsumptionsResponseWrapper(stats);
     }
-
-    private sealed record MonthlyTotal(ConsumptionStatsResourceResponse Resource, int Year, int Month, decimal Value);
 }

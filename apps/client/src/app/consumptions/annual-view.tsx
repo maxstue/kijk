@@ -1,13 +1,15 @@
+import * as consumptionsOptions from '@kijk/api/consumptions/options';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@kijk/ui/components/table';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
+import { ChevronRight } from 'lucide-react';
 
 import { ResourceIcon } from '@/shared/components/resource-icon';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import type { Consumption } from '@/shared/types/domain';
 import { getMonthFromIndex } from '@/shared/utils/months';
 
-import { createAnnualColumns } from './helpers';
-import { LimitWarning } from './limit-warning';
+import { createAnnualTable } from './annual-table';
 
 const monthFormatter = new Intl.DateTimeFormat(undefined, { month: 'long' });
 const monthLabels = Array.from({ length: 12 }, (_, index) => monthFormatter.format(new Date(2000, index)));
@@ -20,15 +22,14 @@ const changeFormatter = new Intl.NumberFormat(undefined, {
 interface Props {
   /** Entries of the year, optionally of a single resource. */
   consumptions: Consumption[];
-  /** Entries of the year before. */
-  previousYear: Consumption[];
   year: number;
 }
 
 /** Year view: consumption per month and resource, or per meter when only one resource is shown. */
-export function ConsumptionAnnualView({ consumptions, previousYear, year }: Props) {
+export function ConsumptionAnnualView({ consumptions, year }: Props) {
   const spaceId = useSpaceId();
-  const columns = createAnnualColumns(consumptions, previousYear);
+  const { data: previousYear } = useSuspenseQuery(consumptionsOptions.listQueryOptions(spaceId, year - 1));
+  const { byMeter, columns } = createAnnualTable(consumptions, previousYear);
 
   if (columns.length === 0) {
     return (
@@ -37,8 +38,6 @@ export function ConsumptionAnnualView({ consumptions, previousYear, year }: Prop
       </p>
     );
   }
-
-  const hasMeterColumns = columns.length > 1 && columns.every((item) => item.resource.id === columns[0].resource.id);
 
   return (
     <section aria-labelledby='annual-overview-heading' className='space-y-4'>
@@ -52,17 +51,14 @@ export function ConsumptionAnnualView({ consumptions, previousYear, year }: Prop
         <Table aria-labelledby='annual-overview-heading' className='tabular-nums'>
           <TableHeader>
             <TableRow>
-              <TableHead className='bg-background sticky left-0 px-4' scope='col'>
+              <TableHead className='bg-background sticky left-0 bg-clip-padding px-4' scope='col'>
                 Month
               </TableHead>
               {columns.map(({ id, label, resource }) => (
                 <TableHead key={id} className='px-4 py-2 text-right' scope='col'>
                   <span className='flex items-center justify-end gap-2'>
-                    {hasMeterColumns ? null : (
-                      <>
-                        <LimitWarning resourceId={resource.id} />
-                        <ResourceIcon className='size-4 shrink-0' color={resource.color} name={resource.icon} />
-                      </>
+                    {byMeter ? null : (
+                      <ResourceIcon className='size-4 shrink-0' color={resource.color} name={resource.icon} />
                     )}
                     {label}
                   </span>
@@ -73,15 +69,19 @@ export function ConsumptionAnnualView({ consumptions, previousYear, year }: Prop
           </TableHeader>
           <TableBody>
             {monthLabels.map((label, index) => (
-              <TableRow key={label}>
-                <TableHead className='bg-background sticky left-0 px-4 font-normal' scope='row'>
+              <TableRow key={label} className='group hover:bg-muted'>
+                <TableHead
+                  className='bg-background group-hover:bg-muted sticky left-0 bg-clip-padding p-0 font-normal transition-colors'
+                  scope='row'
+                >
                   <Link
-                    className='underline-offset-4 hover:underline'
+                    className='focus-visible:ring-ring/50 flex h-10 items-center justify-between gap-2 px-4 outline-none focus-visible:ring-3 focus-visible:ring-inset'
                     params={{ spaceId }}
                     search={(previous) => ({ ...previous, month: getMonthFromIndex(index), view: 'month', year })}
                     to='/$spaceId/consumptions'
                   >
                     {label}
+                    <ChevronRight className='text-muted-foreground size-4 shrink-0' />
                   </Link>
                 </TableHead>
                 {columns.map(({ id, months }) => (
@@ -93,8 +93,8 @@ export function ConsumptionAnnualView({ consumptions, previousYear, year }: Prop
             ))}
           </TableBody>
           <TableFooter className='bg-muted'>
-            <TableRow>
-              <TableHead className='bg-muted sticky left-0 px-4' scope='row'>
+            <TableRow className='border-0'>
+              <TableHead className='bg-muted sticky left-0 bg-clip-padding px-4' scope='row'>
                 Total
               </TableHead>
               {columns.map(({ id, total }) => (
@@ -104,11 +104,7 @@ export function ConsumptionAnnualView({ consumptions, previousYear, year }: Prop
               ))}
             </TableRow>
             <TableRow>
-              <TableHead
-                className='bg-muted sticky left-0 px-4 font-normal'
-                scope='row'
-                title='Compares the same months, as far as both years have entries'
-              >
+              <TableHead className='bg-muted sticky left-0 bg-clip-padding px-4 font-normal' scope='row'>
                 vs. {year - 1}
               </TableHead>
               {columns.map(({ change, id }) => (
@@ -120,6 +116,11 @@ export function ConsumptionAnnualView({ consumptions, previousYear, year }: Prop
           </TableFooter>
         </Table>
       </div>
+      {columns.some(({ change }) => change !== undefined) ? (
+        <p className='text-muted-foreground text-xs'>
+          The change from {year - 1} only covers the months that both years have reached.
+        </p>
+      ) : null}
     </section>
   );
 }

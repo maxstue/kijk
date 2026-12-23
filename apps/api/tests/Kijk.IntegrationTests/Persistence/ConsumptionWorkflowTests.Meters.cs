@@ -47,7 +47,7 @@ public partial class ConsumptionWorkflowTests
         var list = await new ListHandler(dbContext, fixture.CurrentUser).HandleAsync(2026, "November", CancellationToken.None);
         await Assert.That(list.Value.Select(item => (item.Meter.Name, item.CalculatedMeterReading)))
             .IsEquivalentTo(new (string?, decimal?)[] { ("Warm", 8_100m), ("Cold", 660m) });
-        var stats = await new StatisticsHandler(dbContext, fixture.CurrentUser, MeterClock).HandleAsync(2026, "November", CancellationToken.None);
+        var stats = await new StatisticsHandler(dbContext, fixture.CurrentUser).HandleAsync(2026, "November", CancellationToken.None);
         await Assert.That(stats.Value.Stats.Single().MonthTotal).IsEqualTo(160m);
     }
 

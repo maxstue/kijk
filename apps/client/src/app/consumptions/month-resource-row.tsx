@@ -10,15 +10,15 @@ import { LimitWarning } from './limit-warning';
 interface Props {
   /** Entries of the resource in the month; without any the row cannot be opened. */
   entries: Consumption[];
-  /** The same month of the previous year. */
-  lastYear: { label: string; total: number };
   onOpenChange: (open: boolean) => void;
   open: boolean;
+  /** The same month of the previous year, e.g. "November 2025". */
+  previousYearLabel: string;
   stats: ConsumptionStats;
 }
 
 /** A resource with its month total and the changes from the previous month and year; opens to its entries. */
-export function MonthResourceRow({ entries, lastYear, onOpenChange, open, stats }: Props) {
+export function MonthResourceRow({ entries, onOpenChange, open, previousYearLabel, stats }: Props) {
   const { resource } = stats;
   const hasEntries = entries.length > 0;
 
@@ -40,19 +40,12 @@ export function MonthResourceRow({ entries, lastYear, onOpenChange, open, stats 
             <span className='block font-medium'>
               {Number(stats.monthTotal).toLocaleString()} {resource.unit}
             </span>
-            {/* Without consumption in the compared month a difference would only repeat the total. */}
-            {Number(stats.comparisonMonth) === 0 ? null : (
-              <span className='text-muted-foreground block text-xs'>
-                {Number(stats.comparisonMonthDiff).toLocaleString(undefined, { signDisplay: 'exceptZero' })} from
-                previous month
-              </span>
-            )}
-            {lastYear.total === 0 ? null : (
-              <span className='text-muted-foreground block text-xs'>
-                {(Number(stats.monthTotal) - lastYear.total).toLocaleString(undefined, { signDisplay: 'exceptZero' })}{' '}
-                from {lastYear.label}
-              </span>
-            )}
+            <MonthDifference label='previous month' reference={stats.previousMonthTotal} total={stats.monthTotal} />
+            <MonthDifference
+              label={previousYearLabel}
+              reference={stats.previousYearMonthTotal}
+              total={stats.monthTotal}
+            />
           </span>
         ) : null}
         <ChevronDown
@@ -63,5 +56,24 @@ export function MonthResourceRow({ entries, lastYear, onOpenChange, open, stats 
         <MonthEntries entries={entries} />
       </CollapsibleContent>
     </Collapsible>
+  );
+}
+
+interface MonthDifferenceProps {
+  label: string;
+  reference: number | string;
+  total: number | string;
+}
+
+/** Difference to a compared month; without consumption in it, the difference would only repeat the total. */
+function MonthDifference({ label, reference, total }: MonthDifferenceProps) {
+  if (Number(reference) === 0) {
+    return null;
+  }
+
+  return (
+    <span className='text-muted-foreground block text-xs'>
+      {(Number(total) - Number(reference)).toLocaleString(undefined, { signDisplay: 'exceptZero' })} vs. {label}
+    </span>
   );
 }

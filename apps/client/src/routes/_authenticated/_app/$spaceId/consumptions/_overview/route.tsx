@@ -46,9 +46,13 @@ export const Route = createFileRoute('/_authenticated/_app/$spaceId/consumptions
         staleTime: 'static',
       }),
       queryClient.query({ ...consumptionsOptions.listQueryOptions(spaceId, deps.year), staleTime: 'static' }),
-      // For the comparison with the previous year in both views.
-      queryClient.query({ ...consumptionsOptions.listQueryOptions(spaceId, deps.year - 1), staleTime: 'static' }),
       queryClient.query({ ...limitsOptions.listQueryOptions(spaceId), staleTime: 'static' }),
+      // Both views compare with the previous year.
+      deps.view === 'year' &&
+        queryClient.query({
+          ...consumptionsOptions.listQueryOptions(spaceId, deps.year - 1),
+          staleTime: 'static',
+        }),
       deps.view === 'month' &&
         queryClient.query({
           ...consumptionsOptions.statisticsQueryOptions(spaceId, deps.year, deps.month),
@@ -70,7 +74,6 @@ function UsagePage() {
     consumptionsOptions.listQueryOptions(spaceId, year, view === 'month' ? month : undefined),
   );
   const { data: yearlyConsumptions } = useSuspenseQuery(consumptionsOptions.listQueryOptions(spaceId, year));
-  const { data: previousYear } = useSuspenseQuery(consumptionsOptions.listQueryOptions(spaceId, year - 1));
 
   const resources = [...new Map(yearlyConsumptions.map(({ resource }) => [resource.id, resource])).values()].toSorted(
     (left, right) => left.name.localeCompare(right.name),
@@ -123,15 +126,9 @@ function UsagePage() {
       </PageToolbar>
       <LimitWarnings />
       {view === 'year' ? (
-        <ConsumptionAnnualView consumptions={consumptions} previousYear={previousYear} year={year} />
+        <ConsumptionAnnualView consumptions={consumptions} year={year} />
       ) : (
-        <ConsumptionMonthView
-          consumptions={consumptions}
-          month={month}
-          previousYear={previousYear}
-          resourceId={selectedResourceId}
-          year={year}
-        />
+        <ConsumptionMonthView consumptions={consumptions} month={month} resourceId={selectedResourceId} year={year} />
       )}
       <Outlet />
     </div>
