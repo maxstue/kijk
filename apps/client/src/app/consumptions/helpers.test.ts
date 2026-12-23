@@ -1,8 +1,8 @@
-import { expect, test } from 'vite-plus/test';
+import { describe, expect, test } from 'vite-plus/test';
 
 import type { Consumption } from '@/shared/types/domain';
 
-import { findPreviousReading, getEntryDate } from './helpers';
+import { createAnnualColumns, findPreviousReading, getEntryDate } from './helpers';
 
 const today = new Date(2026, 10, 12);
 
@@ -32,4 +32,39 @@ test('the previous reading comes from the same meter, up to the date and across 
   expect(findPreviousReading(entries, 'warm', new Date(2026, 0, 31))?.calculatedMeterReading).toBe(10);
   expect(findPreviousReading(entries, 'warm', new Date(2026, 1, 28))?.calculatedMeterReading).toBe(30);
   expect(findPreviousReading(entries, undefined, new Date(2026, 1, 28))).toBeUndefined();
+});
+
+describe('change of a year from the previous one', () => {
+  const change = (year: Record<number, number>, previousYear: Record<number, number>) =>
+    createAnnualColumns(entries(year), entries(previousYear))[0].change;
+
+  test('ignores months of the previous year after the latest entry', () => {
+    expect(change({ 1: 50, 2: 50 }, { 1: 100, 2: 100, 3: 500 })).toBe(-0.5);
+  });
+
+  test('starts with the first consumption of the previous year, not with its first meter reading', () => {
+    expect(change({ 5: 900, 6: 900, 7: 150 }, { 6: 0, 7: 100 })).toBe(0.5);
+  });
+
+  test('includes months without a reading, because the next one contains their consumption', () => {
+    expect(change({ 1: 100, 3: 200 }, { 1: 100, 2: 100, 3: 100 })).toBe(0);
+  });
+
+  test('is missing without a common period', () => {
+    expect(change({ 1: 100 }, {})).toBeUndefined();
+    expect(change({ 1: 100 }, { 2: 100 })).toBeUndefined();
+  });
+
+  /** One entry per month number with its consumption. */
+  function entries(consumptionByMonth: Record<number, number>) {
+    return Object.entries(consumptionByMonth).map(
+      ([month, calculatedConsumption]) =>
+        ({
+          calculatedConsumption,
+          date: `2026-${month.padStart(2, '0')}-28T00:00:00Z`,
+          meter: { id: 'meter' },
+          resource: { id: 'electricity', name: 'Electricity' },
+        }) as Consumption,
+    );
+  }
 });

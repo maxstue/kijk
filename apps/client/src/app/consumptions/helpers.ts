@@ -1,19 +1,21 @@
+import { MONTHS } from '@kijk/api/months';
 import { format } from 'date-fns';
 
 import type { Consumption, Meter } from '@/shared/types/domain';
+import { getMeterLabel } from '@/shared/utils/meters';
 import type { Months } from '@/shared/utils/months';
 import { getMonthNumber } from '@/shared/utils/months';
 
-/** A resource's consumptions of a year with their total. */
-export interface AnnualResourceSummary {
-  entries: Consumption[];
-  entryCount: number;
+/** A resource or meter of the year table. */
+export interface AnnualColumn {
+  /** Relative change from the previous year; `undefined` when there is nothing to compare with. */
+  change?: number;
+  id: string;
+  label: string;
+  /** Consumption per month, January first; `undefined` for months without entries. */
+  months: Array<number | undefined>;
   resource: Consumption['resource'];
-  totalValue: number;
-}
-
-interface PendingAnnualResourceSummary extends Omit<AnnualResourceSummary, 'totalValue'> {
-  recordedConsumption: number;
+  total: number;
 }
 
 /** Meters an entry of the resource can use: the active ones and the one it already belongs to. */
@@ -37,47 +39,81 @@ export function findPreviousReading(consumptions: Consumption[], meterId?: strin
   );
 }
 
-/** Groups consumptions by resource, sorts each group newest first and sums the calculated consumption. */
-export function createAnnualResourceSummaries(consumptions: Consumption[]): AnnualResourceSummary[] {
-  const summaries = new Map<string, PendingAnnualResourceSummary>();
+/** Sums the calculated consumption of the entries. */
+export function sumConsumption(consumptions: Consumption[]) {
+  return consumptions.reduce((sum, item) => sum + Number(item.calculatedConsumption), 0);
+}
 
-  for (const consumption of consumptions) {
-    const existing = summaries.get(consumption.resource.id);
-    const calculatedConsumption = Number(consumption.calculatedConsumption);
+/** Zero-based month of an entry; its date is a UTC calendar day. */
+export function getMonthIndex(consumption: Consumption) {
+  return Number(consumption.date.slice(5, 7)) - 1;
+}
 
-    if (existing) {
-      existing.entries.push(consumption);
-      existing.entryCount += 1;
-      existing.recordedConsumption += Number.isFinite(calculatedConsumption) ? calculatedConsumption : 0;
-      continue;
-    }
+/**
+ * Creates the columns of the year table: one per resource, or one per meter and their total when all entries belong to
+ * the same resource.
+ */
+export function createAnnualColumns(consumptions: Consumption[], previousYear: Consumption[]): AnnualColumn[] {
+  const resources = createColumns(
+    consumptions,
+    previousYear,
+    (item) => item.resource.id,
+    (item) => item.resource.name,
+  );
+  const meters = createColumns(
+    consumptions,
+    previousYear,
+    (item) => item.meter.id,
+    (item) => getMeterLabel(item.meter),
+  );
+  return resources.length === 1 && meters.length > 1 ? [...meters, { ...resources[0], label: 'Total' }] : resources;
+}
 
-    summaries.set(consumption.resource.id, {
-      entries: [consumption],
-      entryCount: 1,
-      recordedConsumption: Number.isFinite(calculatedConsumption) ? calculatedConsumption : 0,
-      resource: consumption.resource,
-    });
+function createColumns(
+  consumptions: Consumption[],
+  previousYear: Consumption[],
+  getId: (consumption: Consumption) => string,
+  getLabel: (consumption: Consumption) => string,
+): AnnualColumn[] {
+  const previousById = Map.groupBy(previousYear, getId);
+  return [...Map.groupBy(consumptions, getId)]
+    .map(([id, entries]) => {
+      const months = sumByMonth(entries);
+      return {
+        change: getChange(months, sumByMonth(previousById.get(id) ?? [])),
+        id,
+        label: getLabel(entries[0]),
+        months,
+        resource: entries[0].resource,
+        total: sum(months),
+      };
+    })
+    .toSorted((left, right) => left.label.localeCompare(right.label));
+}
+
+function sumByMonth(consumptions: Consumption[]) {
+  const byMonth = Map.groupBy(consumptions, getMonthIndex);
+  return MONTHS.map((_, index) => {
+    const entries = byMonth.get(index);
+    return entries && sumConsumption(entries);
+  });
+}
+
+/**
+ * Compares the period both years cover: from the first consumption of the previous year to the latest entry of the
+ * year. Months without entries in between stay included, because the next reading contains their consumption.
+ */
+function getChange(months: AnnualColumn['months'], previousMonths: AnnualColumn['months']) {
+  const start = previousMonths.findIndex(Boolean);
+  const end = months.findLastIndex((value) => value !== undefined) + 1;
+  if (start === -1 || start >= end) {
+    return undefined;
   }
 
-  return [...summaries.values()]
-    .map((summary) => {
-      const entries = summary.entries.toSorted((left, right) => right.date.localeCompare(left.date));
-      // Readings of several meters have no common value; the total is their consumption then.
-      const hasOneMeter = entries.every((entry) => entry.meter.id === entries[0].meter.id);
-      const latestReadingEntry = hasOneMeter
-        ? entries.find((entry) => entry.calculatedMeterReading != null)
-        : undefined;
-      const numericMeterReading = Number(latestReadingEntry?.calculatedMeterReading);
-      const latestMeterReading = Number.isFinite(numericMeterReading) ? numericMeterReading : undefined;
+  const previousTotal = sum(previousMonths.slice(start, end));
+  return previousTotal === 0 ? undefined : sum(months.slice(start, end)) / previousTotal - 1;
+}
 
-      const { recordedConsumption, ...resourceSummary } = summary;
-
-      return {
-        ...resourceSummary,
-        entries,
-        totalValue: latestMeterReading ?? recordedConsumption,
-      } satisfies AnnualResourceSummary;
-    })
-    .sort((left, right) => left.resource.name.localeCompare(right.resource.name));
+function sum(values: AnnualColumn['months']) {
+  return values.reduce<number>((total, value) => total + (value ?? 0), 0);
 }

@@ -47,10 +47,10 @@ test('runs the real loader with validated search and waits for the requested dat
     stubOverviewLoader: false,
     seedQueryClient() {},
   });
-  await vi.waitFor(() => expect(requests).toHaveLength(2));
+  await vi.waitFor(() => expect(requests).toHaveLength(3));
   expect(router.state.isLoading).toBe(true);
   expect(requests.map((url) => url.searchParams.get('month'))).toEqual(expect.arrayContaining([null, 'september']));
-  expect(requests.every((url) => url.searchParams.get('year') === '2026')).toBe(true);
+  expect(requests.map((url) => url.searchParams.get('year')).toSorted()).toEqual(['2025', '2026', '2026']);
   pending.resolve();
   await vi.waitFor(() => expect(router.state.isLoading).toBe(false));
   expect(queryClient.getQueryData(queryKeys.consumptions.by('space', '2026', 'september'))).toEqual([]);

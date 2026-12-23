@@ -12,7 +12,7 @@ test('steps through the years and lists the ones with entries', async () => {
     seedQueryClient(client) {
       client.setQueryData(queryKeys.consumptions.years('space'), { years: [2021, 2022] });
       client.setQueryData(queryKeys.limits.list('space'), listPage([]));
-      for (const year of ['2021', '2023', '2024']) {
+      for (const year of ['2020', '2021', '2022', '2023', '2024']) {
         client.setQueryData(queryKeys.consumptions.by('space', year), []);
       }
     },

@@ -14,12 +14,12 @@ test('restores the resource filter from URL and history', async () => {
   });
   const filter = screen.getByRole('combobox', { name: 'Resources' });
   await expect.element(filter).toHaveTextContent('Water');
-  await expect.poll(() => screen.getByRole('button', { name: 'Expand entries' }).all().length).toBe(1);
+  await expect.poll(() => screen.getByRole('columnheader').all().length).toBe(2);
 
   await filter.click();
   await screen.getByRole('option', { name: 'All resources' }).click();
   await expect.poll(() => router.state.location.search.resourceId).toBeUndefined();
-  await expect.poll(() => screen.getByRole('button', { name: 'Expand entries' }).all().length).toBe(2);
+  await expect.poll(() => screen.getByRole('columnheader').all().length).toBe(3);
 
   router.history.back();
   await expect.element(filter).toHaveTextContent('Water');
@@ -44,6 +44,7 @@ function seedQueryClient(client: QueryClient) {
       meter: { id, name: null, room: null },
     })),
   );
+  client.setQueryData(queryKeys.consumptions.by('space', '2025'), []);
   client.setQueryData(queryKeys.consumptions.years('space'), { years: [2026] });
   client.setQueryData(queryKeys.limits.list('space'), listPage([]));
 }

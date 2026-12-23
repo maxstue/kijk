@@ -17,6 +17,7 @@ test('shows one row per resource and opens the entries of its meters by room', a
   await expect.element(row).toMatchTextContent(/2 entries/);
   await expect.element(row).toMatchTextContent(/16 m³/);
   await expect.element(row).toMatchTextContent(/\+2 from previous month/);
+  await expect.element(row).toMatchTextContent(/-4 from November 2025/);
   await expect.element(screen.getByText(/Meter reading 660 m³/)).not.toBeInTheDocument();
 
   await row.click();
@@ -32,7 +33,7 @@ test('expands and collapses all resources and marks those without entries or a p
   const rowOfGas = screen.getByRole('button', { name: /^Gas/ });
   await expect.element(rowOfGas).toBeDisabled();
   await expect.element(rowOfGas).toMatchTextContent(/No entries this month/);
-  await expect.element(screen.getByRole('button', { name: /^Electricity/ })).not.toMatchTextContent(/previous month/);
+  await expect.element(screen.getByRole('button', { name: /^Electricity/ })).not.toMatchTextContent(/from/);
 
   await screen.getByRole('button', { name: 'Expand all' }).click();
   await expect.element(screen.getByText(/Meter reading 3,507 kWh/)).toBeVisible();
@@ -82,6 +83,10 @@ function seedQueryClient(client: QueryClient) {
   ];
   client.setQueryData(queryKeys.consumptions.by('space', '2026', 'november'), entries);
   client.setQueryData(queryKeys.consumptions.by('space', '2026'), entries);
+  client.setQueryData(queryKeys.consumptions.by('space', '2025'), [
+    { ...entry('last-november', water, {}, 500), date: '2025-11-30T00:00:00Z', calculatedConsumption: 20 },
+    { ...entry('last-october', water, {}, 480), date: '2025-10-31T00:00:00Z' },
+  ]);
   client.setQueryData(queryKeys.consumptions.years('space'), { years: [2026] });
   client.setQueryData(queryKeys.limits.list('space'), listPage([]));
   client.setQueryData(queryKeys.consumptions.stats('space', '2026', 'november'), {

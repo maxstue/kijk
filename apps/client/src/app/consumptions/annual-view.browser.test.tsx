@@ -1,79 +1,98 @@
-import { expect, test, vi } from 'vite-plus/test';
-import { render } from 'vitest-browser-react';
+import { queryKeys } from '@kijk/api/query-keys';
+import type { QueryClient } from '@tanstack/react-query';
+import { expect, test } from 'vite-plus/test';
 
+import { Route as appRoute } from '@/routes/_authenticated/_app/route';
 import type { Consumption } from '@/shared/types/domain';
+import { listPage } from '@/test/list-page';
+import { renderRoute } from '@/test/render-route';
 
-import { ConsumptionAnnualView } from './annual-view';
+const water = { id: 'water', name: 'Water', unit: 'l', icon: 'droplets', color: '#3b82f6' };
+const electricity = { id: 'electricity', name: 'Electricity', unit: 'kWh', icon: 'zap', color: '#f59e0b' };
 
-interface ConsumptionEditButtonProps {
-  id: string;
+test('shows the consumption per month and resource with the change from the previous year', async () => {
+  const { screen } = await renderYear('/space/consumptions?view=year&year=2026');
+
+  await expect.element(screen.getByRole('columnheader', { name: /Electricity/ })).toMatchTextContent(/kWh/);
+  await expect.element(screen.getByRole('row', { name: /^January/ })).toMatchTextContent(/^January90150$/);
+  await expect.element(screen.getByRole('row', { name: /^March/ })).toMatchTextContent(/^March––$/);
+  await expect.element(screen.getByRole('row', { name: /^Total/ })).toMatchTextContent(/^Total90150$/);
+  await expect
+    .element(screen.getByRole('row', { name: /^Change from 2025/ }))
+    .toMatchTextContent(/^Change from 2025-10%–$/);
+});
+
+test('shows the meters of a single resource', async () => {
+  const { screen } = await renderYear('/space/consumptions?view=year&year=2026&resourceId=water');
+
+  await expect
+    .poll(() =>
+      screen
+        .getByRole('columnheader')
+        .all()
+        .map((header) => header.element().textContent),
+    )
+    .toEqual(['Month', 'Bathroom · Coldl', 'Bathroom · Warml', 'Totall']);
+  await expect.element(screen.getByRole('row', { name: /^January/ })).toMatchTextContent(/^January10050150$/);
+});
+
+test('opens the entries of a month and keeps the resource filter', async () => {
+  const { router, screen } = await renderYear('/space/consumptions?view=year&year=2026&resourceId=water');
+
+  await screen.getByRole('link', { name: 'January' }).click();
+
+  await expect
+    .poll(() => router.state.location.search)
+    .toMatchObject({ month: 'january', resourceId: 'water', view: 'month', year: 2026 });
+});
+
+test('says when the year has no consumptions', async () => {
+  const { screen } = await renderYear('/space/consumptions?view=year&year=2024');
+
+  await expect.element(screen.getByText('No consumptions in 2024.')).toBeVisible();
+  await expect.element(screen.getByRole('table')).not.toBeInTheDocument();
+});
+
+function renderYear(initialEntry: string) {
+  return renderRoute({ initialEntry, overviewRoute: appRoute, seedQueryClient });
 }
 
-interface ConsumptionDeleteButtonProps {
-  id: string;
-}
-
-vi.mock('./edit-button', () => ({
-  ConsumptionEditButton: ({ id }: ConsumptionEditButtonProps) => <button aria-label={`Edit ${id}`}>Edit</button>,
-}));
-vi.mock('./delete-button', () => ({
-  ConsumptionDeleteButton: ({ id }: ConsumptionDeleteButtonProps) => (
-    <button aria-label={`Delete ${id}`}>Delete</button>
-  ),
-}));
-vi.mock('./limit-warning', () => ({ LimitWarning: () => null }));
-
-const electricity: Consumption['resource'] = {
-  id: 'electricity',
-  name: 'Electricity',
-  icon: 'zap',
-  color: '#f59e0b',
-  unit: 'kWh',
-};
-
-function entry(id: string, resource: Consumption['resource'], date: string, value: number, reset = false): Consumption {
+function entry(
+  resource: Consumption['resource'],
+  name: string | null,
+  date: string,
+  calculatedConsumption: number,
+): Consumption {
   return {
-    id,
+    id: `${resource.id}-${name}-${date}`,
     resource,
-    meter: { id: resource.id, name: null, room: null },
-    date,
-    value,
-    name: id,
+    meter: { id: `${resource.id}-${name}`, name, room: name && 'Bathroom' },
+    name: resource.name,
     description: null,
-    startsNewMeterSegment: reset,
-    calculatedConsumption: reset ? 0 : value,
-    valueType: 'Relative',
+    date: `${date}T00:00:00Z`,
+    value: 5000,
+    valueType: 'Absolute',
+    startsNewMeterSegment: false,
+    calculatedConsumption,
+    calculatedMeterReading: 5000,
   };
 }
 
-test('shows an explicit empty state when the year has no consumptions', async () => {
-  const screen = await render(<ConsumptionAnnualView consumptions={[]} />);
-  await expect.element(screen.getByText('No consumptions found.')).toBeVisible();
-  await expect.element(screen.getByRole('button', { name: 'Expand entries' })).not.toBeInTheDocument();
-});
-
-test('expands grouped readings in date order and distinguishes meter resets', async () => {
-  const screen = await render(
-    <ConsumptionAnnualView
-      consumptions={[
-        entry('January reading', electricity, '2026-01-01', 30),
-        entry('New meter', electricity, '2026-02-01', 100, true),
-        entry('March reading', electricity, '2026-03-01', 20),
-      ]}
-    />,
-  );
-  await expect.element(screen.getByText('3 entries')).toBeVisible();
-  await expect.element(screen.getByText('January reading')).not.toBeInTheDocument();
-  await screen.getByRole('button', { name: 'Expand entries' }).click();
-  await expect.element(screen.getByText('Reset', { exact: true })).toBeVisible();
-  await expect.element(screen.getByText('—', { exact: true })).toBeVisible();
-  const names = screen.getByRole('cell', { name: /^(March reading|New meter|January reading)( Reset)?$/ });
-  await expect.poll(() => names.all().length).toBe(3);
-  for (const [index, name] of ['March reading', 'New meter Reset', 'January reading'].entries()) {
-    await expect.element(names.nth(index)).toHaveTextContent(name);
-  }
-  await expect.element(screen.getByRole('button', { name: 'Edit March reading' })).toBeVisible();
-  await expect.element(screen.getByRole('button', { name: 'Delete March reading' })).toBeVisible();
-  await screen.getByRole('button', { name: 'Collapse entries' }).click();
-  await expect.element(screen.getByText('January reading')).not.toBeInTheDocument();
-});
+function seedQueryClient(client: QueryClient) {
+  client.setQueryData(queryKeys.consumptions.by('space', '2023'), []);
+  client.setQueryData(queryKeys.consumptions.by('space', '2024'), []);
+  client.setQueryData(queryKeys.consumptions.by('space', '2025'), [
+    entry(electricity, null, '2025-01-31', 100),
+    entry(electricity, null, '2025-02-28', 80),
+  ]);
+  const january = [
+    entry(water, 'Warm', '2026-01-31', 50),
+    entry(water, 'Cold', '2026-01-31', 100),
+    entry(electricity, null, '2026-01-31', 90),
+  ];
+  client.setQueryData(queryKeys.consumptions.by('space', '2026'), january);
+  client.setQueryData(queryKeys.consumptions.by('space', '2026', 'january'), january);
+  client.setQueryData(queryKeys.consumptions.stats('space', '2026', 'january'), { stats: [] });
+  client.setQueryData(queryKeys.consumptions.years('space'), { years: [2026, 2025] });
+  client.setQueryData(queryKeys.limits.list('space'), listPage([]));
+}

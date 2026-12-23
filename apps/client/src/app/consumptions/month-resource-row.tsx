@@ -10,13 +10,15 @@ import { LimitWarning } from './limit-warning';
 interface Props {
   /** Entries of the resource in the month; without any the row cannot be opened. */
   entries: Consumption[];
+  /** The same month of the previous year. */
+  lastYear: { label: string; total: number };
   onOpenChange: (open: boolean) => void;
   open: boolean;
   stats: ConsumptionStats;
 }
 
-/** A resource with its month total and the change from the previous month; opens to its entries. */
-export function MonthResourceRow({ entries, onOpenChange, open, stats }: Props) {
+/** A resource with its month total and the changes from the previous month and year; opens to its entries. */
+export function MonthResourceRow({ entries, lastYear, onOpenChange, open, stats }: Props) {
   const { resource } = stats;
   const hasEntries = entries.length > 0;
 
@@ -38,11 +40,17 @@ export function MonthResourceRow({ entries, onOpenChange, open, stats }: Props) 
             <span className='block font-medium'>
               {Number(stats.monthTotal).toLocaleString()} {resource.unit}
             </span>
-            {/* Without consumption in the previous month a difference would only repeat the total. */}
+            {/* Without consumption in the compared month a difference would only repeat the total. */}
             {Number(stats.comparisonMonth) === 0 ? null : (
               <span className='text-muted-foreground block text-xs'>
                 {Number(stats.comparisonMonthDiff).toLocaleString(undefined, { signDisplay: 'exceptZero' })} from
                 previous month
+              </span>
+            )}
+            {lastYear.total === 0 ? null : (
+              <span className='text-muted-foreground block text-xs'>
+                {(Number(stats.monthTotal) - lastYear.total).toLocaleString(undefined, { signDisplay: 'exceptZero' })}{' '}
+                from {lastYear.label}
               </span>
             )}
           </span>
