@@ -67,8 +67,8 @@ export function ConsumptionControls({
           }
         }}
       >
-        <ToggleGroupItem value='meter'>Meter reading</ToggleGroupItem>
         <ToggleGroupItem value='consumption'>Consumption (diff)</ToggleGroupItem>
+        <ToggleGroupItem value='meter'>Meter reading</ToggleGroupItem>
       </ToggleGroup>
     </div>
   );
