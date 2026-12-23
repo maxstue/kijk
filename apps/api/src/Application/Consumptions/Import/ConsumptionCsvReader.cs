@@ -110,6 +110,7 @@ public static class ConsumptionCsvReader
     {
         errors = [];
         string? Get(string column) => columns.TryGetValue(column, out var index) ? record.Get(index) : null;
+        string? GetText(string column) => CsvFiles.RestoreText(Get(column));
 
         var date = ParseDate(Get(ConsumptionCsvColumns.Date), errors);
         var value = ParseValue(Get(ConsumptionCsvColumns.Value), errors);
@@ -120,13 +121,13 @@ public static class ConsumptionCsvReader
             errors.Add($"{ConsumptionCsvColumns.StartsNewMeterSegment} requires an {nameof(ConsumptionValueType.Absolute)} meter reading");
         }
 
-        var resource = Get(ConsumptionCsvColumns.Resource);
+        var resource = GetText(ConsumptionCsvColumns.Resource);
         if (resource is null)
         {
             errors.Add($"{ConsumptionCsvColumns.Resource} is missing");
         }
 
-        var description = Get(ConsumptionCsvColumns.Description);
+        var description = GetText(ConsumptionCsvColumns.Description);
         if (description?.Length > ConsumptionValidationRules.DescriptionMaximumLength)
         {
             errors.Add($"{ConsumptionCsvColumns.Description} must not be longer than {ConsumptionValidationRules.DescriptionMaximumLength} characters");
@@ -140,11 +141,11 @@ public static class ConsumptionCsvReader
         return new ConsumptionCsvRow(
             record.RowNumber,
             date.Value,
-            Get(ConsumptionCsvColumns.Name),
+            GetText(ConsumptionCsvColumns.Name),
             resource,
-            Get(ConsumptionCsvColumns.Unit),
-            Get(ConsumptionCsvColumns.Meter),
-            Get(ConsumptionCsvColumns.Room),
+            GetText(ConsumptionCsvColumns.Unit),
+            GetText(ConsumptionCsvColumns.Meter),
+            GetText(ConsumptionCsvColumns.Room),
             valueType.Value,
             value.Value,
             startsNewMeterSegment.Value,
