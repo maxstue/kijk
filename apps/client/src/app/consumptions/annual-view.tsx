@@ -107,7 +107,7 @@ export function ConsumptionAnnualView({ consumptions, previousYear, year }: Prop
               <TableHead
                 className='bg-muted sticky left-0 px-4 font-normal'
                 scope='row'
-                title={`Compares the same months of ${year - 1}, up to the latest entry of ${year}`}
+                title='Compares the same months, as far as both years have entries'
               >
                 Change from {year - 1}
               </TableHead>

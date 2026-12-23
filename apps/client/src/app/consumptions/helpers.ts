@@ -100,18 +100,22 @@ function sumByMonth(consumptions: Consumption[]) {
 }
 
 /**
- * Compares the period both years cover: from the first consumption of the previous year to the latest entry of the
- * year. Months without entries in between stay included, because the next reading contains their consumption.
+ * Compares the period both years cover: from the first consumption of the previous year to the last month both have
+ * reached. Months without entries in between stay included, because the next reading contains their consumption.
  */
 function getChange(months: AnnualColumn['months'], previousMonths: AnnualColumn['months']) {
   const start = previousMonths.findIndex(Boolean);
-  const end = months.findLastIndex((value) => value !== undefined) + 1;
+  const end = Math.min(getLastMonth(months), getLastMonth(previousMonths)) + 1;
   if (start === -1 || start >= end) {
     return undefined;
   }
 
   const previousTotal = sum(previousMonths.slice(start, end));
   return previousTotal === 0 ? undefined : sum(months.slice(start, end)) / previousTotal - 1;
+}
+
+function getLastMonth(months: AnnualColumn['months']) {
+  return months.findLastIndex((value) => value !== undefined);
 }
 
 function sum(values: AnnualColumn['months']) {

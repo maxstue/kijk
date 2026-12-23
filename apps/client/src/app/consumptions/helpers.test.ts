@@ -38,8 +38,9 @@ describe('change of a year from the previous one', () => {
   const change = (year: Record<number, number>, previousYear: Record<number, number>) =>
     createAnnualColumns(entries(year), entries(previousYear))[0].change;
 
-  test('ignores months of the previous year after the latest entry', () => {
+  test('ends with the last month both years have reached', () => {
     expect(change({ 1: 50, 2: 50 }, { 1: 100, 2: 100, 3: 500 })).toBe(-0.5);
+    expect(change({ 1: 100, 2: 100 }, { 1: 100 })).toBe(0);
   });
 
   test('starts with the first consumption of the previous year, not with its first meter reading', () => {
