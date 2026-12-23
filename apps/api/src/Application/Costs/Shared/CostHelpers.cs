@@ -40,7 +40,7 @@ internal static class CostHelpers
                 IsCovered = dbContext.Consumptions.Any(item => item.SpaceId == cost.SpaceId
                                                                && item.ResourceId == cost.ResourceId
                                                                && (item.Date <= cost.Start
-                                                                   || (item.Date < cost.Start.AddMonths(1) && item.CalculatedConsumption > 0)))
+                                                                   || item.Date < cost.Start.AddMonths(1) && item.CalculatedConsumption > 0))
                             && dbContext.Consumptions.Any(item => item.SpaceId == cost.SpaceId
                                                                   && item.ResourceId == cost.ResourceId
                                                                   && item.Date >= cost.End.AddMonths(-1)
