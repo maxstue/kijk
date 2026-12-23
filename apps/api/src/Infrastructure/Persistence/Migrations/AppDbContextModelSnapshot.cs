@@ -1295,6 +1295,67 @@ namespace Kijk.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Kijk.Domain.Entities.ResourceCost", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<DateTime>("End")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("end");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)")
+                        .HasColumnName("note");
+
+                    b.Property<Guid>("ResourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("resource_id");
+
+                    b.Property<Guid>("SpaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("space_id");
+
+                    b.Property<DateTime>("Start")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("start");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .ValueGeneratedOnUpdate()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_resource_costs");
+
+                    b.HasIndex("ResourceId")
+                        .HasDatabaseName("ix_resource_costs_resource_id");
+
+                    b.HasIndex("SpaceId", "ResourceId", "Start")
+                        .IsUnique()
+                        .HasDatabaseName("ix_resource_costs_space_id_resource_id_start");
+
+                    b.ToTable("resource_costs", (string)null);
+                });
+
             modelBuilder.Entity("Kijk.Domain.Entities.Role", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2477,6 +2538,27 @@ namespace Kijk.Infrastructure.Persistence.Migrations
                     b.Navigation("Space");
 
                     b.Navigation("Unit");
+                });
+
+            modelBuilder.Entity("Kijk.Domain.Entities.ResourceCost", b =>
+                {
+                    b.HasOne("Kijk.Domain.Entities.Resource", "Resource")
+                        .WithMany()
+                        .HasForeignKey("ResourceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_resource_costs_resources_resource_id");
+
+                    b.HasOne("Kijk.Domain.Entities.Space", "Space")
+                        .WithMany()
+                        .HasForeignKey("SpaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_resource_costs_spaces_space_id");
+
+                    b.Navigation("Resource");
+
+                    b.Navigation("Space");
                 });
 
             modelBuilder.Entity("Kijk.Domain.Entities.SpaceInvitation", b =>

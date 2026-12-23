@@ -19,6 +19,8 @@ public interface IAppDbContext
     DbSet<Consumption> Consumptions { get; }
     /// <summary>Gets the meters.</summary>
     DbSet<Meter> Meters { get; }
+    /// <summary>Gets the costs of resources.</summary>
+    DbSet<ResourceCost> ResourceCosts { get; }
     /// <summary>Gets the consumption limits.</summary>
     DbSet<Limit> Limits { get; }
     /// <summary>Gets the resources.</summary>

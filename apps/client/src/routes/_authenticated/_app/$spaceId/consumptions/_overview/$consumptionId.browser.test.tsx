@@ -27,6 +27,7 @@ test('loads the canonical consumption URL and closes to the overview while prese
       });
       queryClient.setQueryData(queryKeys.resources.list('space'), listPage([resource]));
       queryClient.setQueryData(queryKeys.meters.all('space'), []);
+      queryClient.setQueryData(queryKeys.costs.all('space'), []);
       queryClient.setQueryData(queryKeys.limits.list('space'), listPage([]));
       queryClient.setQueryData(queryKeys.consumptions.by('space', '2026'), []);
     },

@@ -26,6 +26,7 @@ public static class SpaceDataEraser
         await dbContext.Accounts.Where(item => item.SpaceId == spaceId).ExecuteDeleteAsync(cancellationToken);
         await dbContext.Categories.Where(item => item.SpaceId == spaceId).ExecuteDeleteAsync(cancellationToken);
         await dbContext.Consumptions.Where(item => item.SpaceId == spaceId).ExecuteDeleteAsync(cancellationToken);
+        await dbContext.ResourceCosts.Where(item => item.SpaceId == spaceId).ExecuteDeleteAsync(cancellationToken);
         await dbContext.Limits.Where(item => item.SpaceId == spaceId).ExecuteDeleteAsync(cancellationToken);
         await dbContext.Meters.Where(item => item.SpaceId == spaceId).ExecuteDeleteAsync(cancellationToken);
         await dbContext.Resources.Where(item => item.SpaceId == spaceId).ExecuteDeleteAsync(cancellationToken);

@@ -1,0 +1,191 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as costsOptions from '@kijk/api/costs/options';
+import type { Cost } from '@kijk/api/costs/types';
+import * as resourcesOptions from '@kijk/api/resources/options';
+import { Button } from '@kijk/ui/components/button';
+import { SpinnerIcon } from '@kijk/ui/components/icons';
+import { Input } from '@kijk/ui/components/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@kijk/ui/components/select';
+import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
+import { useForm, useFormContext } from 'react-hook-form';
+import { toast } from 'sonner';
+
+import type { CostFormValues } from '@/app/consumptions/costs/schemas';
+import { costSchema } from '@/app/consumptions/costs/schemas';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/shared/components/form';
+import { MonthSwitcher } from '@/shared/components/month-switcher';
+import { useSpaceId } from '@/shared/hooks/use-active-space';
+import { toMonthStart } from '@/shared/utils/months';
+
+/** Values a new cost starts with. */
+export interface CostDefaults extends Pick<CostFormValues, 'firstMonth' | 'lastMonth'> {
+  resourceId?: string;
+}
+
+interface Props {
+  /** The cost to edit; its resource cannot be changed. */
+  cost?: Cost;
+  defaults: CostDefaults;
+  onClose: () => void;
+}
+
+/** Form to add the cost of a resource, or to edit `cost` when given. */
+export function CostForm({ cost, defaults, onClose }: Props) {
+  const spaceId = useSpaceId();
+  const createMutation = useMutation(costsOptions.createMutationOptions(spaceId));
+  const updateMutation = useMutation(costsOptions.updateMutationOptions(spaceId));
+  const isPending = createMutation.isPending || updateMutation.isPending;
+  const form = useForm<CostFormValues>({
+    defaultValues: {
+      amount: cost ? Number(cost.amount) : Number.NaN,
+      firstMonth: defaults.firstMonth,
+      lastMonth: defaults.lastMonth,
+      note: cost?.note ?? '',
+      resourceId: defaults.resourceId ?? '',
+    },
+    resolver: zodResolver(costSchema),
+  });
+
+  function onSubmit({ resourceId, ...values }: CostFormValues) {
+    const callbacks = {
+      onError: (error: Error) => toast.error(error.name, { description: error.message }),
+      onSuccess: () => {
+        toast.success('Cost saved');
+        onClose();
+      },
+    };
+
+    if (cost) {
+      updateMutation.mutate({ cost: values, id: cost.id }, callbacks);
+      return;
+    }
+
+    createMutation.mutate({ ...values, resourceId }, callbacks);
+  }
+
+  return (
+    <Form {...form}>
+      <form className='grid gap-2' onSubmit={form.handleSubmit(onSubmit)} noValidate>
+        <ResourceField disabled={Boolean(cost)} />
+        <div className='grid gap-x-4 gap-y-2 sm:grid-cols-2'>
+          <MonthField label='First month' name='firstMonth' />
+          <MonthField label='Last month' name='lastMonth' />
+        </div>
+        <FormField
+          control={form.control}
+          name='amount'
+          render={({ field: { onChange, value, ...field } }) => (
+            <FormItem>
+              <FormLabel>Amount (EUR)</FormLabel>
+              <FormControl>
+                <Input
+                  inputMode='decimal'
+                  min='0'
+                  step='0.01'
+                  type='number'
+                  {...field}
+                  value={Number.isNaN(value) ? '' : value}
+                  onChange={(event) => onChange(event.target.valueAsNumber)}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name='note'
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Note (optional)</FormLabel>
+              <FormControl>
+                <Input {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <Button disabled={isPending} type='submit'>
+          {isPending ? <SpinnerIcon className='size-5 animate-spin' /> : 'Save cost'}
+        </Button>
+      </form>
+    </Form>
+  );
+}
+
+interface ResourceFieldProps {
+  disabled: boolean;
+}
+
+function ResourceField({ disabled }: ResourceFieldProps) {
+  const spaceId = useSpaceId();
+  const { control } = useFormContext<CostFormValues>();
+  const { data } = useSuspenseQuery(resourcesOptions.listQueryOptions(spaceId));
+  const items = data.items.map(({ id, name }) => ({ label: name, value: id }));
+
+  return (
+    <FormField
+      control={control}
+      name='resourceId'
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>Resource</FormLabel>
+          <Select disabled={disabled} items={items} value={field.value} onValueChange={field.onChange}>
+            <FormControl>
+              <SelectTrigger className='w-full'>
+                <SelectValue placeholder='Select a resource' />
+              </SelectTrigger>
+            </FormControl>
+            <SelectContent>
+              {items.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+}
+
+interface MonthFieldProps {
+  label: string;
+  name: 'firstMonth' | 'lastMonth';
+}
+
+function MonthField({ label, name }: MonthFieldProps) {
+  const { control, getValues, setValue } = useFormContext<CostFormValues>();
+
+  return (
+    <FormField
+      control={control}
+      name={name}
+      render={({ field }) => {
+        const [year, month] = field.value.split('-').map(Number);
+        return (
+          <FormItem>
+            {/* The switcher is a group of buttons, which a label cannot point to. */}
+            <FormLabel htmlFor={undefined}>{label}</FormLabel>
+            <MonthSwitcher
+              label={label}
+              month={month}
+              year={year}
+              onChange={(value) => {
+                const next = toMonthStart(value.year, value.month);
+                field.onChange(next);
+                // Moving the start behind the end means a later bill, so the end follows.
+                if (name === 'firstMonth' && next > getValues('lastMonth')) {
+                  setValue('lastMonth', next, { shouldValidate: true });
+                }
+              }}
+            />
+            <FormMessage />
+          </FormItem>
+        );
+      }}
+    />
+  );
+}

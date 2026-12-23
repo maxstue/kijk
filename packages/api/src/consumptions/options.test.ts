@@ -71,6 +71,7 @@ test('an import refreshes consumption data of its space only when rows were save
     queryKeys.consumptions.by('space', '2026'),
     queryKeys.consumptions.stats('space', '2026', 'January'),
     queryKeys.consumptions.years('space'),
+    queryKeys.costs.all('space'),
     queryKeys.limits.list('space'),
   ];
   for (const key of [...keys, queryKeys.consumptions.years('other')]) {

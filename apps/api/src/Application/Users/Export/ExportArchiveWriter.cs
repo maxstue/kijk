@@ -97,6 +97,12 @@ public static class ExportArchiveWriter
                 ("StartsNewMeterSegment", item => Flag(item.StartsNewMeterSegment)),
                 ("CalculatedConsumption", item => Number(item.CalculatedConsumption)),
                 ("Description", item => Text(item.Description))));
+            Add(zip, "costs.csv", SpaceCsv(archive, space => space.Costs,
+                ("Resource", cost => Text(cost.ResourceName)),
+                ("FirstDay", cost => Date(cost.Start)),
+                ("LastDay", cost => Date(cost.End.AddDays(-1))),
+                ("Amount", cost => Number(cost.Amount)),
+                ("Note", cost => Text(cost.Note))));
             Add(zip, "limits.csv", SpaceCsv(archive, space => space.Limits,
                 ("Name", limit => Text(limit.Name)),
                 ("Description", limit => Text(limit.Description)),

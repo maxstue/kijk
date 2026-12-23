@@ -27,6 +27,8 @@ const invalidateEntries = (client: QueryClient, spaceId: string) =>
     queryKeys.consumptions.statsAll(spaceId),
     queryKeys.consumptions.years(spaceId),
     queryKeys.limits.all(spaceId),
+    // Costs contain the consumption of their months.
+    queryKeys.costs.all(spaceId),
     // The first entry of a resource creates its meter.
     queryKeys.meters.all(spaceId),
   );
@@ -123,6 +125,7 @@ export const deleteMutationOptions = (spaceId: string) =>
         queryKeys.dashboard.all(spaceId),
         queryKeys.consumptions.statsAll(spaceId),
         queryKeys.consumptions.years(spaceId),
+        queryKeys.costs.all(spaceId),
         queryKeys.limits.all(spaceId),
       );
     },

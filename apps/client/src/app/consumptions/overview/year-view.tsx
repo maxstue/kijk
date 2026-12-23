@@ -1,9 +1,13 @@
 import * as consumptionsOptions from '@kijk/api/consumptions/options';
+import * as costsOptions from '@kijk/api/costs/options';
+import type { Cost } from '@kijk/api/costs/types';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@kijk/ui/components/table';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { ChevronRight } from 'lucide-react';
 
+import { YearCostRows } from '@/app/consumptions/costs/year-cost-rows';
+import { YearCosts } from '@/app/consumptions/costs/year-costs';
 import { ResourceIcon } from '@/shared/components/resource-icon';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import type { Consumption } from '@/shared/types/domain';
@@ -22,11 +26,30 @@ const changeFormatter = new Intl.NumberFormat(undefined, {
 interface Props {
   /** Entries of the year, optionally of a single resource. */
   consumptions: Consumption[];
+  /** Only shows this resource. */
+  resourceId?: string;
   year: number;
 }
 
-/** Year view: consumption per month and resource, or per meter when only one resource is shown. */
-export function ConsumptionYearView({ consumptions, year }: Props) {
+/** Year view: consumption per month and resource, and the costs of the year. */
+export function ConsumptionYearView({ consumptions, resourceId, year }: Props) {
+  const spaceId = useSpaceId();
+  const { data: costs } = useSuspenseQuery(costsOptions.listQueryOptions(spaceId));
+
+  return (
+    <div className='space-y-8'>
+      <YearTable consumptions={consumptions} costs={costs} year={year} />
+      <YearCosts costs={costs} resourceId={resourceId} year={year} />
+    </div>
+  );
+}
+
+interface YearTableProps extends Pick<Props, 'consumptions' | 'year'> {
+  costs: Cost[];
+}
+
+/** Consumption per month and resource, or per meter when only one resource is shown. */
+function YearTable({ consumptions, costs, year }: YearTableProps) {
   const spaceId = useSpaceId();
   const { data: previousYear } = useSuspenseQuery(consumptionsOptions.listQueryOptions(spaceId, year - 1));
   const { byMeter, columns } = createYearTable(consumptions, previousYear);
@@ -113,6 +136,7 @@ export function ConsumptionYearView({ consumptions, year }: Props) {
                 </TableCell>
               ))}
             </TableRow>
+            <YearCostRows columnIds={columns.map(({ id }) => id)} costs={costs} year={year} />
           </TableFooter>
         </Table>
       </div>

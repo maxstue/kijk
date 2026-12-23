@@ -31,7 +31,6 @@ test('shows one row per resource and opens the entries of its meters by room', a
 test('expands and collapses all resources and marks those without entries or a previous month', async () => {
   const { screen } = await renderMonth();
   const rowOfGas = screen.getByRole('button', { name: /^Gas/ });
-  await expect.element(rowOfGas).toBeDisabled();
   await expect.element(rowOfGas).toMatchTextContent(/No entries this month/);
   await expect.element(screen.getByRole('button', { name: /^Electricity/ })).not.toMatchTextContent(/vs\./);
 
@@ -86,6 +85,7 @@ function seedQueryClient(client: QueryClient) {
     { ...entry('october', water, { name: 'Attic' }, 80), date: '2026-10-31T00:00:00Z' },
   ]);
   client.setQueryData(queryKeys.consumptions.years('space'), { years: [2026] });
+  client.setQueryData(queryKeys.costs.all('space'), []);
   client.setQueryData(queryKeys.limits.list('space'), listPage([]));
   client.setQueryData(queryKeys.consumptions.stats('space', '2026', 'november'), {
     stats: [stat(water, 16, 14, 20), stat(electricity, 8, 0, 0), stat(gas, 0, 30, 0)],

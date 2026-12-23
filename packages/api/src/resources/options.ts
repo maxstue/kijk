@@ -37,13 +37,14 @@ export const createMutationOptions = (spaceId: string) =>
 export const updateMutationOptions = (spaceId: string) =>
   mutationOptions({
     mutationFn: (data: UpdateResourceData) => update(spaceId, data),
-    // Consumptions and limits show the resource; a unit change also converts limit thresholds.
+    // Consumptions, costs and limits show the resource; a unit change also converts limit thresholds.
     onSuccess: (_data, _variables, _result, { client }) =>
       invalidate(
         client,
         queryKeys.dashboard.all(spaceId),
         queryKeys.resources.all(spaceId),
         queryKeys.consumptions.all(spaceId),
+        queryKeys.costs.all(spaceId),
         queryKeys.limits.all(spaceId),
       ),
   });

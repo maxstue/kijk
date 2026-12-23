@@ -34,7 +34,7 @@ public class DataExportHttpTests
 
     private static readonly string[] ExpectedFiles =
     [
-        "README.txt", "data.json", "account.csv", "spaces.csv", "units.csv", "resources.csv", "meters.csv", "consumptions.csv", "limits.csv",
+        "README.txt", "data.json", "account.csv", "spaces.csv", "units.csv", "resources.csv", "meters.csv", "consumptions.csv", "costs.csv", "limits.csv",
         "categories.csv", "budgets.csv", "accounts.csv", "transactions.csv", "category-rules.csv", "imports.csv"
     ];
 
@@ -76,6 +76,8 @@ public class DataExportHttpTests
         await Assert.That(shared.Consumptions.Single().ResourceName).IsEqualTo("Gas");
         await Assert.That(shared.Consumptions.Single() is { MeterName: "Boiler", MeterRoom: "Basement" }).IsTrue();
         await Assert.That(shared.Meters.Single() is { ResourceName: "Gas", Name: "Boiler", IsArchived: false }).IsTrue();
+        await Assert.That(shared.Costs.Single() is { ResourceName: "Gas", Amount: 80m, Note: "Bill" }).IsTrue();
+        await Assert.That(files["costs.csv"]).Contains("Gas,2026-09-01,2026-10-31,80.00,Bill");
         await Assert.That(shared.Limits.Single().Threshold).IsEqualTo(50m);
         await Assert.That(shared.Categories.Select(item => item.Name)).Contains("Hobby");
 
@@ -403,6 +405,7 @@ public class DataExportHttpTests
             CategoryRule.CreateFromCorrection(CategoryRuleScope.Merchant, "viewer", "Viewer rule", groceries, shared.Id, viewer.Id),
             CategoryRule.CreateFromCorrection(CategoryRuleScope.Merchant, "private", "Owner rule", groceries, shared.Id, owner.Id),
             Consumption.Create("October", Meter.Create(shared, gas, "Boiler", "Basement"), October, new ConsumptionReading(5m, ConsumptionValueType.Relative, 5m)),
+            ResourceCost.Create(shared, gas, new DateOnly(2026, 9, 1), new DateOnly(2026, 10, 1), 80m, "Bill"),
             Limit.Create(new LimitSettings("Gas limit", null, 50m, Period.Month, true), gas, owner, shared));
         await dbContext.SaveChangesAsync();
         return new Seed(viewer, owner, personal.Name);

@@ -657,6 +657,44 @@ export type ConsumptionStatsResponse = {
   previousYearMonthTotal: number | string;
 };
 
+/** What the space paid for a resource in one or more whole months. */
+export type CostResponse = {
+  /**
+   * The cost id.
+   *
+   * Format: `uuid`
+   */
+  id: string;
+  /** The paid resource. */
+  resource: ConsumptionResourceResponse;
+  /**
+   * The first day of the first month.
+   *
+   * Format: `date`
+   */
+  firstMonth: string;
+  /**
+   * The first day of the last month.
+   *
+   * Format: `date`
+   */
+  lastMonth: string;
+  /**
+   * The paid amount in EUR.
+   *
+   * Format: `double`
+   */
+  amount: number | string;
+  /** An optional note. */
+  note: string | null;
+  /**
+   * The recorded consumption of the resource in these months, in its unit.
+   *
+   * Format: `double`
+   */
+  consumption: number | string;
+};
+
 /** Request for creating an account. */
 export type CreateAccountRequest = {
   name: string;
@@ -712,6 +750,36 @@ export type CreateConsumptionRequest = {
    * Format: `uuid`
    */
   meterId?: string | null;
+};
+
+/** The data of a new cost. */
+export type CreateCostRequest = {
+  /**
+   * The paid resource.
+   *
+   * Format: `uuid`
+   */
+  resourceId: string;
+  /**
+   * A day in the first month.
+   *
+   * Format: `date`
+   */
+  firstMonth: string;
+  /**
+   * A day in the last month; the same month as FirstMonth for a monthly bill.
+   *
+   * Format: `date`
+   */
+  lastMonth: string;
+  /**
+   * The paid amount in EUR.
+   *
+   * Format: `double`
+   */
+  amount: number | string;
+  /** An optional note. */
+  note: string | null;
 };
 
 export type Period = 'Month' | 'Quarter' | 'Year';
@@ -2066,6 +2134,30 @@ export type UpdateConsumptionRequest = {
    * Format: `uuid`
    */
   meterId?: string | null;
+};
+
+/** The new values of a cost. Its resource never changes. */
+export type UpdateCostRequest = {
+  /**
+   * A day in the first month.
+   *
+   * Format: `date`
+   */
+  firstMonth: string;
+  /**
+   * A day in the last month.
+   *
+   * Format: `date`
+   */
+  lastMonth: string;
+  /**
+   * The paid amount in EUR.
+   *
+   * Format: `double`
+   */
+  amount: number | string;
+  /** An optional note. */
+  note: string | null;
 };
 
 /** Records a completed subtour, full tour or a skipped introduction. */
@@ -3618,6 +3710,190 @@ export type ConsumptionsRecordReadingsResponses = {
 
 /** Union of all possible responses */
 export type ConsumptionsRecordReadingsResponse = ConsumptionsRecordReadingsStatus200;
+
+export type CostsListPath = {
+  /**
+   * The space the request works on.
+   *
+   * Format: `uuid`
+   */
+  spaceId: string;
+};
+
+export type CostsListStatus200 = CostResponse[];
+
+export type CostsListStatus401 = Problem;
+
+export type CostsListStatus403 = Problem;
+
+export type CostsListStatus404 = ProblemDetails;
+
+export type CostsListStatus429 = Problem;
+
+export type CostsListStatus500 = Problem;
+
+export type CostsListOptions = {
+  body?: never;
+  path: CostsListPath;
+  query?: never;
+  headers?: never;
+};
+
+export type CostsListResponses = {
+  '200': CostsListStatus200;
+  '401': CostsListStatus401;
+  '403': CostsListStatus403;
+  '404': CostsListStatus404;
+  '429': CostsListStatus429;
+  '500': CostsListStatus500;
+};
+
+/** Union of all possible responses */
+export type CostsListResponse = CostsListStatus200;
+
+export type CostsCreatePath = {
+  /**
+   * The space the request works on.
+   *
+   * Format: `uuid`
+   */
+  spaceId: string;
+};
+
+/** What the space paid for a resource in one or more whole months. */
+export type CostsCreateStatus200 = CostResponse;
+
+export type CostsCreateStatus400 = HttpValidationProblemDetails;
+
+export type CostsCreateStatus401 = Problem;
+
+export type CostsCreateStatus403 = Problem;
+
+export type CostsCreateStatus404 = ProblemDetails;
+
+export type CostsCreateStatus409 = ProblemDetails;
+
+export type CostsCreateStatus429 = Problem;
+
+export type CostsCreateStatus500 = Problem;
+
+/** The data of a new cost. */
+export type CostsCreateBody = CreateCostRequest;
+
+export type CostsCreateOptions = {
+  body: CostsCreateBody;
+  path: CostsCreatePath;
+  query?: never;
+  headers?: never;
+};
+
+export type CostsCreateResponses = {
+  '200': CostsCreateStatus200;
+  '400': CostsCreateStatus400;
+  '401': CostsCreateStatus401;
+  '403': CostsCreateStatus403;
+  '404': CostsCreateStatus404;
+  '409': CostsCreateStatus409;
+  '429': CostsCreateStatus429;
+  '500': CostsCreateStatus500;
+};
+
+/** Union of all possible responses */
+export type CostsCreateResponse = CostsCreateStatus200;
+
+export type CostsUpdatePath = {
+  /**
+   * The space the request works on.
+   *
+   * Format: `uuid`
+   */
+  spaceId: string;
+  /** Format: `uuid` */
+  id: string;
+};
+
+/** What the space paid for a resource in one or more whole months. */
+export type CostsUpdateStatus200 = CostResponse;
+
+export type CostsUpdateStatus400 = HttpValidationProblemDetails;
+
+export type CostsUpdateStatus401 = Problem;
+
+export type CostsUpdateStatus403 = Problem;
+
+export type CostsUpdateStatus404 = ProblemDetails;
+
+export type CostsUpdateStatus409 = ProblemDetails;
+
+export type CostsUpdateStatus429 = Problem;
+
+export type CostsUpdateStatus500 = Problem;
+
+/** The new values of a cost. Its resource never changes. */
+export type CostsUpdateBody = UpdateCostRequest;
+
+export type CostsUpdateOptions = {
+  body: CostsUpdateBody;
+  path: CostsUpdatePath;
+  query?: never;
+  headers?: never;
+};
+
+export type CostsUpdateResponses = {
+  '200': CostsUpdateStatus200;
+  '400': CostsUpdateStatus400;
+  '401': CostsUpdateStatus401;
+  '403': CostsUpdateStatus403;
+  '404': CostsUpdateStatus404;
+  '409': CostsUpdateStatus409;
+  '429': CostsUpdateStatus429;
+  '500': CostsUpdateStatus500;
+};
+
+/** Union of all possible responses */
+export type CostsUpdateResponse = CostsUpdateStatus200;
+
+export type CostsDeletePath = {
+  /**
+   * The space the request works on.
+   *
+   * Format: `uuid`
+   */
+  spaceId: string;
+  /** Format: `uuid` */
+  id: string;
+};
+
+export type CostsDeleteStatus204 = unknown;
+
+export type CostsDeleteStatus401 = Problem;
+
+export type CostsDeleteStatus403 = Problem;
+
+export type CostsDeleteStatus404 = ProblemDetails;
+
+export type CostsDeleteStatus429 = Problem;
+
+export type CostsDeleteStatus500 = Problem;
+
+export type CostsDeleteOptions = {
+  body?: never;
+  path: CostsDeletePath;
+  query?: never;
+  headers?: never;
+};
+
+export type CostsDeleteResponses = {
+  '204': CostsDeleteStatus204;
+  '401': CostsDeleteStatus401;
+  '403': CostsDeleteStatus403;
+  '404': CostsDeleteStatus404;
+  '429': CostsDeleteStatus429;
+  '500': CostsDeleteStatus500;
+};
+
+/** Union of all possible responses */
+export type CostsDeleteResponse = CostsDeleteStatus204;
 
 export type DashboardFinancesPath = {
   /**

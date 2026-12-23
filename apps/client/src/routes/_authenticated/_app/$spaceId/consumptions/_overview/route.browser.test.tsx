@@ -18,6 +18,7 @@ test('restores layouts, guards and the loader when the router fixture is cleaned
     initialEntry: '/space/consumptions?view=year&year=2026',
     overviewRoute: Route,
     seedQueryClient(client) {
+      client.setQueryData(queryKeys.costs.all('space'), []);
       client.setQueryData(queryKeys.limits.list('space'), listPage([]));
     },
   });
@@ -40,6 +41,7 @@ test('runs the real loader with validated search and waits for the requested dat
       return HttpResponse.json([]);
     }),
     http.get('http://localhost:5000/api/spaces/space/consumptions/statistics', () => HttpResponse.json({ stats: [] })),
+    http.get('http://localhost:5000/api/spaces/space/costs', () => HttpResponse.json([])),
   );
   const { router, queryClient } = await renderRoute({
     initialEntry: '/space/consumptions?view=month&year=2026&month=september',

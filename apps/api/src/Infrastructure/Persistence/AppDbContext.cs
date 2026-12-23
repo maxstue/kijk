@@ -33,6 +33,8 @@ public class AppDbContext : DbContext, IAppDbContext, IDataProtectionKeyContext
     /// <inheritdoc />
     public DbSet<Meter> Meters { get; set; }
     /// <inheritdoc />
+    public DbSet<ResourceCost> ResourceCosts { get; set; }
+    /// <inheritdoc />
     public DbSet<Limit> Limits { get; set; }
     /// <inheritdoc />
     public DbSet<Resource> Resources { get; set; }

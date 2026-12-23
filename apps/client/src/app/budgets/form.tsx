@@ -8,7 +8,6 @@ import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
-import { toMonthStart } from '@/app/budgets/helpers';
 import { budgetSchema } from '@/app/budgets/schemas';
 import type { BudgetFormValues } from '@/app/budgets/schemas';
 import {
@@ -24,7 +23,7 @@ import { FormSwitchItem } from '@/shared/components/form-switch-item';
 import { type Visibility, VisibilitySelect } from '@/shared/components/visibility-select';
 import { useActiveSpace, useSpaceId } from '@/shared/hooks/use-active-space';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
-import { formatMonthYear } from '@/shared/utils/months';
+import { formatMonthYear, toMonthStart } from '@/shared/utils/months';
 
 import { BudgetCategoryField } from './category-field';
 

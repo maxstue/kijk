@@ -47,3 +47,8 @@ export function shiftMonth(year: number, month: number, delta: number) {
   const date = new Date(year, month - 1 + delta, 1);
   return { month: date.getMonth() + 1, year: date.getFullYear() };
 }
+
+/** Formats a month (1-12) as the ISO date of its first day, e.g. `2026-10-01`. */
+export function toMonthStart(year: number, month: number) {
+  return `${year}-${String(month).padStart(2, '0')}-01`;
+}
