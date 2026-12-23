@@ -47,7 +47,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          version="$(pnpm exec release-it --release-version --no-git.changelog)"
+          version="$(pnpm exec release-it --release-version --no-git.changelog --no-git.push)"
 
           if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error title=Invalid release version::release-it returned '$version'."
