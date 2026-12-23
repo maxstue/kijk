@@ -9,12 +9,13 @@ import {
   consumptionsImportTemplate,
   consumptionsList,
   consumptionsRecord,
+  consumptionsRecordReadings,
   consumptionsStatistics,
   consumptionsUpdate,
   consumptionsYears,
 } from '@kijk/api/generated/sdk';
 
-import type { ConsumptionData } from './types';
+import type { ConsumptionData, RecordReadingsData } from './types';
 
 // Readings belong to a calendar day; converting local midnight to UTC would shift that day.
 function serializeConsumptionDate(date: Date) {
@@ -73,13 +74,23 @@ export async function record(spaceId: string, data: ConsumptionData, signal?: Ab
     path: { spaceId },
     body: {
       date: serializeConsumptionDate(data.date),
-      name: data.name,
+      name: data.name ?? null,
       resourceId: data.resourceId,
       meterId: data.meterId ?? null,
       value: data.value,
       valueType: data.valueType ?? 'Absolute',
       startsNewMeterSegment: data.startsNewMeterSegment ?? false,
     },
+    signal,
+  });
+}
+
+/** Records the readings of several meters; nothing is saved when one of them is invalid. */
+export async function recordReadings(spaceId: string, data: RecordReadingsData, signal?: AbortSignal) {
+  return consumptionsRecordReadings({
+    client: apiClient(),
+    path: { spaceId },
+    body: { date: serializeConsumptionDate(data.date), readings: data.readings },
     signal,
   });
 }

@@ -2205,6 +2205,89 @@
         ]
       }
     },
+    "/api/spaces/{spaceId}/consumptions/readings": {
+      "post": {
+        "tags": [
+          "Consumptions"
+        ],
+        "summary": "Records the readings of several meters; all or none",
+        "operationId": "Consumptions.RecordReadings",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "in": "path",
+            "description": "The space the request works on.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordReadingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ConsumptionResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/spaces/{spaceId}/dashboard/finances": {
       "get": {
         "tags": [
@@ -8251,8 +8334,11 @@
         "type": "object",
         "properties": {
           "name": {
-            "type": "string",
-            "description": "The display name."
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The display name; the name of the resource when omitted."
           },
           "value": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
@@ -10047,6 +10133,77 @@
           null
         ]
       },
+      "MeterReadingRequest": {
+        "required": [
+          "resourceId",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "resourceId": {
+            "type": "string",
+            "description": "The measured resource.",
+            "format": "uuid"
+          },
+          "value": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The current reading; after a replacement the one of the new meter.",
+            "format": "double"
+          },
+          "meterId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The meter; optional while the resource has at most one active meter.",
+            "format": "uuid"
+          },
+          "replacement": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The readings at the replacement if the meter was replaced since its last reading.",
+                "$ref": "#/components/schemas/MeterReplacementRequest"
+              }
+            ]
+          }
+        },
+        "description": "The reading of one meter."
+      },
+      "MeterReplacementRequest": {
+        "required": [
+          "finalReading",
+          "initialReading"
+        ],
+        "type": "object",
+        "properties": {
+          "finalReading": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The last reading of the old meter.",
+            "format": "double"
+          },
+          "initialReading": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The first reading of the new meter.",
+            "format": "double"
+          }
+        },
+        "description": "The readings at the replacement of a meter."
+      },
       "MeterResponse": {
         "required": [
           "id",
@@ -10527,6 +10684,28 @@
           }
         },
         "description": "A pending invitation in the current user's inbox."
+      },
+      "RecordReadingsRequest": {
+        "required": [
+          "date",
+          "readings"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "The day all meters were read.",
+            "format": "date-time"
+          },
+          "readings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeterReadingRequest"
+            },
+            "description": "One reading per meter."
+          }
+        },
+        "description": "The readings of several meters on one day."
       },
       "ResourceResponse": {
         "required": [

@@ -1,10 +1,12 @@
 import { invalidate } from '@kijk/api/cache';
 import { MONTHS } from '@kijk/api/months';
 import { queryKeys } from '@kijk/api/query-keys';
+import type { QueryClient } from '@tanstack/react-query';
 import { keepPreviousData, mutationOptions, queryOptions } from '@tanstack/react-query';
 
 import {
   record,
+  recordReadings,
   remove,
   exportCsv,
   exportMonth,
@@ -16,7 +18,26 @@ import {
   getYears,
   update,
 } from './requests';
-import type { Consumption, ConsumptionData, DeleteConsumptionData, UpdateConsumptionData } from './types';
+import type {
+  Consumption,
+  ConsumptionData,
+  DeleteConsumptionData,
+  RecordReadingsData,
+  UpdateConsumptionData,
+} from './types';
+
+/** Refreshes everything derived from the recorded entries. */
+const invalidateEntries = (client: QueryClient, spaceId: string) =>
+  invalidate(
+    client,
+    queryKeys.dashboard.all(spaceId),
+    queryKeys.consumptions.byAll(spaceId),
+    queryKeys.consumptions.statsAll(spaceId),
+    queryKeys.consumptions.years(spaceId),
+    queryKeys.limits.all(spaceId),
+    // The first entry of a resource creates its meter.
+    queryKeys.meters.all(spaceId),
+  );
 
 /** Downloads one consumption or a selected month's consumptions without changing cached data. */
 export const exportMutationOptions = (spaceId: string) =>
@@ -40,16 +61,7 @@ export const importMutationOptions = (spaceId: string) =>
         return;
       }
 
-      await invalidate(
-        client,
-        queryKeys.dashboard.all(spaceId),
-        queryKeys.consumptions.byAll(spaceId),
-        queryKeys.consumptions.statsAll(spaceId),
-        queryKeys.consumptions.years(spaceId),
-        queryKeys.limits.all(spaceId),
-        // The first entry of a resource creates its meter.
-        queryKeys.meters.all(spaceId),
-      );
+      await invalidateEntries(client, spaceId);
     },
   });
 
@@ -102,17 +114,15 @@ export const recordMutationOptions = (spaceId: string) =>
         client.setQueryData(queryKey, [...cached, data]);
       }
 
-      await invalidate(
-        client,
-        queryKeys.dashboard.all(spaceId),
-        queryKeys.consumptions.byAll(spaceId),
-        queryKeys.consumptions.statsAll(spaceId),
-        queryKeys.consumptions.years(spaceId),
-        queryKeys.limits.all(spaceId),
-        // The first entry of a resource creates its meter.
-        queryKeys.meters.all(spaceId),
-      );
+      await invalidateEntries(client, spaceId);
     },
+  });
+
+/** Mutation that records the readings of several meters; all or none. */
+export const recordReadingsMutationOptions = (spaceId: string) =>
+  mutationOptions({
+    mutationFn: (data: RecordReadingsData) => recordReadings(spaceId, data),
+    onSuccess: (_data, _variables, _result, { client }) => invalidateEntries(client, spaceId),
   });
 
 /** Mutation that updates a consumption; caches the result and patches the cached list of its month. */
@@ -122,16 +132,7 @@ export const updateMutationOptions = (spaceId: string) =>
     onSuccess: async (data, variables, _result, { client }) => {
       client.setQueryData(queryKeys.consumptions.detail(spaceId, data.id), data);
 
-      await invalidate(
-        client,
-        queryKeys.dashboard.all(spaceId),
-        queryKeys.consumptions.byAll(spaceId),
-        queryKeys.consumptions.statsAll(spaceId),
-        queryKeys.consumptions.years(spaceId),
-        queryKeys.limits.all(spaceId),
-        // The first entry of a resource creates its meter.
-        queryKeys.meters.all(spaceId),
-      );
+      await invalidateEntries(client, spaceId);
 
       const date = variables.consumption.date;
       if (!date) {

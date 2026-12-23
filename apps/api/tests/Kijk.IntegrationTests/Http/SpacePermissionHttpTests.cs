@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Kijk.Application.Consumptions.Record;
+using Kijk.Application.Consumptions.RecordReadings;
 using Kijk.Application.Consumptions.Update;
 using Kijk.Application.Dashboard.Queries;
 using Kijk.Application.Imports.Settings;
@@ -292,6 +293,31 @@ public class SpacePermissionHttpTests
         await Assert.That(stored.Name).IsEqualTo("Reading");
         await Assert.That(stored.Value).IsEqualTo(10m);
         await Assert.That(stored.Date).IsEqualTo(fixture.Consumption.Date);
+    }
+
+    [Test]
+    [Arguments("empty")]
+    [Arguments("duplicate")]
+    [Arguments("value")]
+    [Arguments("replacement")]
+    [Arguments("date")]
+    public async Task InvalidReadingsAreRejectedWithoutSaving(string field)
+    {
+        var fixture = await CreateFixtureAsync("Member");
+        await using var host = await SpaceApiHost.StartAsync(fixture.User.AuthId);
+        var reading = new MeterReadingRequest(
+            fixture.Resource.Id,
+            field == "value" ? -1 : 20,
+            Replacement: field == "replacement" ? new MeterReplacementRequest(-1, 0) : null);
+        var request = new RecordReadingsRequest(
+            field == "date" ? DateTime.UtcNow.AddDays(2) : DateTime.UtcNow.Date,
+            field switch { "empty" => [], "duplicate" => [reading, reading], _ => [reading] });
+
+        using var response = await host.Client.PostAsJsonAsync($"/api/spaces/{fixture.Space.Id}/consumptions/readings", request);
+
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        await using var verification = PostgreSqlTestDatabase.CreateDbContext();
+        await Assert.That(await verification.Consumptions.CountAsync()).IsEqualTo(1);
     }
 
     [Test]

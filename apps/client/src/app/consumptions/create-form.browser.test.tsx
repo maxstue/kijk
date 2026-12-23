@@ -70,7 +70,6 @@ test('asks for the meter only when the resource has several and uses its own pre
     await screen.getByRole('option', { name: option }).click();
   };
 
-  await screen.getByRole('textbox', { name: 'Name' }).fill('January');
   await select(/^Entry type/, 'Consumption since previous reading');
   await screen.getByRole('spinbutton').fill('5');
   await select('Resource', 'Gas (m³)');

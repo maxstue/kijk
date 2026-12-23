@@ -8,6 +8,7 @@ using Kijk.Application.Consumptions.Import;
 using Kijk.Application.Consumptions.ImportTemplate;
 using Kijk.Application.Consumptions.List;
 using Kijk.Application.Consumptions.Record;
+using Kijk.Application.Consumptions.RecordReadings;
 using Kijk.Application.Consumptions.Shared;
 using Kijk.Application.Consumptions.Statistics;
 using Kijk.Application.Consumptions.Update;
@@ -82,6 +83,11 @@ public class ConsumptionsEndpoints : IEndpointGroup
             .RequireSpacePermission(SpacePermissions.Consumptions.Record)
             .WithRequestValidation<CreateConsumptionRequest>()
             .WithSummary("Creates a new consumption");
+
+        group.MapPost("/readings", RecordReadings).WithName("Consumptions.RecordReadings")
+            .RequireSpacePermission(SpacePermissions.Consumptions.Record)
+            .WithRequestValidation<RecordReadingsRequest>()
+            .WithSummary("Records the readings of several meters; all or none");
 
         group.MapPut("/{id:guid}", Update).WithName("Consumptions.Update")
             .RequireSpacePermission(SpacePermissions.Consumptions.Record)
@@ -224,6 +230,22 @@ public class ConsumptionsEndpoints : IEndpointGroup
         return result.IsError
             ? TypedResults.Problem(result.Error.ToProblemDetails())
             : TypedResults.CreatedAtRoute(result.Value, "Consumptions.Details", new { id = result.Value.Id });
+    }
+
+    /// <summary>
+    /// Records the readings of several meters.
+    /// </summary>
+    /// <param name="request">The request body.</param>
+    /// <param name="handler">The handler.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>The created entries, or a problem response when a reading is invalid.</returns>
+    private static async Task<Results<Ok<List<ConsumptionResponse>>, ProblemHttpResult>> RecordReadings(
+        RecordReadingsRequest request,
+        RecordReadingsHandler handler,
+        CancellationToken cancellationToken)
+    {
+        var result = await handler.HandleAsync(request, cancellationToken);
+        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
     }
 
     /// <summary>

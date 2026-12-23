@@ -1,0 +1,188 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as consumptionsOptions from '@kijk/api/consumptions/options';
+import * as metersOptions from '@kijk/api/meters/options';
+import * as resourcesOptions from '@kijk/api/resources/options';
+import { SpacePermissions } from '@kijk/api/spaces/permissions';
+import { Button } from '@kijk/ui/components/button';
+import { SpinnerIcon } from '@kijk/ui/components/icons';
+import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
+import type { ReactNode } from 'react';
+import { useState } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
+import { toast } from 'sonner';
+
+import { DatePicker } from '@/app/consumptions/date-picker';
+import { createReadingRows } from '@/app/consumptions/helpers';
+import { ReadingRow } from '@/app/consumptions/reading-row';
+import type { ReadingsFormSchema } from '@/app/consumptions/schemas';
+import { createReadingsSchema } from '@/app/consumptions/schemas';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/shared/components/form';
+import { useSpaceId } from '@/shared/hooks/use-active-space';
+import { useSpacePermission } from '@/shared/hooks/use-space-permission';
+
+interface Props {
+  initialDate: Date;
+  /** Called with the day of the readings after they were saved. */
+  onSaved: (date: Date) => void;
+}
+
+/** Form to enter the readings of all meters at once; meters without a value are skipped. */
+export function ReadingsForm({ initialDate, onSaved }: Props) {
+  const spaceId = useSpaceId();
+  const canRecord = useSpacePermission(SpacePermissions.consumptions.record);
+  // The previous reading of a meter can be from any year.
+  const { data: consumptions } = useSuspenseQuery(consumptionsOptions.listQueryOptions(spaceId));
+  const { data: meters } = useSuspenseQuery(metersOptions.listQueryOptions(spaceId));
+  const { data: resources } = useSuspenseQuery(resourcesOptions.listQueryOptions(spaceId));
+  const { isPending, mutate } = useMutation(consumptionsOptions.recordReadingsMutationOptions(spaceId));
+
+  // Fixed while the form is open, because the form values refer to the rows by position.
+  const [rows] = useState(() => createReadingRows(meters, resources.items));
+  const indexedRows = rows.map((row, index) => ({ index, row }));
+  const rooms = [
+    ...Map.groupBy(
+      indexedRows.filter(({ row }) => row.meter),
+      ({ row }) => row.meter?.room ?? '',
+    ),
+  ];
+  const unusedRows = indexedRows.filter(({ row }) => !row.meter);
+  const [showUnused, setShowUnused] = useState(rooms.length === 0);
+
+  const form = useForm<ReadingsFormSchema>({
+    defaultValues: {
+      date: initialDate,
+      readings: rows.map(({ meter, resource }) => ({
+        resourceId: resource.id,
+        meterId: meter?.id,
+        value: undefined,
+        replaced: false,
+        finalReading: undefined,
+        initialReading: 0,
+      })),
+    },
+    mode: 'onTouched',
+    resolver: zodResolver(createReadingsSchema(consumptions)),
+  });
+  const readings = useWatch({ control: form.control, name: 'readings' });
+  const enteredCount = readings.filter((reading) => reading.value !== undefined).length;
+
+  function onSubmit({ date, readings }: ReadingsFormSchema) {
+    const entered = readings.flatMap(({ finalReading, initialReading, meterId, replaced, resourceId, value }) =>
+      value === undefined
+        ? []
+        : {
+            resourceId,
+            meterId,
+            value,
+            replacement:
+              replaced && finalReading !== undefined && initialReading !== undefined
+                ? { finalReading, initialReading }
+                : null,
+          },
+    );
+    mutate(
+      { date, readings: entered },
+      {
+        onError: (error) => toast.error(error.name, { description: error.message }),
+        onSuccess: () => {
+          toast.success(entered.length === 1 ? '1 reading saved' : `${entered.length} readings saved`);
+          onSaved(date);
+        },
+      },
+    );
+  }
+
+  if (rows.length === 0) {
+    return (
+      <p className='text-muted-foreground rounded-lg border border-dashed px-4 py-8 text-center text-sm'>
+        There is nothing to read yet. Add a <ResourcesLink>resource</ResourcesLink> first.
+      </p>
+    );
+  }
+
+  return (
+    <Form {...form}>
+      <form className='space-y-6' noValidate onSubmit={form.handleSubmit(onSubmit)}>
+        <FormField
+          control={form.control}
+          name='date'
+          render={({ field, fieldState }) => (
+            <FormItem>
+              <FormLabel>Date of the readings</FormLabel>
+              <FormControl>
+                <DatePicker
+                  date={field.value}
+                  setDate={(date) => {
+                    field.onChange(date);
+                    // The previous readings depend on the date.
+                    form.clearErrors('readings');
+                  }}
+                />
+              </FormControl>
+              {fieldState.error ? <FormMessage /> : null}
+            </FormItem>
+          )}
+        />
+        {rooms.map(([room, roomRows]) => (
+          <ReadingSection key={room} title={room || (rooms.length > 1 ? 'Without a room' : 'Meters')}>
+            {roomRows.map(({ index, row }) => (
+              <ReadingRow key={row.meter?.id} consumptions={consumptions} index={index} row={row} />
+            ))}
+          </ReadingSection>
+        ))}
+        {unusedRows.length > 0 && showUnused ? (
+          <ReadingSection title='Not recorded yet'>
+            {unusedRows.map(({ index, row }) => (
+              <ReadingRow key={row.resource.id} consumptions={consumptions} index={index} row={row} />
+            ))}
+          </ReadingSection>
+        ) : null}
+        {unusedRows.length > 0 && !showUnused ? (
+          <Button type='button' variant='outline' onClick={() => setShowUnused(true)}>
+            Show {unusedRows.length} more {unusedRows.length === 1 ? 'resource' : 'resources'}
+          </Button>
+        ) : null}
+        <p className='text-muted-foreground text-sm'>
+          Empty meters are skipped. Is one missing? Add it under <ResourcesLink>Resources</ResourcesLink>.
+        </p>
+        <Button
+          className='max-sm:w-full'
+          disabled={!canRecord || isPending || enteredCount === 0}
+          title={canRecord ? undefined : 'Your role in this space does not allow recording consumptions'}
+          type='submit'
+        >
+          {isPending ? <SpinnerIcon className='size-5 animate-spin' /> : null}
+          {enteredCount > 1 ? `Save ${enteredCount} readings` : 'Save reading'}
+        </Button>
+      </form>
+    </Form>
+  );
+}
+
+interface ReadingSectionProps {
+  children: ReactNode;
+  title: string;
+}
+
+function ReadingSection({ children, title }: ReadingSectionProps) {
+  return (
+    <section aria-label={title} className='space-y-2'>
+      <h3 className='text-sm font-medium'>{title}</h3>
+      <div className='divide-y rounded-lg border'>{children}</div>
+    </section>
+  );
+}
+
+interface ResourcesLinkProps {
+  children: ReactNode;
+}
+
+function ResourcesLink({ children }: ResourcesLinkProps) {
+  const spaceId = useSpaceId();
+  return (
+    <Link className='underline underline-offset-4' params={{ spaceId }} to='/$spaceId/consumptions/resources'>
+      {children}
+    </Link>
+  );
+}

@@ -13,13 +13,13 @@ import { toast } from 'sonner';
 import {
   ConsumptionDateField,
   ConsumptionMeterField,
-  ConsumptionNameField,
   ConsumptionResetField,
   ConsumptionResourceField,
   ConsumptionRunningTotal,
   ConsumptionValueField,
   ConsumptionValueTypeField,
 } from '@/app/consumptions/form-fields';
+import { getEntryDate } from '@/app/consumptions/helpers';
 import type { ConsumptionCreateFormSchema } from '@/app/consumptions/schemas';
 import { consumptionCreateSchema } from '@/app/consumptions/schemas';
 import { Form, FormField } from '@/shared/components/form';
@@ -28,7 +28,6 @@ import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
 import type { Consumption } from '@/shared/types/domain';
 import { ValueTypes } from '@/shared/types/domain';
-import { getMonthNumber } from '@/shared/utils/months';
 const route = getRouteApi('/_authenticated/_app/$spaceId/consumptions/_overview');
 
 interface Props {
@@ -43,16 +42,11 @@ export function ConsumptionCreateForm({ consumptions, onClose }: Props) {
   const { isPending, mutate } = useMutation(consumptionsOptions.recordMutationOptions(spaceId));
   const { month, year } = route.useSearch();
 
-  const [creationDate] = useState(() => {
-    const monthIndex = getMonthNumber(month) - 1;
-    const lastDay = new Date(year, monthIndex + 1, 0).getDate();
-    return new Date(year, monthIndex, Math.min(new Date().getDate(), lastDay));
-  });
+  const [creationDate] = useState(() => getEntryDate(year, month));
 
   const form = useForm({
     defaultValues: {
       date: creationDate,
-      name: '',
       resourceId: undefined,
       meterId: undefined,
       value: 0,
@@ -89,7 +83,6 @@ export function ConsumptionCreateForm({ consumptions, onClose }: Props) {
     <Suspense fallback={<Loader />}>
       <Form {...form}>
         <form className='flex flex-col gap-4' onSubmit={form.handleSubmit(onSubmit, handleError)} noValidate>
-          <FormField control={form.control} name='name' render={(props) => <ConsumptionNameField {...props} />} />
           <ErrorBoundary fallback={<div className='text-destructive-foreground'>Error loading resources</div>}>
             <div>
               <FormField

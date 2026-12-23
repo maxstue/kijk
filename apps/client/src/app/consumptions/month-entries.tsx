@@ -51,7 +51,8 @@ interface MonthEntryProps {
 function MonthEntry({ entry }: MonthEntryProps) {
   const { calculatedMeterReading, meter, name, resource } = entry;
   const details = [
-    meter.name ? name : null,
+    // Entries without an own name carry the one of their resource.
+    meter.name && name !== resource.name ? name : null,
     format(parseISO(entry.date), 'dd.MM.yyyy'),
     calculatedMeterReading == null
       ? null

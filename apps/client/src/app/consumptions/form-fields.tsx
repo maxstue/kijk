@@ -5,13 +5,12 @@ import { Input } from '@kijk/ui/components/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@kijk/ui/components/select';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@kijk/ui/components/tooltip';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { format } from 'date-fns';
 import { InfoIcon } from 'lucide-react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import type { ControllerRenderProps, FieldPath } from 'react-hook-form';
 
 import { DatePicker } from '@/app/consumptions/date-picker';
-import { getSelectableMeters } from '@/app/consumptions/helpers';
+import { findPreviousReading, getSelectableMeters } from '@/app/consumptions/helpers';
 import { ResourceUnit } from '@/app/consumptions/resource-unit';
 import type { ConsumptionCreateFormSchema, ConsumptionUpdateFormSchema } from '@/app/consumptions/schemas';
 import { FormControl, FormItem, FormLabel, FormMessage } from '@/shared/components/form';
@@ -54,13 +53,10 @@ export function ConsumptionRunningTotal({ consumptions, excludeId }: RunningTota
     data: { items: resources },
   } = useSuspenseQuery(resourcesOptions.listQueryOptions(spaceId));
   const resource = resources.find((item) => item.id === resourceId);
-  const entryDate = date instanceof Date ? format(date, 'yyyy-MM-dd') : '';
-  const previousEntry = consumptions.find(
-    (item) =>
-      item.id !== excludeId &&
-      item.meter.id === meterId &&
-      item.date.slice(0, 10) <= entryDate &&
-      item.calculatedMeterReading != null,
+  const previousEntry = findPreviousReading(
+    consumptions.filter((item) => item.id !== excludeId),
+    meterId,
+    date,
   );
   const numericValue = Number(value);
   // A meter reading is the total itself; a relative value adds to the previous reading, if there is one.
@@ -77,22 +73,6 @@ export function ConsumptionRunningTotal({ consumptions, excludeId }: RunningTota
       <span className='text-right font-medium tabular-nums'>{Number.isFinite(total) ? total : '—'}</span>
       {Number.isFinite(total) ? <ResourceUnit type={resource} /> : <span />}
     </div>
-  );
-}
-
-/** Name input of the consumption forms. */
-export function ConsumptionNameField<TFormValues extends ConsumptionFormValues>({
-  className,
-  field,
-}: FieldProps<TFormValues, 'name'>) {
-  return (
-    <FormItem className={className}>
-      <FormLabel>Name</FormLabel>
-      <FormControl>
-        <Input placeholder='Name' {...field} />
-      </FormControl>
-      <FormMessage />
-    </FormItem>
   );
 }
 

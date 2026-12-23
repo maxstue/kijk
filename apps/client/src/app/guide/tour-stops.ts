@@ -62,7 +62,7 @@ export function getTourStops(
             destination: 'consumptions',
             title: 'Record a reading or consumption',
             description:
-              'Add consumption opens the entry form. A meter reading is cumulative: the first establishes a baseline, later readings determine usage. A consumption value records an amount used directly. The tour does not open or submit the form.',
+              'Enter readings lists all your meters on one page. A meter reading is cumulative: the first establishes a baseline, later readings determine usage. Add consumption records a single entry, for example an amount used directly. The tour does not open or submit a form.',
           });
         }
         break;

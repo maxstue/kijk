@@ -1,6 +1,7 @@
 import * as consumptionsOptions from '@kijk/api/consumptions/options';
 import * as limitsOptions from '@kijk/api/limits/options';
 import { SpacePermissions } from '@kijk/api/spaces/permissions';
+import { Button } from '@kijk/ui/components/button';
 import {
   Dialog,
   DialogContent,
@@ -12,8 +13,9 @@ import {
 import { Skeleton } from '@kijk/ui/components/skeleton';
 import { Tabs, TabsList, TabsTrigger } from '@kijk/ui/components/tabs';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { Outlet, createFileRoute } from '@tanstack/react-router';
+import { Link, Outlet, createFileRoute } from '@tanstack/react-router';
 import { zodValidator } from '@tanstack/zod-adapter';
+import { Plus } from 'lucide-react';
 import { Suspense, useState } from 'react';
 import { z } from 'zod';
 
@@ -26,7 +28,6 @@ import { ConsumptionMonthView } from '@/app/consumptions/month-view';
 import { ConsumptionYearSwitcher } from '@/app/consumptions/year-switcher';
 import { LimitWarnings } from '@/app/limits/warnings';
 import { NotFound } from '@/shared/components/not-found';
-import { PageAddButton } from '@/shared/components/page-header';
 import { PageToolbarControls, PageToolbarActions, PageToolbar } from '@/shared/components/page-toolbar';
 import { Loader } from '@/shared/components/ui/loaders/loader';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
@@ -105,15 +106,15 @@ function UsagePage() {
             )}
           </Suspense>
         </PageToolbarControls>
-        <PageToolbarActions>
+        <PageToolbarActions className='flex-wrap justify-end'>
           <ConsumptionImportDialog />
           <Dialog open={showDialog} onOpenChange={setShowDialog}>
             <DialogTrigger
               render={
-                <PageAddButton
-                  data-guide='consumption-create'
+                <Button
                   disabled={!canRecord}
                   title={canRecord ? undefined : 'Your role in this space does not allow recording consumptions'}
+                  variant='outline'
                 />
               }
             >
@@ -127,6 +128,15 @@ function UsagePage() {
               <ConsumptionCreateForm consumptions={yearlyConsumptions} onClose={handleClose} />
             </DialogContent>
           </Dialog>
+          {canRecord ? (
+            <Button
+              data-guide='consumption-create'
+              nativeButton={false}
+              render={<Link params={{ spaceId }} search={{ month, year }} to='/$spaceId/consumptions/readings' />}
+            >
+              <Plus /> Enter readings
+            </Button>
+          ) : null}
         </PageToolbarActions>
       </PageToolbar>
       <LimitWarnings />

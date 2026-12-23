@@ -50,7 +50,7 @@ public class RecordHandler(IAppDbContext dbContext, CurrentUser currentUser, Tim
         }
 
         var consumption = Consumption.Create(
-            request.Name,
+            request.Name ?? resource.Name,
             meter.Value,
             request.Date,
             new ConsumptionReading(
