@@ -19,7 +19,7 @@ public static class MonthParser
         }
 
         return DateTime.TryParseExact(month, "MMMM", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
-            ? new MonthYear(new DateTime(year, parsed.Month, 1))
+            ? new MonthYear(new DateTime(year, parsed.Month, 1, 0, 0, 0, DateTimeKind.Utc))
             : Error.Validation($"Month '{month}' is invalid");
     }
 }
