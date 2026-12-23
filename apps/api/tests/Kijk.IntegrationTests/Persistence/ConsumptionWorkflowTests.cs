@@ -49,17 +49,18 @@ public partial class ConsumptionWorkflowTests
     }
 
     [Test]
-    public async Task GetByYearMonthReturnsNewestConsumptionFirst()
+    public async Task ListReturnsTheYearWithTheNewestConsumptionFirst()
     {
         await using var dbContext = PostgreSqlTestDatabase.CreateDbContext();
         var fixture = await CreateFixtureAsync(dbContext);
         var create = CreateHandler(dbContext, fixture.CurrentUser, TimeProvider.System);
 
+        await CreateAsync(create, "Last year", 10m, CreateConsumptionValueTypes.Relative, fixture.Resource.Id, UtcDate(2025, 12, 31));
         await CreateAsync(create, "Earlier", 10m, CreateConsumptionValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 9, 1));
         await CreateAsync(create, "Later", 20m, CreateConsumptionValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 9, 20));
 
         var result = await new ListHandler(dbContext, fixture.CurrentUser)
-            .HandleAsync(2026, "September", CancellationToken.None);
+            .HandleAsync(2026, CancellationToken.None);
 
         await Assert.That(result.IsSuccess).IsTrue();
         await Assert.That(result.Value.Count).IsEqualTo(2);

@@ -1,4 +1,4 @@
-using System.Globalization;
+using Kijk.Application.Consumptions.Shared;
 using Kijk.Application.Shared.Persistence;
 using Kijk.Shared;
 
@@ -14,16 +14,17 @@ public class StatisticsHandler(IAppDbContext dbContext, CurrentUser currentUser)
     /// <param name="year">The selected year.</param>
     /// <param name="month">The selected month as English month name.</param>
     /// <param name="cancellationToken">The request cancellation token.</param>
-    /// <returns>The statistics, or a validation error for an invalid month.</returns>
+    /// <returns>The statistics, or a validation error for an invalid year or month.</returns>
     public async Task<Result<GetStatsConsumptionsResponseWrapper>> HandleAsync(int year, string month, CancellationToken cancellationToken)
     {
-        if (!DateTime.TryParseExact(month, "MMMM", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedMonth))
+        var period = MonthParser.Parse(year, month);
+        if (period.IsError)
         {
-            return Error.Validation($"Month '{month}' is invalid");
+            return period.Error;
         }
 
         var yearEnd = new DateTime(year + 1, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-        var selected = new DateTime(year, parsedMonth.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+        var selected = period.Value.Value;
         var next = selected.AddMonths(1);
         var previous = selected.AddMonths(-1);
         var lastYear = selected.AddYears(-1);

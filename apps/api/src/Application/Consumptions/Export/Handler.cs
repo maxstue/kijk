@@ -1,4 +1,3 @@
-using System.Globalization;
 using Kijk.Application.Consumptions.Shared;
 using Kijk.Application.Shared.Persistence;
 using Kijk.Shared;
@@ -42,20 +41,19 @@ public sealed class ExportHandler(IAppDbContext dbContext, CurrentUser currentUs
     /// <returns>The generated CSV file, or a validation error.</returns>
     public async Task<Result<ConsumptionCsvExport>> MonthAsync(int year, string month, CancellationToken cancellationToken)
     {
-        if (year is < 1 or > 9999)
+        var period = MonthParser.Parse(year, month);
+        if (period.IsError)
         {
-            return Error.Validation($"Year '{year}' is invalid.");
+            return period.Error;
         }
 
-        if (!DateTime.TryParseExact(month, "MMMM", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedMonth))
-        {
-            return Error.Validation($"Month '{month}' is invalid.");
-        }
+        var start = period.Value.Value;
+        var end = start.AddMonths(1);
 
         var consumptions = await dbContext.Consumptions
             .AsNoTracking()
             .Where(item => item.SpaceId == currentUser.ActiveSpaceId)
-            .Where(item => item.Date.Year == year && item.Date.Month == parsedMonth.Month)
+            .Where(item => item.Date >= start && item.Date < end)
             .OrderByDescending(item => item.Date)
             // Entries of one day keep their order, which decides the calculation after a meter replacement.
             .ThenBy(item => item.CreatedAt)
@@ -63,7 +61,7 @@ public sealed class ExportHandler(IAppDbContext dbContext, CurrentUser currentUs
             .ToResponse()
             .ToListAsync(cancellationToken);
 
-        var fileName = $"consumptions-{year:D4}-{parsedMonth.Month:D2}.csv";
+        var fileName = $"consumptions-{start:yyyy-MM}.csv";
         return new ConsumptionCsvExport(ConsumptionCsvWriter.Write(consumptions), fileName);
     }
 }

@@ -11,6 +11,11 @@ export function getSelectableMeters(meters: Meter[], resourceId?: string, curren
   );
 }
 
+/** Month (1-12) of an entry; its date is a UTC calendar day. */
+export function getEntryMonth(consumption: Consumption) {
+  return Number(consumption.date.slice(5, 7));
+}
+
 /** Date a new entry starts with: the last day of the month, but at most today. */
 export function getEntryDate(year: number, month: Months, today = new Date()) {
   const lastDay = new Date(year, getMonthNumber(month), 0);

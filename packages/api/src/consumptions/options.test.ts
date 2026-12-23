@@ -76,7 +76,7 @@ test('deleting the last reading of a year refreshes the available years', async 
 test('an import refreshes consumption data of its space only when rows were saved', async () => {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
   const keys = [
-    queryKeys.consumptions.by('space', '2026', 'January'),
+    queryKeys.consumptions.by('space', '2026'),
     queryKeys.consumptions.stats('space', '2026', 'January'),
     queryKeys.consumptions.years('space'),
     queryKeys.limits.list('space'),

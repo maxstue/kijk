@@ -1,5 +1,6 @@
 import { MONTHS } from '@kijk/api/months';
 
+import { getEntryMonth } from '@/app/consumptions/helpers';
 import type { Consumption } from '@/shared/types/domain';
 import { getMeterLabel } from '@/shared/utils/meters';
 
@@ -71,8 +72,7 @@ function createColumns(
 }
 
 function sumByMonth(consumptions: Consumption[]) {
-  // The date of an entry is a UTC calendar day.
-  const byMonth = Map.groupBy(consumptions, (item) => Number(item.date.slice(5, 7)));
+  const byMonth = Map.groupBy(consumptions, getEntryMonth);
   return MONTHS.map((_, index) =>
     byMonth.get(index + 1)?.reduce((total, item) => total + Number(item.calculatedConsumption), 0),
   );

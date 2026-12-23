@@ -3397,7 +3397,6 @@ export type ConsumptionsListPath = {
 export type ConsumptionsListQuery = {
   /** Format: `int32` */
   year?: number | string;
-  month?: string;
 };
 
 export type ConsumptionsListStatus200 = ConsumptionResponse[];

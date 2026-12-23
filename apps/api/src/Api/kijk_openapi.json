@@ -1909,7 +1909,7 @@
         "tags": [
           "Consumptions"
         ],
-        "summary": "Gets all consumptions for the current user by year, month and type",
+        "summary": "Gets all consumptions for the current user by year",
         "operationId": "Consumptions.List",
         "parameters": [
           {
@@ -1932,13 +1932,6 @@
                 "string"
               ],
               "format": "int32"
-            }
-          },
-          {
-            "name": "month",
-            "in": "query",
-            "schema": {
-              "type": "string"
             }
           }
         ],

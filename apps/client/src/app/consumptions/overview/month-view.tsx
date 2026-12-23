@@ -10,6 +10,7 @@ import type { Consumption } from '@/shared/types/domain';
 import { formatMonthYear, getMonthNumber, type Months } from '@/shared/utils/months';
 
 interface Props {
+  /** Entries of the month. */
   consumptions: Consumption[];
   month: Months;
   /** Only shows this resource. */

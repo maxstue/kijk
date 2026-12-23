@@ -81,8 +81,10 @@ function seedQueryClient(client: QueryClient) {
     entry('bathroom', water, { name: 'Cold', room: 'Bathroom' }, 660),
     entry('electricity', electricity, {}, 3507),
   ];
-  client.setQueryData(queryKeys.consumptions.by('space', '2026', 'november'), entries);
-  client.setQueryData(queryKeys.consumptions.by('space', '2026'), entries);
+  client.setQueryData(queryKeys.consumptions.by('space', '2026'), [
+    ...entries,
+    { ...entry('october', water, { name: 'Attic' }, 80), date: '2026-10-31T00:00:00Z' },
+  ]);
   client.setQueryData(queryKeys.consumptions.years('space'), { years: [2026] });
   client.setQueryData(queryKeys.limits.list('space'), listPage([]));
   client.setQueryData(queryKeys.consumptions.stats('space', '2026', 'november'), {

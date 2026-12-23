@@ -89,7 +89,6 @@ function seedQueryClient(client: QueryClient) {
     entry(electricity, null, '2026-01-31', 90),
   ];
   client.setQueryData(queryKeys.consumptions.by('space', '2026'), january);
-  client.setQueryData(queryKeys.consumptions.by('space', '2026', 'january'), january);
   client.setQueryData(queryKeys.consumptions.stats('space', '2026', 'january'), { stats: [] });
   client.setQueryData(queryKeys.consumptions.years('space'), { years: [2026, 2025] });
   client.setQueryData(queryKeys.limits.list('space'), listPage([]));
