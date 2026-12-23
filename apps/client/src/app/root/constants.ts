@@ -15,8 +15,6 @@ interface MainNavItem {
   url: string;
   icon: typeof HousePlugIcon;
   isActive: boolean;
-  /** Only highlight on the exact URL, e.g. when sibling pages live below it. */
-  exact?: boolean;
 }
 
 interface MainNavGroup {
@@ -29,14 +27,14 @@ export const mainNavGroups = [
   {
     label: 'Overview',
     items: [
-      { icon: LayoutDashboardIcon, isActive: true, title: 'Home', url: '/$spaceId', exact: true },
+      { icon: LayoutDashboardIcon, isActive: true, title: 'Home', url: '/$spaceId' },
       { icon: ChartAreaIcon, isActive: false, title: 'Analytics', url: '/analytics' },
     ],
   },
   {
     label: 'Consumption',
     items: [
-      { icon: HousePlugIcon, isActive: true, title: 'Consumptions', url: '/$spaceId/consumptions', exact: true },
+      { icon: HousePlugIcon, isActive: true, title: 'Consumptions', url: '/$spaceId/consumptions' },
       { icon: TriangleAlertIcon, isActive: true, title: 'Limits', url: '/$spaceId/consumptions/limits' },
       { icon: HousePlugIcon, isActive: true, title: 'Resources', url: '/$spaceId/consumptions/resources' },
     ],

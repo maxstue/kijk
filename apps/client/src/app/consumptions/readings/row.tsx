@@ -4,9 +4,10 @@ import { format, parseISO } from 'date-fns';
 import type { ControllerRenderProps } from 'react-hook-form';
 import { useFormContext, useWatch } from 'react-hook-form';
 
-import type { ReadingRow as Row } from '@/app/consumptions/helpers';
-import { calculateReadingConsumption, findPreviousReading } from '@/app/consumptions/helpers';
-import type { ReadingsFormSchema } from '@/app/consumptions/schemas';
+import { findPreviousReading } from '@/app/consumptions/helpers';
+import type { ReadingRow as Row } from '@/app/consumptions/readings/helpers';
+import { calculateReadingConsumption } from '@/app/consumptions/readings/helpers';
+import type { ReadingsFormSchema } from '@/app/consumptions/readings/schemas';
 import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/shared/components/form';
 import { ResourceIcon } from '@/shared/components/resource-icon';
 import type { Consumption } from '@/shared/types/domain';
@@ -52,7 +53,7 @@ export function ReadingRow({ consumptions, index, row: { meter, resource } }: Pr
                       ? `Last ${previous.toLocaleString()} ${resource.unit} · ${format(parseISO(previousEntry.date), 'dd.MM.yyyy')}`
                       : 'The first reading is the starting point'}
                   </FormDescription>
-                  {previousEntry ? (
+                  {previousEntry || reading.replaced ? (
                     <Button
                       className='text-muted-foreground h-6 px-0 text-xs underline'
                       type='button'

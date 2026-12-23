@@ -2,7 +2,8 @@ import { queryKeys } from '@kijk/api/query-keys';
 import { SpacePermissions } from '@kijk/api/spaces/permissions';
 import type { QueryClient } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
-import { expect, test } from 'vite-plus/test';
+import { expect, onTestFinished, test, vi } from 'vite-plus/test';
+import { page } from 'vite-plus/test/browser';
 
 import { Route as overviewRoute } from '@/routes/_authenticated/_app/$spaceId/consumptions/_overview/route';
 import { listPage } from '@/test/list-page';
@@ -48,11 +49,11 @@ function seedQueryClient(client: QueryClient) {
   client.setQueryData(queryKeys.resources.list('space'), listPage(resources));
 }
 
-const renderPage = () =>
+const renderPage = (seed = seedQueryClient, period = 'month=january&year=2026') =>
   renderRoute({
-    initialEntry: '/space/consumptions/readings?month=january&year=2026',
+    initialEntry: `/space/consumptions/readings?${period}`,
     overviewRoute,
-    seedQueryClient,
+    seedQueryClient: seed,
   });
 
 test('saves the filled meters together and returns to the month of the readings', async () => {
@@ -125,4 +126,72 @@ test('rejects a reading below the last one unless the meter was replaced', async
   // Nothing was saved, so the entered values stay.
   await expect.element(power.getByRole('spinbutton', { name: 'Electricity' })).toHaveValue(7);
   expect(router.state.location.pathname).toBe('/space/consumptions/readings');
+});
+
+test('asks before entered readings are lost by leaving the page', async () => {
+  const { router, screen } = await renderPage();
+  const cold = screen.getByRole('spinbutton', { name: 'Water · Cold' });
+  await cold.fill('660');
+
+  await screen.getByRole('link', { name: 'Consumptions' }).click();
+  await screen.getByRole('button', { name: 'Keep editing' }).click();
+  await expect.element(screen.getByRole('alertdialog')).not.toBeInTheDocument();
+  await expect.element(cold).toHaveValue(660);
+  expect(router.state.location.pathname).toBe('/space/consumptions/readings');
+
+  await screen.getByRole('link', { name: 'Consumptions' }).click();
+  await screen.getByRole('button', { name: 'Discard' }).click();
+  await expect.poll(() => router.state.location.pathname).toBe('/space/consumptions');
+  expect(router.state.location.search).toMatchObject({ month: 'january', year: 2026 });
+});
+
+test('leaves without a question while nothing was entered', async () => {
+  const { router, screen } = await renderPage();
+  await screen.getByRole('link', { name: 'Consumptions' }).click();
+  await expect.poll(() => router.state.location.pathname).toBe('/space/consumptions');
+});
+
+test('loads outdated meters again before the rows are built', async () => {
+  const gasMeter = { id: gasId, resourceId: gasId, name: null, room: 'Cellar', isArchived: false };
+  worker.use(http.get(`${api}/meters`, () => HttpResponse.json([...meters, gasMeter])));
+  const { screen } = await renderPage((client) => {
+    seedQueryClient(client);
+    void client.invalidateQueries({ queryKey: queryKeys.meters.all('space') });
+  });
+  await expect.element(screen.getByRole('region', { name: 'Cellar' })).toBeVisible();
+});
+
+test('starts with today when the selected month is in the future', async () => {
+  vi.useFakeTimers({ now: new Date(2026, 10, 12, 9), toFake: ['Date'] });
+  onTestFinished(() => void vi.useRealTimers());
+  const { screen } = await renderPage(undefined, 'month=december&year=2026');
+  await expect.element(screen.getByRole('button', { name: 'November 12th, 2026' })).toBeVisible();
+});
+
+test('a replacement can be undone after choosing a day before the first reading', async () => {
+  const { screen } = await renderPage();
+  const power = screen.getByRole('region', { name: 'Without a room' });
+  await power.getByRole('button', { name: 'Meter replaced?' }).click();
+  await screen.getByRole('button', { name: 'January 31st, 2026' }).click();
+  await screen.getByRole('button', { name: /previous month/i }).click();
+  await screen.getByRole('button', { name: /December 15th, 2025/ }).click();
+
+  await power.getByRole('button', { name: 'Undo replacement' }).click();
+  await expect.element(power.getByText('Last reading of the old meter')).not.toBeInTheDocument();
+});
+
+test('the navigation highlights Consumptions on the page below it', async () => {
+  await page.viewport(1280, 900);
+  onTestFinished(() => page.viewport(414, 896));
+  const { screen } = await renderRoute({
+    initialEntry: '/space/consumptions/readings',
+    overviewRoute,
+    preserveAppLayout: true,
+    seedQueryClient,
+  });
+  await expect
+    .element(screen.getByRole('link', { name: 'Consumptions' }).first())
+    .toHaveAttribute('aria-current', 'page');
+  await expect.element(screen.getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current');
+  await expect.element(screen.getByRole('link', { name: 'Limits' })).not.toHaveAttribute('aria-current');
 });

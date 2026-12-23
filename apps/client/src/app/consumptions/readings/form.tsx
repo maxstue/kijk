@@ -13,17 +13,18 @@ import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { DatePicker } from '@/app/consumptions/date-picker';
-import { createReadingRows } from '@/app/consumptions/helpers';
-import { ReadingRow } from '@/app/consumptions/reading-row';
-import type { ReadingsFormSchema } from '@/app/consumptions/schemas';
-import { createReadingsSchema } from '@/app/consumptions/schemas';
+import { createReadingRows } from '@/app/consumptions/readings/helpers';
+import { LeaveGuard } from '@/app/consumptions/readings/leave-guard';
+import { ReadingRow } from '@/app/consumptions/readings/row';
+import type { ReadingsFormSchema } from '@/app/consumptions/readings/schemas';
+import { createReadingsSchema } from '@/app/consumptions/readings/schemas';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/shared/components/form';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
 
 interface Props {
   initialDate: Date;
-  /** Called with the day of the readings after they were saved. */
+  /** Called with the day of the readings after they were saved; its navigation has to ignore the leave guard. */
   onSaved: (date: Date) => void;
 }
 
@@ -103,6 +104,7 @@ export function ReadingsForm({ initialDate, onSaved }: Props) {
 
   return (
     <Form {...form}>
+      <LeaveGuard enabled={enteredCount > 0} />
       <form className='space-y-6' noValidate onSubmit={form.handleSubmit(onSubmit)}>
         <FormField
           control={form.control}

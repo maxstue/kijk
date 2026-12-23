@@ -1,0 +1,44 @@
+import { expect, test } from 'vite-plus/test';
+
+import type { Meter, Resource } from '@/shared/types/domain';
+
+import { calculateReadingConsumption, createReadingRows } from './helpers';
+
+test.each([
+  { name: 'difference', reading: { replaced: false, value: 120 }, expected: 20 },
+  { name: 'lower value', reading: { replaced: false, value: 99 }, expected: undefined },
+  { name: 'no value', reading: { replaced: false }, expected: undefined },
+  {
+    name: 'old and new meter',
+    reading: { replaced: true, finalReading: 110, initialReading: 2, value: 7 },
+    expected: 15,
+  },
+  { name: 'open final reading', reading: { replaced: true, initialReading: 0, value: 7 }, expected: undefined },
+])('consumption since the previous reading: $name', ({ reading, expected }) => {
+  expect(calculateReadingConsumption(reading, 100)).toBe(expected);
+  expect(calculateReadingConsumption(reading, undefined)).toBeUndefined();
+});
+
+test('rows are sorted by room and leave out archived meters', () => {
+  const resource = (id: string) => ({ id, name: id }) as Resource;
+  const meter = (resourceId: string, name: string | null, room: string | null, isArchived = false) =>
+    ({ id: `${resourceId}-${name}`, resourceId, name, room, isArchived }) as Meter;
+  const rows = createReadingRows(
+    [
+      meter('Water', 'Warm', 'Kitchen'),
+      meter('Water', 'Warm', 'Bathroom'),
+      meter('Water', 'Cold', 'Bathroom'),
+      meter('Electricity', null, null),
+      meter('Gas', null, null, true),
+    ],
+    ['Water', 'Oil', 'Gas', 'Electricity'].map((name) => resource(name)),
+  );
+
+  expect(rows.map((row) => [row.resource.name, row.meter?.room, row.meter?.name])).toEqual([
+    ['Electricity', null, null],
+    ['Water', 'Bathroom', 'Cold'],
+    ['Water', 'Bathroom', 'Warm'],
+    ['Water', 'Kitchen', 'Warm'],
+    ['Oil', undefined, undefined],
+  ]);
+});
