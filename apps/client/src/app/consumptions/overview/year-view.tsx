@@ -59,20 +59,14 @@ function YearTable({ consumptions, costs, year }: YearTableProps) {
   const entryDate = getEntryDate(year, 'december');
 
   return (
-    <section aria-labelledby='year-overview-heading' className='space-y-4'>
-      <div className='space-y-1'>
-        <h3 id='year-overview-heading' className='text-lg font-semibold tracking-tight'>
-          Annual overview
-        </h3>
-        <p className='text-muted-foreground text-sm'>Open a month to see its entries.</p>
-      </div>
+    <section aria-label='Annual overview' className='space-y-4'>
       {columns.length === 0 ? (
         <p className='text-muted-foreground rounded-lg border border-dashed px-4 py-8 text-center text-sm'>
           No consumptions in {year}.
         </p>
       ) : (
         <div className='overflow-hidden rounded-lg border'>
-          <Table aria-labelledby='year-overview-heading' className='tabular-nums'>
+          <Table aria-label='Annual overview' className='tabular-nums'>
             <TableHeader>
               <TableRow>
                 <TableHead className='bg-background sticky left-0 bg-clip-padding px-4' scope='col'>

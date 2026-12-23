@@ -50,7 +50,6 @@ test('opens the entries of a month and keeps the resource filter', async () => {
 test('says when the year has no consumptions', async () => {
   const { screen } = await renderYear('/space/consumptions?view=year&year=2024');
 
-  await expect.element(screen.getByRole('heading', { name: 'Annual overview' })).toBeVisible();
   await expect.element(screen.getByText('No consumptions in 2024.')).toBeVisible();
   await expect.element(screen.getByRole('table')).not.toBeInTheDocument();
 });

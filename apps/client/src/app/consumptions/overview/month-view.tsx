@@ -34,24 +34,18 @@ export function ConsumptionMonthView({ consumptions, month, resourceId, year }: 
   const allOpen = stats.length > 0 && stats.every((item) => openIds.has(item.resource.id));
 
   return (
-    <section aria-labelledby='monthly-overview-heading' className='space-y-4'>
-      <div className='flex flex-wrap items-end justify-between gap-4'>
-        <div className='space-y-1'>
-          <h3 id='monthly-overview-heading' className='text-lg font-semibold tracking-tight'>
-            Monthly overview
-          </h3>
-          <p className='text-muted-foreground text-sm'>Open a resource to see its entries and cost.</p>
-        </div>
-        <div className='flex gap-2'>
-          <Button
-            disabled={stats.length === 0}
-            variant='ghost'
-            onClick={() => setOpenIds(new Set(allOpen ? [] : stats.map((item) => item.resource.id)))}
-          >
-            {allOpen ? <ChevronsDownUpIcon /> : <ChevronsUpDownIcon />}
-            {allOpen ? 'Collapse all' : 'Expand all'}
-          </Button>
-        </div>
+    <section aria-label='Monthly overview' className='space-y-2'>
+      <div className='flex justify-end'>
+        <Button
+          className='text-muted-foreground'
+          disabled={stats.length === 0}
+          size='sm'
+          variant='ghost'
+          onClick={() => setOpenIds(new Set(allOpen ? [] : stats.map((item) => item.resource.id)))}
+        >
+          {allOpen ? <ChevronsDownUpIcon /> : <ChevronsUpDownIcon />}
+          {allOpen ? 'Collapse all' : 'Expand all'}
+        </Button>
       </div>
       {stats.length === 0 ? (
         <p className='text-muted-foreground rounded-lg border border-dashed px-4 py-8 text-center text-sm'>
