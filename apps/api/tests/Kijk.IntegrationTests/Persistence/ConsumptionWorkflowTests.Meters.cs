@@ -1,4 +1,7 @@
+using System.Text;
+using Kijk.Application.Consumptions.Export;
 using Kijk.Application.Consumptions.Import;
+using Kijk.Application.Consumptions.ImportTemplate;
 using Kijk.Application.Consumptions.List;
 using Kijk.Application.Consumptions.Record;
 using Kijk.Application.Consumptions.Shared;
@@ -141,9 +144,9 @@ public partial class ConsumptionWorkflowTests
         archived.Update("Warm", "Kitchen", isArchived: true);
         await dbContext.SaveChangesAsync();
 
-        var export = await new Kijk.Application.Consumptions.Export.ExportHandler(dbContext, fixture.CurrentUser)
+        var export = await new ExportHandler(dbContext, fixture.CurrentUser)
             .MonthAsync(2026, "August", CancellationToken.None);
-        var csv = System.Text.Encoding.UTF8.GetString(export.Value.Content);
+        var csv = Encoding.UTF8.GetString(export.Value.Content);
         var again = await ImportAsync(dbContext, fixture.CurrentUser, csv);
         await Assert.That(again.Value.SkippedCount).IsEqualTo(4);
 
@@ -184,9 +187,9 @@ public partial class ConsumptionWorkflowTests
         dbContext.AddRange(old, Meter.Create(fixture.Space, fixture.Resource, "Warm", "Bathroom"), Meter.Create(fixture.Space, fixture.Resource, "Cold", "Bathroom"));
         await dbContext.SaveChangesAsync();
 
-        var template = await new Kijk.Application.Consumptions.ImportTemplate.ImportTemplateHandler(dbContext, fixture.CurrentUser, new MutableTimeProvider(ImportNow))
+        var template = await new ImportTemplateHandler(dbContext, fixture.CurrentUser, new MutableTimeProvider(ImportNow))
             .HandleAsync(CancellationToken.None);
-        var csv = System.Text.Encoding.UTF8.GetString(template.Value.Content);
+        var csv = Encoding.UTF8.GetString(template.Value.Content);
 
         await Assert.That(csv).Contains("Electricity,kWh,Cold,Bathroom,");
         await Assert.That(csv).Contains("Electricity,kWh,Warm,Bathroom,");

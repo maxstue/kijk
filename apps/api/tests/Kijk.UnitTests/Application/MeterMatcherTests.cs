@@ -50,8 +50,5 @@ public class MeterMatcherTests
             .IsEqualTo("Meter 'Cold' in room 'Bathroom' does not exist for resource 'Water'; add it to the resource first");
 
     private static Result<Meter> Match(Meter[] meters, string? name, string? room, bool hasMeterColumns = true) =>
-        MeterMatcher.Match(
-            meters,
-            new ConsumptionCsvRow(2, DateTime.UnixEpoch, null, "Water", null, name, room, ConsumptionValueType.Absolute, 1m, false, null),
-            hasMeterColumns);
+        MeterMatcher.Match(meters, Water, name, room, hasMeterColumns);
 }

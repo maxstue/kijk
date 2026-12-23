@@ -49,52 +49,8 @@ public sealed class ImportHandler(IAppDbContext dbContext, CurrentUser currentUs
             return file.Error;
         }
 
-        var resources = await dbContext.GetUserAvailableResources(currentUser).Include(item => item.Unit).ToListAsync(cancellationToken);
-        var errors = file.Value.Errors.ToList();
         var now = timeProvider.GetUtcNow().UtcDateTime;
-        var meters = await dbContext.Meters.Where(item => item.SpaceId == space.Id).ToListAsync(cancellationToken);
-        var rows = new List<(ConsumptionCsvRow Row, Meter Meter, string Name)>();
-        foreach (var row in file.Value.Rows)
-        {
-            var rowErrors = new List<string>();
-            var match = ResourceMatcher.Match(resources, row.Resource, row.Unit);
-            var resource = match.IsError ? null : match.Value;
-            if (match.IsError)
-            {
-                rowErrors.Add(match.Error.Description);
-            }
-
-            Meter? meter = null;
-            if (resource is not null)
-            {
-                var meterMatch = FindMeter(resource, row);
-                meter = meterMatch.IsError ? null : meterMatch.Value;
-                if (meterMatch.IsError)
-                {
-                    rowErrors.Add(meterMatch.Error.Description);
-                }
-            }
-
-            var name = row.Name ?? resource?.Name;
-            if (name?.Length is < ConsumptionValidationRules.NameMinimumLength or > ConsumptionValidationRules.NameMaximumLength)
-            {
-                rowErrors.Add($"{ConsumptionCsvColumns.Name} must be between {ConsumptionValidationRules.NameMinimumLength} and {ConsumptionValidationRules.NameMaximumLength} characters long");
-            }
-
-            if (row.Date > now.Date)
-            {
-                rowErrors.Add($"{ConsumptionCsvColumns.Date} must not be in the future");
-            }
-
-            if (rowErrors.Count > 0 || meter is null || name is null)
-            {
-                errors.Add(new CsvRowErrorResponse(row.RowNumber, string.Join("; ", rowErrors)));
-                continue;
-            }
-
-            rows.Add((row, meter, name));
-        }
-
+        var (rows, errors) = await ResolveRowsAsync(file.Value, space, now.Date, cancellationToken);
         if (errors.Count > 0)
         {
             return Rejected(errors);
@@ -123,7 +79,7 @@ public sealed class ImportHandler(IAppDbContext dbContext, CurrentUser currentUs
 
             if (meter.IsArchived)
             {
-                errors.Add(new CsvRowErrorResponse(row.RowNumber, "The meter is archived and takes no new entries"));
+                errors.Add(new CsvRowErrorResponse(row.RowNumber, MeterSelection.Archived.Description));
                 continue;
             }
 
@@ -165,20 +121,69 @@ public sealed class ImportHandler(IAppDbContext dbContext, CurrentUser currentUs
             logger.LogInformation("Imported {ImportedCount} consumptions and skipped {SkippedCount} existing ones", imported.Count, skipped);
         }
         return new ConsumptionImportResponse(imported.Count, skipped, 0, []);
+    }
 
-        Result<Meter> FindMeter(Resource resource, ConsumptionCsvRow row)
+    /// <summary>
+    /// Finds the resource and the meter of every row and checks the values. The first row of a resource without meters
+    /// adds an unnamed one, which is only saved together with the imported rows.
+    /// </summary>
+    private async Task<(List<ResolvedRow> Rows, List<CsvRowErrorResponse> Errors)> ResolveRowsAsync(
+        ConsumptionCsvContent file,
+        Space space,
+        DateTime today,
+        CancellationToken cancellationToken)
+    {
+        var resources = await dbContext.GetUserAvailableResources(currentUser).Include(item => item.Unit).ToListAsync(cancellationToken);
+        var meters = await dbContext.Meters.Where(item => item.SpaceId == space.Id).ToListAsync(cancellationToken);
+        var rows = new List<ResolvedRow>();
+        var errors = file.Errors.ToList();
+        foreach (var row in file.Rows)
         {
-            var resourceMeters = meters.Where(item => item.ResourceId == resource.Id).ToList();
-            if (resourceMeters.Count > 0 || row.Meter is not null || row.Room is not null)
+            var rowErrors = new List<string>();
+            var resource = ValueOrError(ResourceMatcher.Match(resources, row.Resource, row.Unit), rowErrors);
+            Meter? meter = null;
+            if (resource is not null)
             {
-                return MeterMatcher.Match(resourceMeters, row, file.Value.HasMeterColumns);
+                if (row.Meter is null && row.Room is null && !meters.Exists(item => item.ResourceId == resource.Id))
+                {
+                    meters.Add(MeterSelection.AddUnnamed(dbContext, space, resource));
+                }
+
+                meter = ValueOrError(MeterMatcher.Match(meters, resource, row.Meter, row.Room, file.HasMeterColumns), rowErrors);
             }
 
-            // Like the first entry of a resource; only saved together with the imported rows.
-            var unnamed = dbContext.Meters.Add(Meter.Create(space, resource)).Entity;
-            meters.Add(unnamed);
-            return unnamed;
+            var name = row.Name ?? resource?.Name;
+            if (name?.Length is < ConsumptionValidationRules.NameMinimumLength or > ConsumptionValidationRules.NameMaximumLength)
+            {
+                rowErrors.Add($"{ConsumptionCsvColumns.Name} must be between {ConsumptionValidationRules.NameMinimumLength} and {ConsumptionValidationRules.NameMaximumLength} characters long");
+            }
+
+            if (row.Date > today)
+            {
+                rowErrors.Add($"{ConsumptionCsvColumns.Date} must not be in the future");
+            }
+
+            if (rowErrors.Count > 0 || meter is null || name is null)
+            {
+                errors.Add(new CsvRowErrorResponse(row.RowNumber, string.Join("; ", rowErrors)));
+                continue;
+            }
+
+            rows.Add(new ResolvedRow(row, meter, name));
         }
+
+        return (rows, errors);
+    }
+
+    private static T? ValueOrError<T>(Result<T> result, List<string> errors) where T : class
+    {
+        if (!result.IsError)
+        {
+            return result.Value;
+        }
+
+        errors.Add(result.Error.Description);
+        return null;
     }
 
     private static (Guid MeterId, DateTime Date, ConsumptionValueType ValueType, decimal Value) Key(Consumption consumption) =>
@@ -204,4 +209,6 @@ public sealed class ImportHandler(IAppDbContext dbContext, CurrentUser currentUs
 
         return buffer.ToArray();
     }
+
+    private sealed record ResolvedRow(ConsumptionCsvRow Row, Meter Meter, string Name);
 }
