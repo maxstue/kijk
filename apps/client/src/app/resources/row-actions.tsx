@@ -1,5 +1,6 @@
 import { AlertDialog } from '@kijk/ui/components/alert-dialog';
 import { Button } from '@kijk/ui/components/button';
+import { Dialog } from '@kijk/ui/components/dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,18 +18,26 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 
 import { ResourceTypeDeleteContent } from '@/app/resources/delete-content';
+import { ResourceMetersContent } from '@/app/resources/meters-content';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import type { DataTableFeatures } from '@/shared/lib/table-features';
 import { CreatorTypes, type CreatorType, type Resource } from '@/shared/types/domain';
+
+const missingPermission = 'Your role in this space does not allow managing resources.';
+
 interface DataTableRowActionsProps {
   canManage: boolean;
   row: Row<DataTableFeatures, Resource>;
 }
 
-/** Row menu of the resource table: copy name, edit and delete. System resources and missing permissions disable editing. */
+/**
+ * Row menu of the resource table: copy name, edit, meters and delete. System resources and missing permissions disable
+ * editing; meters belong to the space, so system resources have them too.
+ */
 export function ResourceTypeRowActions({ canManage, row }: DataTableRowActionsProps) {
   const spaceId = useSpaceId();
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [showMeters, setShowMeters] = useState(false);
   const navigate = useNavigate();
   const resourceType = row.original;
   const managementRestriction = getManagementRestriction(resourceType.creatorType, canManage);
@@ -64,6 +73,12 @@ export function ResourceTypeRowActions({ canManage, row }: DataTableRowActionsPr
                 })
               }
             />
+            <ResourceManagementMenuItem
+              disabled={!canManage}
+              label='Meters'
+              tooltip={canManage ? 'Manage the meters of this resource' : missingPermission}
+              onClick={() => setShowMeters(true)}
+            />
             <DropdownMenuSeparator />
             <ResourceManagementMenuItem
               disabled={managementActionsDisabled}
@@ -78,6 +93,9 @@ export function ResourceTypeRowActions({ canManage, row }: DataTableRowActionsPr
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
         <ResourceTypeDeleteContent resourceType={resourceType} onClose={handleCloseDeleteDialog} />
       </AlertDialog>
+      <Dialog open={showMeters} onOpenChange={setShowMeters}>
+        <ResourceMetersContent resource={resourceType} />
+      </Dialog>
     </>
   );
 }
@@ -88,7 +106,7 @@ function getManagementRestriction(creatorType: CreatorType, canManage: boolean) 
   }
 
   if (!canManage) {
-    return 'Your role in this space does not allow managing resources.';
+    return missingPermission;
   }
 }
 

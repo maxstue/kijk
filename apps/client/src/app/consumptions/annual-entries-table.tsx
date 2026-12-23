@@ -7,6 +7,7 @@ import { RefreshCcw } from 'lucide-react';
 
 import { ResourceUnit } from '@/app/consumptions/resource-unit';
 import type { Consumption } from '@/shared/types/domain';
+import { getMeterLabel } from '@/shared/utils/meters';
 
 import { ConsumptionDeleteButton } from './delete-button';
 import { ConsumptionEditButton } from './edit-button';
@@ -24,7 +25,12 @@ const entryColumns: Array<ColumnDef<typeof entryFeatures, Consumption>> = [
     header: 'Name',
     cell: ({ row }) => (
       <div className='flex items-center gap-2'>
-        <span>{row.original.name}</span>
+        <div>
+          <div>{row.original.name}</div>
+          {row.original.meter.name || row.original.meter.room ? (
+            <div className='text-muted-foreground text-xs'>{getMeterLabel(row.original.meter)}</div>
+          ) : null}
+        </div>
         {row.original.startsNewMeterSegment && (
           <Badge variant='secondary' className='border-0'>
             <RefreshCcw className='mr-1 size-3' /> Reset

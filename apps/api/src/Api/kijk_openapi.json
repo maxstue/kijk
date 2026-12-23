@@ -4129,6 +4129,256 @@
         ]
       }
     },
+    "/api/spaces/{spaceId}/meters": {
+      "get": {
+        "tags": [
+          "Meters"
+        ],
+        "summary": "Gets the meters of the active space, including archived ones",
+        "operationId": "Meters.List",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "in": "path",
+            "description": "The space the request works on.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MeterResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Meters"
+        ],
+        "summary": "Adds a meter to a resource",
+        "operationId": "Meters.Create",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "in": "path",
+            "description": "The space the request works on.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMeterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeterResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/spaces/{spaceId}/meters/{id}": {
+      "put": {
+        "tags": [
+          "Meters"
+        ],
+        "summary": "Renames, moves or archives a meter",
+        "operationId": "Meters.Update",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "in": "path",
+            "description": "The space the request works on.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMeterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeterResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/spaces/{spaceId}/resources": {
       "get": {
         "tags": [
@@ -7600,6 +7850,36 @@
         },
         "description": "The result of a consumption import. The file is imported completely or not at all: when\nErrorCount is greater than zero, nothing was saved."
       },
+      "ConsumptionMeterResponse": {
+        "required": [
+          "id",
+          "name",
+          "room"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The meter id.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The meter name, or `null` when the resource needs no distinction."
+          },
+          "room": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The room, if any."
+          }
+        },
+        "description": "The meter of a consumption entry."
+      },
       "ConsumptionMonth": {
         "required": [
           "month",
@@ -7651,7 +7931,7 @@
             "format": "double"
           }
         },
-        "description": "Monthly consumption and the final effective meter reading; the reading is null until an absolute baseline exists."
+        "description": "Monthly consumption and the final effective meter reading; the reading is null until an absolute baseline exists and when the resource has entries of several meters."
       },
       "ConsumptionResourceResponse": {
         "required": [
@@ -7697,6 +7977,7 @@
           "startsNewMeterSegment",
           "calculatedConsumption",
           "resource",
+          "meter",
           "date"
         ],
         "type": "object",
@@ -7746,6 +8027,10 @@
           "resource": {
             "description": "The consumed resource.",
             "$ref": "#/components/schemas/ConsumptionResourceResponse"
+          },
+          "meter": {
+            "description": "The meter the entry belongs to.",
+            "$ref": "#/components/schemas/ConsumptionMeterResponse"
           },
           "date": {
             "type": "string",
@@ -7996,6 +8281,14 @@
             "type": "boolean",
             "description": "Whether a meter reading starts a new segment, e.g. after a meter replacement.",
             "default": false
+          },
+          "meterId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The meter; optional while the resource has at most one active meter.",
+            "format": "uuid"
           }
         },
         "description": "The data of a new consumption."
@@ -8047,6 +8340,33 @@
           }
         },
         "description": "Request for creating a consumption limit."
+      },
+      "CreateMeterRequest": {
+        "required": [
+          "resourceId",
+          "name",
+          "room"
+        ],
+        "type": "object",
+        "properties": {
+          "resourceId": {
+            "type": "string",
+            "description": "The measured resource.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The meter name."
+          },
+          "room": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The room that groups meters, if any."
+          }
+        },
+        "description": "The data of a new meter."
       },
       "CreateResourceRequest": {
         "required": [
@@ -9727,6 +10047,47 @@
           null
         ]
       },
+      "MeterResponse": {
+        "required": [
+          "id",
+          "resourceId",
+          "name",
+          "room",
+          "isArchived"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The meter id.",
+            "format": "uuid"
+          },
+          "resourceId": {
+            "type": "string",
+            "description": "The measured resource.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The meter name, or `null` for the meter that was created with the first entry."
+          },
+          "room": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The room that groups meters, if any."
+          },
+          "isArchived": {
+            "type": "boolean",
+            "description": "Whether the meter takes no new entries."
+          }
+        },
+        "description": "A meter that measures one resource in the space."
+      },
       "PageResponseOfAccountResponse": {
         "required": [
           "items",
@@ -10755,6 +11116,14 @@
               "boolean"
             ],
             "description": "Whether a meter reading starts a new segment."
+          },
+          "meterId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The new meter. Without it, a new resource uses its only active meter.",
+            "format": "uuid"
           }
         },
         "description": "Changes to a consumption; `null` values keep the current value."
@@ -10879,6 +11248,35 @@
           }
         },
         "description": "Request for replacing the editable properties of a consumption limit."
+      },
+      "UpdateMeterRequest": {
+        "required": [
+          "name",
+          "room",
+          "isArchived"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The meter name, or `null` when the resource needs no distinction."
+          },
+          "room": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The room that groups meters, if any."
+          },
+          "isArchived": {
+            "type": "boolean",
+            "description": "Whether the meter takes no new entries."
+          }
+        },
+        "description": "The new state of a meter."
       },
       "UpdateResourceRequest": {
         "required": [
@@ -11412,6 +11810,9 @@
     },
     {
       "name": "Consumption Limits"
+    },
+    {
+      "name": "Meters"
     },
     {
       "name": "Resources"

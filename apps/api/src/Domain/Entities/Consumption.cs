@@ -1,5 +1,4 @@
 using Kijk.Domain.ValueObjects;
-using Kijk.Shared;
 
 namespace Kijk.Domain.Entities;
 
@@ -68,25 +67,23 @@ public sealed class Consumption : BaseEntity
     /// </summary>
     public required Space Space { get; set; }
 
-    /// <summary>Gets or sets the id of <see cref="Residence" />.</summary>
-    public Guid? ResidenceId { get; set; }
+    /// <summary>Gets or sets the id of <see cref="Meter" />.</summary>
+    public Guid MeterId { get; set; }
     /// <summary>
-    /// The residence that the consumption belongs to, or <see langword="null" /> when none is assigned.
+    /// The meter that the entry belongs to. It has the same space and resource as the entry.
     /// </summary>
-    public Residence? Residence { get; private set; }
+    public required Meter Meter { get; set; }
 
     /// <summary>Creates a consumption; the date is normalized to the UTC calendar day.</summary>
     /// <param name="name">The display name.</param>
-    /// <param name="type">The consumed resource.</param>
-    /// <param name="space">The owning space.</param>
+    /// <param name="meter">The meter, which determines the space and the resource.</param>
     /// <param name="date">The consumption date.</param>
     /// <param name="reading">The entered value and how it is interpreted.</param>
     /// <param name="description">An optional description.</param>
     /// <returns>The new consumption.</returns>
     public static Consumption Create(
         string name,
-        Resource type,
-        Space space,
+        Meter meter,
         DateTime date,
         ConsumptionReading reading,
         string? description = null) =>
@@ -94,32 +91,26 @@ public sealed class Consumption : BaseEntity
         {
             Name = name,
             Description = description,
-            Resource = type,
+            Resource = meter.Resource,
+            ResourceId = meter.ResourceId,
+            Meter = meter,
+            MeterId = meter.Id,
             Value = reading.Value,
             ValueType = reading.ValueType,
             StartsNewMeterSegment = reading.StartsNewMeterSegment,
             CalculatedConsumption = reading.CalculatedConsumption,
             Date = new DateTime(date.Year, date.Month, date.Day, 0, 0, 0, DateTimeKind.Utc),
-            Space = space,
-            SpaceId = space.Id
+            Space = meter.Space,
+            SpaceId = meter.SpaceId
         };
 
-    /// <summary>Assigns the consumption to a residence of the same space whose period includes its day.</summary>
-    /// <param name="residence">The residence.</param>
-    /// <returns>A successful result, or a validation error.</returns>
-    public Result<bool> AssignTo(Residence residence)
+    /// <summary>Moves the entry to another meter of the same space and takes over its resource.</summary>
+    /// <param name="meter">The new meter.</param>
+    public void MoveTo(Meter meter)
     {
-        if (residence.SpaceId != SpaceId)
-        {
-            return Error.Validation("The residence belongs to another space");
-        }
-
-        if (!residence.Contains(DateOnly.FromDateTime(Date)))
-        {
-            return Error.Validation("The date is outside the period of the residence");
-        }
-
-        Residence = residence;
-        return true;
+        Meter = meter;
+        MeterId = meter.Id;
+        Resource = meter.Resource;
+        ResourceId = meter.ResourceId;
     }
 }

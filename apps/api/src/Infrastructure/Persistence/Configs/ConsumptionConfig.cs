@@ -33,11 +33,10 @@ public class ConsumptionConfig : IEntityTypeConfiguration<Consumption>
             .HasForeignKey(x => x.ResourceId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // The composite key rejects residences of another space, and a residence in use cannot be deleted.
-        builder.HasOne(x => x.Residence)
+        builder.HasOne(x => x.Meter)
             .WithMany()
-            .HasForeignKey(x => new { x.ResidenceId, x.SpaceId })
-            .HasPrincipalKey(x => new { x.Id, x.SpaceId })
+            .HasForeignKey(x => new { x.MeterId, x.SpaceId, x.ResourceId })
+            .HasPrincipalKey(x => new { x.Id, x.SpaceId, x.ResourceId })
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

@@ -1,9 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as consumptionsOptions from '@kijk/api/consumptions/options';
+import * as metersOptions from '@kijk/api/meters/options';
 import { SpacePermissions } from '@kijk/api/spaces/permissions';
 import { Button } from '@kijk/ui/components/button';
 import { SpinnerIcon } from '@kijk/ui/components/icons';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { Suspense, useState } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
@@ -12,6 +13,7 @@ import { toast } from 'sonner';
 
 import {
   ConsumptionDateField,
+  ConsumptionMeterField,
   ConsumptionNameField,
   ConsumptionResetField,
   ConsumptionResourceField,
@@ -19,6 +21,7 @@ import {
   ConsumptionValueField,
   ConsumptionValueTypeField,
 } from '@/app/consumptions/form-fields';
+import { getSelectableMeters } from '@/app/consumptions/meters';
 import type { ConsumptionCreateFormSchema } from '@/app/consumptions/schemas';
 import { consumptionCreateSchema } from '@/app/consumptions/schemas';
 import { Form, FormField } from '@/shared/components/form';
@@ -40,6 +43,7 @@ export function ConsumptionCreateForm({ consumptions, onClose }: Props) {
   const spaceId = useSpaceId();
   const canRecord = useSpacePermission(SpacePermissions.consumptions.record);
   const { isPending, mutate } = useMutation(consumptionsOptions.recordMutationOptions(spaceId));
+  const { data: meters } = useSuspenseQuery(metersOptions.listQueryOptions(spaceId));
   const { month, year } = route.useSearch();
 
   const [creationDate] = useState(() => {
@@ -53,6 +57,7 @@ export function ConsumptionCreateForm({ consumptions, onClose }: Props) {
       date: creationDate,
       name: '',
       resourceId: undefined,
+      meterId: undefined,
       value: 0,
       valueType: ValueTypes.ABSOLUTE,
       startsNewMeterSegment: false,
@@ -64,6 +69,10 @@ export function ConsumptionCreateForm({ consumptions, onClose }: Props) {
 
   function onSubmit(data: ConsumptionCreateFormSchema) {
     if (!canRecord) {
+      return;
+    }
+    if (!data.meterId && getSelectableMeters(meters, data.resourceId).length > 1) {
+      form.setError('meterId', { message: 'Select a meter' });
       return;
     }
     mutate(
@@ -101,6 +110,11 @@ export function ConsumptionCreateForm({ consumptions, onClose }: Props) {
                   control={form.control}
                   name='resourceId'
                   render={(props) => <ConsumptionResourceField {...props} />}
+                />
+                <FormField
+                  control={form.control}
+                  name='meterId'
+                  render={(props) => <ConsumptionMeterField {...props} />}
                 />
               </Suspense>
             </div>

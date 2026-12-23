@@ -4,14 +4,14 @@ using Kijk.Shared;
 namespace Kijk.Domain.Services;
 
 /// <summary>
-/// Calculates normalized consumption values within a resource's measurement timeline.
+/// Calculates normalized consumption values within the timeline of one meter.
 /// </summary>
 public static class ConsumptionTimelineCalculator
 {
     /// <summary>
-    /// Calculates the effective meter reading after every entry in a single resource timeline.
+    /// Calculates the effective meter reading after every entry in the timeline of one meter.
     /// </summary>
-    /// <param name="consumptions">The complete timeline for one space and resource.</param>
+    /// <param name="consumptions">The complete timeline of one meter.</param>
     /// <returns>A meter reading for each entry, or <see langword="null"/> until an absolute baseline exists.</returns>
     public static IReadOnlyDictionary<Guid, decimal?> CalculateMeterReadings(IEnumerable<Consumption> consumptions)
     {
@@ -35,7 +35,7 @@ public static class ConsumptionTimelineCalculator
     /// <summary>
     /// Recalculates every entry in chronological order.
     /// </summary>
-    /// <param name="consumptions">The complete timeline for one space and resource.</param>
+    /// <param name="consumptions">The complete timeline of one meter.</param>
     /// <returns>A successful result, or a validation error for a decreasing absolute reading.</returns>
     public static Result<bool> Recalculate(IEnumerable<Consumption> consumptions)
     {
@@ -50,7 +50,7 @@ public static class ConsumptionTimelineCalculator
     /// <summary>
     /// Recalculates every entry in chronological order and stops at the first decreasing absolute reading.
     /// </summary>
-    /// <param name="consumptions">The complete timeline for one space and resource.</param>
+    /// <param name="consumptions">The complete timeline of one meter.</param>
     /// <returns>The entry with the decreasing reading, or <see langword="null"/> when the timeline is valid.</returns>
     public static InvalidReading? RecalculateUntilInvalid(IEnumerable<Consumption> consumptions)
     {
@@ -81,7 +81,7 @@ public static class ConsumptionTimelineCalculator
     /// Existing entries on the same day are treated as preceding the new entry.
     /// </summary>
     /// <param name="consumption">The entry being inserted.</param>
-    /// <param name="existingConsumptions">Existing entries for the same space and resource.</param>
+    /// <param name="existingConsumptions">Existing entries of the same meter.</param>
     /// <returns>The calculated entry, or a validation error for a decreasing absolute reading.</returns>
     public static Result<Consumption> CalculateInsertion(
         Consumption consumption,

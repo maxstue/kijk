@@ -17,6 +17,7 @@ export const consumptionCreateSchema = z.object({
   valueType: z.enum(ValueTypes).default('Absolute'),
   startsNewMeterSegment: z.boolean().default(false),
   resourceId: z.uuid(),
+  meterId: z.uuid().optional(),
   spaceId: z.uuid().optional(),
   // Date is not allowed to be in the future
   date: z.date().max(new Date(), {
@@ -43,6 +44,7 @@ export const consumptionUpdateSchema = z.object({
   valueType: z.enum(ValueTypes).default('Absolute'),
   startsNewMeterSegment: z.boolean().default(false),
   resourceId: z.uuid(),
+  meterId: z.uuid().optional(),
   spaceId: z.uuid().optional(),
   // Date is not allowed to be in the future
   date: z.date().max(new Date(), {

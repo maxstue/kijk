@@ -103,10 +103,13 @@ public class UpdateHandler(
             consumption.Value = converted.Value;
         }
 
-        var calculation = ConsumptionTimelineCalculator.Recalculate(consumptions);
-        if (calculation.IsError)
+        foreach (var timeline in consumptions.GroupBy(item => item.MeterId))
         {
-            return calculation.Error;
+            var calculation = ConsumptionTimelineCalculator.Recalculate(timeline);
+            if (calculation.IsError)
+            {
+                return calculation.Error;
+            }
         }
 
         var limits = await dbContext.Limits

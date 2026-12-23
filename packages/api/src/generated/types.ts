@@ -517,7 +517,24 @@ export type ConsumptionImportResponse = {
   errorSamples: CsvRowErrorResponse[];
 };
 
-/** Monthly consumption and the final effective meter reading; the reading is null until an absolute baseline exists. */
+/** The meter of a consumption entry. */
+export type ConsumptionMeterResponse = {
+  /**
+   * The meter id.
+   *
+   * Format: `uuid`
+   */
+  id: string;
+  /** The meter name, or `null` when the resource needs no distinction. */
+  name: string | null;
+  /** The room, if any. */
+  room: string | null;
+};
+
+/**
+ * Monthly consumption and the final effective meter reading; the reading is null until an absolute baseline exists and
+ * when the resource has entries of several meters.
+ */
 export type ConsumptionMonth = {
   /** Format: `int32` */
   month: number | string;
@@ -582,6 +599,8 @@ export type ConsumptionResponse = {
   calculatedConsumption: number | string;
   /** The consumed resource. */
   resource: ConsumptionResourceResponse;
+  /** The meter the entry belongs to. */
+  meter: ConsumptionMeterResponse;
   /**
    * The UTC calendar day.
    *
@@ -723,6 +742,12 @@ export type CreateConsumptionRequest = {
    * @default false
    */
   startsNewMeterSegment?: boolean;
+  /**
+   * The meter; optional while the resource has at most one active meter.
+   *
+   * Format: `uuid`
+   */
+  meterId?: string | null;
 };
 
 export type Period = 'Month' | 'Quarter' | 'Year';
@@ -738,6 +763,20 @@ export type CreateLimitRequest = {
   active: boolean;
   /** Format: `uuid` */
   resourceId: string;
+};
+
+/** The data of a new meter. */
+export type CreateMeterRequest = {
+  /**
+   * The measured resource.
+   *
+   * Format: `uuid`
+   */
+  resourceId: string;
+  /** The meter name. */
+  name: string;
+  /** The room that groups meters, if any. */
+  room: string | null;
 };
 
 /** Command to create a new resource type. */
@@ -1514,6 +1553,28 @@ export type LimitResponse = {
 
 export type LimitSort = 'Resource' | 'Name' | 'Period';
 
+/** A meter that measures one resource in the space. */
+export type MeterResponse = {
+  /**
+   * The meter id.
+   *
+   * Format: `uuid`
+   */
+  id: string;
+  /**
+   * The measured resource.
+   *
+   * Format: `uuid`
+   */
+  resourceId: string;
+  /** The meter name, or `null` for the meter that was created with the first entry. */
+  name: string | null;
+  /** The room that groups meters, if any. */
+  room: string | null;
+  /** Whether the meter takes no new entries. */
+  isArchived: boolean;
+};
+
 /** The rows of a list endpoint; a single page holding every row when the request names no page. */
 export type PageResponseOfAccountResponse = {
   /** The rows of the page. */
@@ -1976,6 +2037,12 @@ export type UpdateConsumptionRequest = {
   date: string | null;
   /** Whether a meter reading starts a new segment. */
   startsNewMeterSegment?: boolean | null;
+  /**
+   * The new meter. Without it, a new resource uses its only active meter.
+   *
+   * Format: `uuid`
+   */
+  meterId?: string | null;
 };
 
 /** Records a completed subtour, full tour or a skipped introduction. */
@@ -2028,6 +2095,16 @@ export type UpdateLimitRequest = {
   /** Represents a period of time. */
   period: Period;
   active: boolean;
+};
+
+/** The new state of a meter. */
+export type UpdateMeterRequest = {
+  /** The meter name, or `null` when the resource needs no distinction. */
+  name: string | null;
+  /** The room that groups meters, if any. */
+  room: string | null;
+  /** Whether the meter takes no new entries. */
+  isArchived: boolean;
 };
 
 /** Request to update one or more properties of a custom resource. */
@@ -4572,6 +4649,148 @@ export type LimitsDeleteResponses = {
 
 /** Union of all possible responses */
 export type LimitsDeleteResponse = LimitsDeleteStatus204;
+
+export type MetersListPath = {
+  /**
+   * The space the request works on.
+   *
+   * Format: `uuid`
+   */
+  spaceId: string;
+};
+
+export type MetersListStatus200 = MeterResponse[];
+
+export type MetersListStatus401 = Problem;
+
+export type MetersListStatus403 = Problem;
+
+export type MetersListStatus404 = ProblemDetails;
+
+export type MetersListStatus429 = Problem;
+
+export type MetersListStatus500 = Problem;
+
+export type MetersListOptions = {
+  body?: never;
+  path: MetersListPath;
+  query?: never;
+  headers?: never;
+};
+
+export type MetersListResponses = {
+  '200': MetersListStatus200;
+  '401': MetersListStatus401;
+  '403': MetersListStatus403;
+  '404': MetersListStatus404;
+  '429': MetersListStatus429;
+  '500': MetersListStatus500;
+};
+
+/** Union of all possible responses */
+export type MetersListResponse = MetersListStatus200;
+
+export type MetersCreatePath = {
+  /**
+   * The space the request works on.
+   *
+   * Format: `uuid`
+   */
+  spaceId: string;
+};
+
+/** A meter that measures one resource in the space. */
+export type MetersCreateStatus200 = MeterResponse;
+
+export type MetersCreateStatus400 = HttpValidationProblemDetails;
+
+export type MetersCreateStatus401 = Problem;
+
+export type MetersCreateStatus403 = Problem;
+
+export type MetersCreateStatus404 = ProblemDetails;
+
+export type MetersCreateStatus409 = ProblemDetails;
+
+export type MetersCreateStatus429 = Problem;
+
+export type MetersCreateStatus500 = Problem;
+
+/** The data of a new meter. */
+export type MetersCreateBody = CreateMeterRequest;
+
+export type MetersCreateOptions = {
+  body: MetersCreateBody;
+  path: MetersCreatePath;
+  query?: never;
+  headers?: never;
+};
+
+export type MetersCreateResponses = {
+  '200': MetersCreateStatus200;
+  '400': MetersCreateStatus400;
+  '401': MetersCreateStatus401;
+  '403': MetersCreateStatus403;
+  '404': MetersCreateStatus404;
+  '409': MetersCreateStatus409;
+  '429': MetersCreateStatus429;
+  '500': MetersCreateStatus500;
+};
+
+/** Union of all possible responses */
+export type MetersCreateResponse = MetersCreateStatus200;
+
+export type MetersUpdatePath = {
+  /**
+   * The space the request works on.
+   *
+   * Format: `uuid`
+   */
+  spaceId: string;
+  /** Format: `uuid` */
+  id: string;
+};
+
+/** A meter that measures one resource in the space. */
+export type MetersUpdateStatus200 = MeterResponse;
+
+export type MetersUpdateStatus400 = HttpValidationProblemDetails;
+
+export type MetersUpdateStatus401 = Problem;
+
+export type MetersUpdateStatus403 = Problem;
+
+export type MetersUpdateStatus404 = ProblemDetails;
+
+export type MetersUpdateStatus409 = ProblemDetails;
+
+export type MetersUpdateStatus429 = Problem;
+
+export type MetersUpdateStatus500 = Problem;
+
+/** The new state of a meter. */
+export type MetersUpdateBody = UpdateMeterRequest;
+
+export type MetersUpdateOptions = {
+  body: MetersUpdateBody;
+  path: MetersUpdatePath;
+  query?: never;
+  headers?: never;
+};
+
+export type MetersUpdateResponses = {
+  '200': MetersUpdateStatus200;
+  '400': MetersUpdateStatus400;
+  '401': MetersUpdateStatus401;
+  '403': MetersUpdateStatus403;
+  '404': MetersUpdateStatus404;
+  '409': MetersUpdateStatus409;
+  '429': MetersUpdateStatus429;
+  '500': MetersUpdateStatus500;
+};
+
+/** Union of all possible responses */
+export type MetersUpdateResponse = MetersUpdateStatus200;
 
 export type ResourcesListPath = {
   /**

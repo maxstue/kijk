@@ -164,8 +164,7 @@ public class ConsumptionTimelineCalculatorTests
     {
         var consumption = Consumption.Create(
             "Reading",
-            resource,
-            space,
+            Meter.Create(space, resource),
             new DateTime(year, month, day, 0, 0, 0, DateTimeKind.Utc),
             new ConsumptionReading(value, valueType, CalculatedConsumption: 0m));
 

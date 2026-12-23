@@ -105,6 +105,12 @@ import type {
   LimitsListResponses,
   LimitsUpdateOptions,
   LimitsUpdateResponses,
+  MetersCreateOptions,
+  MetersCreateResponses,
+  MetersListOptions,
+  MetersListResponses,
+  MetersUpdateOptions,
+  MetersUpdateResponses,
   ResourcesCreateOptions,
   ResourcesCreateResponses,
   ResourcesDeleteOptions,
@@ -1305,6 +1311,74 @@ export function limitsDelete<ThrowOnError extends boolean = true>(
       method: 'DELETE',
       url: '/api/spaces/{spaceId}/limits/{id}',
       security: [securitySchemes.Bearer],
+      ...config,
+      throwOnError: resolveThrowOnError(config.throwOnError, true),
+    }),
+    resolveThrowOnError(config.throwOnError, true),
+  );
+}
+
+/**
+ * `GET /api/spaces/{spaceId}/meters`
+ *
+ * @summary Gets the meters of the active space, including archived ones
+ */
+export function metersList<ThrowOnError extends boolean = true>(
+  options: Options<MetersListOptions, ThrowOnError>,
+): Promise<UnwrappedResult<MetersListResponses, ThrowOnError>> {
+  const { client: apiClient = client, ...config } = options;
+
+  return unwrapResult(
+    apiClient<MetersListResponses, ThrowOnError>({
+      method: 'GET',
+      url: '/api/spaces/{spaceId}/meters',
+      security: [securitySchemes.Bearer],
+      ...config,
+      throwOnError: resolveThrowOnError(config.throwOnError, true),
+    }),
+    resolveThrowOnError(config.throwOnError, true),
+  );
+}
+
+/**
+ * `POST /api/spaces/{spaceId}/meters`
+ *
+ * @summary Adds a meter to a resource
+ */
+export function metersCreate<ThrowOnError extends boolean = true>(
+  options: Options<MetersCreateOptions, ThrowOnError>,
+): Promise<UnwrappedResult<MetersCreateResponses, ThrowOnError>> {
+  const { client: apiClient = client, ...config } = options;
+
+  return unwrapResult(
+    apiClient<MetersCreateResponses, ThrowOnError>({
+      method: 'POST',
+      url: '/api/spaces/{spaceId}/meters',
+      security: [securitySchemes.Bearer],
+      contentType: { request: 'application/json' },
+      ...config,
+      throwOnError: resolveThrowOnError(config.throwOnError, true),
+    }),
+    resolveThrowOnError(config.throwOnError, true),
+  );
+}
+
+/**
+ * `PUT /api/spaces/{spaceId}/meters/{id}`
+ *
+ * @summary Renames, moves or archives a meter
+ */
+export function metersUpdate<ThrowOnError extends boolean = true>(
+  options: Options<MetersUpdateOptions, ThrowOnError>,
+): Promise<UnwrappedResult<MetersUpdateResponses, ThrowOnError>> {
+  const { client: apiClient = client, ...config } = options;
+
+  return unwrapResult(
+    apiClient<MetersUpdateResponses, ThrowOnError>({
+      method: 'PUT',
+      url: '/api/spaces/{spaceId}/meters/{id}',
+      security: [securitySchemes.Bearer],
+      contentType: { request: 'application/json' },
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

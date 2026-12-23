@@ -44,6 +44,10 @@ const consumptions = {
   years: (spaceId: string) => [...consumptions.all(spaceId), 'years'] as const,
 };
 
+const meters = {
+  all: (spaceId: string) => [...space(spaceId), 'meters'] as const,
+};
+
 const limits = {
   all: (spaceId: string) => [...space(spaceId), 'limits'] as const,
   list: (spaceId: string, query: LimitsQuery = {}) => [...limits.all(spaceId), 'list', query] as const,
@@ -116,6 +120,7 @@ export const queryKeys = {
   categories,
   categoryRules,
   limits,
+  meters,
   consumptions,
   space,
   spaces,

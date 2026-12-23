@@ -11,6 +11,7 @@ namespace Kijk.Application.Consumptions.Shared;
 /// <param name="StartsNewMeterSegment">Whether the reading starts a new meter segment.</param>
 /// <param name="CalculatedConsumption">The normalized consumption of this entry.</param>
 /// <param name="Resource">The consumed resource.</param>
+/// <param name="Meter">The meter the entry belongs to.</param>
 /// <param name="Date">The UTC calendar day.</param>
 public record ConsumptionResponse(
     Guid Id,
@@ -21,6 +22,7 @@ public record ConsumptionResponse(
     bool StartsNewMeterSegment,
     decimal CalculatedConsumption,
     ConsumptionResourceResponse Resource,
+    ConsumptionMeterResponse Meter,
     DateTime Date)
 {
     /// <summary>
@@ -36,3 +38,9 @@ public record ConsumptionResponse(
 /// <param name="Color">The display color.</param>
 /// <param name="Icon">The icon name.</param>
 public record ConsumptionResourceResponse(Guid Id, string Name, string Unit, string Color, string Icon);
+
+/// <summary>The meter of a consumption entry.</summary>
+/// <param name="Id">The meter id.</param>
+/// <param name="Name">The meter name, or <see langword="null" /> when the resource needs no distinction.</param>
+/// <param name="Room">The room, if any.</param>
+public record ConsumptionMeterResponse(Guid Id, string? Name, string? Room);

@@ -39,44 +39,52 @@ public class UpdateHandler(
 
         var existingResourceUsage = await dbContext.Consumptions
             .Include(resourceUsage => resourceUsage.Resource.Unit)
+            .Include(resourceUsage => resourceUsage.Meter)
             .FirstOrDefaultAsync(x => x.Id == id && x.SpaceId == currentUser.ActiveSpaceId, cancellationToken);
         if (existingResourceUsage is null)
         {
             logger.LogWarning("Resource consumption with id '{Id}' was not found", id);
             return Error.NotFound("Consumption not found");
         }
+        var originalMeterId = existingResourceUsage.MeterId;
         var originalResourceId = existingResourceUsage.ResourceId;
-        var resourceId = request.ResourceId ?? existingResourceUsage.ResourceId;
-        var originalTimeline = await dbContext.Consumptions
-            .Where(item => item.SpaceId == currentUser.ActiveSpaceId
-                           && item.ResourceId == originalResourceId)
-            .ToListAsync(cancellationToken);
-
-        List<Consumption>? destinationTimeline = null;
-        Resource? destinationResource = null;
-        if (resourceId != originalResourceId)
+        var resourceId = request.ResourceId ?? originalResourceId;
+        Meter? destinationMeter = null;
+        if (resourceId != originalResourceId || request.MeterId is { } meterId && meterId != originalMeterId)
         {
-            destinationResource = await GetAvailableResourceAsync(resourceId, cancellationToken);
-            if (destinationResource is null)
+            if (!await dbContext.GetUserAvailableResources(currentUser).AnyAsync(item => item.Id == resourceId, cancellationToken))
             {
+                logger.LogWarning("Resource with id '{ResourceId}' is not available to user '{UserId}'", resourceId, currentUser.Id);
                 return Error.NotFound("Resource is not available in the active space");
             }
 
-            destinationTimeline = await dbContext.Consumptions
-                .Where(item => item.SpaceId == currentUser.ActiveSpaceId
-                               && item.ResourceId == resourceId)
-                .ToListAsync(cancellationToken);
+            var selection = await MeterSelection.SelectAsync(dbContext, space.Id, resourceId, request.MeterId, cancellationToken);
+            if (selection.IsError)
+            {
+                return selection.Error;
+            }
+
+            destinationMeter = selection.Value;
         }
 
-        var before = LimitOccurrence.Capture(
-            originalTimeline.Concat(destinationTimeline ?? []));
+        // Limits cover whole resources, so every entry of the affected ones is needed.
+        var affected = await dbContext.Consumptions
+            .Where(item => item.SpaceId == currentUser.ActiveSpaceId
+                           && (item.ResourceId == originalResourceId || item.ResourceId == resourceId))
+            .ToListAsync(cancellationToken);
+        var before = LimitOccurrence.Capture(affected);
 
-        if (ApplyChanges(existingResourceUsage, request, destinationResource) is { } changeError)
+        if (ApplyChanges(existingResourceUsage, request, destinationMeter) is { } changeError)
         {
             return changeError;
         }
 
-        var calculation = Recalculate(existingResourceUsage, originalTimeline, destinationTimeline);
+        var calculation = ConsumptionTimelineCalculator.Recalculate(affected.Where(item => item.MeterId == originalMeterId));
+        if (calculation.IsSuccess && destinationMeter is not null)
+        {
+            calculation = ConsumptionTimelineCalculator.Recalculate(affected.Where(item => item.MeterId == destinationMeter.Id));
+        }
+
         if (calculation.IsError)
         {
             logger.LogWarning(
@@ -90,7 +98,7 @@ public class UpdateHandler(
             dbContext,
             space.Id,
             before,
-            originalTimeline.Concat(destinationTimeline ?? []).ToList(),
+            affected,
             timeProvider.GetUtcNow().UtcDateTime,
             cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -98,26 +106,11 @@ public class UpdateHandler(
         return existingResourceUsage.ToResponse();
     }
 
-    /// <summary>Loads a resource the current user may record consumptions for, including its unit.</summary>
-    private async Task<Resource?> GetAvailableResourceAsync(Guid resourceId, CancellationToken cancellationToken)
-    {
-        var resource = await dbContext
-            .GetUserAvailableResources(currentUser)
-            .Include(item => item.Unit)
-            .FirstOrDefaultAsync(item => item.Id == resourceId, cancellationToken);
-        if (resource is null)
-        {
-            logger.LogWarning("Resource with id '{ResourceId}' is not available to user '{UserId}'", resourceId, currentUser.Id);
-        }
-
-        return resource;
-    }
-
     /// <summary>
     /// Applies the requested changes; when the resource changes without a new value, the value is converted into the
     /// unit of the new resource.
     /// </summary>
-    private Error? ApplyChanges(Consumption consumption, UpdateConsumptionRequest request, Resource? destinationResource)
+    private Error? ApplyChanges(Consumption consumption, UpdateConsumptionRequest request, Meter? destinationMeter)
     {
         var requestedDate = request.Date ?? consumption.Date;
         consumption.Name = request.Name ?? consumption.Name;
@@ -125,9 +118,9 @@ public class UpdateHandler(
         {
             consumption.Value = request.Value.Value;
         }
-        else if (destinationResource is not null)
+        else if (destinationMeter is not null && destinationMeter.ResourceId != consumption.ResourceId)
         {
-            var converted = unitConversionService.Convert(consumption.Value, consumption.Resource.Unit, destinationResource.Unit);
+            var converted = unitConversionService.Convert(consumption.Value, consumption.Resource.Unit, destinationMeter.Resource.Unit);
             if (converted.IsError)
             {
                 return converted.Error;
@@ -145,28 +138,12 @@ public class UpdateHandler(
 
         consumption.ValueType = valueType;
         consumption.StartsNewMeterSegment = startsNewMeterSegment;
-        if (destinationResource is not null)
+        if (destinationMeter is not null)
         {
-            consumption.ResourceId = destinationResource.Id;
-            consumption.Resource = destinationResource;
+            consumption.MoveTo(destinationMeter);
         }
 
         consumption.Date = new DateTime(requestedDate.Year, requestedDate.Month, requestedDate.Day, 0, 0, 0, DateTimeKind.Utc);
         return null;
-    }
-
-    /// <summary>Recalculates the meter readings of the original and, after a resource change, the new timeline.</summary>
-    private static Result<bool> Recalculate(Consumption consumption, List<Consumption> originalTimeline, List<Consumption>? destinationTimeline)
-    {
-        if (destinationTimeline is null)
-        {
-            return ConsumptionTimelineCalculator.Recalculate(originalTimeline);
-        }
-
-        originalTimeline.Remove(consumption);
-        destinationTimeline.Add(consumption);
-
-        var calculation = ConsumptionTimelineCalculator.Recalculate(originalTimeline);
-        return calculation.IsSuccess ? ConsumptionTimelineCalculator.Recalculate(destinationTimeline) : calculation;
     }
 }

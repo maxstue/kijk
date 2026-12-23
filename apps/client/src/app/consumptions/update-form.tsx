@@ -1,9 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as consumptionsOptions from '@kijk/api/consumptions/options';
+import * as metersOptions from '@kijk/api/meters/options';
 import { SpacePermissions } from '@kijk/api/spaces/permissions';
 import { Button } from '@kijk/ui/components/button';
 import { SpinnerIcon } from '@kijk/ui/components/icons';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { Suspense, useState } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { useForm } from 'react-hook-form';
@@ -11,6 +12,7 @@ import { toast } from 'sonner';
 
 import {
   ConsumptionDateField,
+  ConsumptionMeterField,
   ConsumptionNameField,
   ConsumptionResetField,
   ConsumptionResourceField,
@@ -18,6 +20,7 @@ import {
   ConsumptionValueField,
   ConsumptionValueTypeField,
 } from '@/app/consumptions/form-fields';
+import { getSelectableMeters } from '@/app/consumptions/meters';
 import type { ConsumptionUpdateFormSchema } from '@/app/consumptions/schemas';
 import { consumptionUpdateSchema } from '@/app/consumptions/schemas';
 import { Form, FormField } from '@/shared/components/form';
@@ -37,6 +40,7 @@ export function ConsumptionUpdateForm({ consumptions, onClose, initialData }: Pr
   const spaceId = useSpaceId();
   const canRecord = useSpacePermission(SpacePermissions.consumptions.record);
   const { isPending, mutate } = useMutation(consumptionsOptions.updateMutationOptions(spaceId));
+  const { data: meters } = useSuspenseQuery(metersOptions.listQueryOptions(spaceId));
 
   const [initialDate] = useState(() => (initialData.date ? new Date(initialData.date) : new Date()));
   const form = useForm({
@@ -45,6 +49,7 @@ export function ConsumptionUpdateForm({ consumptions, onClose, initialData }: Pr
       name: initialData.name,
       date: initialDate,
       resourceId: initialData.resource.id,
+      meterId: initialData.meter.id,
       value: Number(initialData.value),
       valueType: initialData.valueType,
       startsNewMeterSegment: initialData.startsNewMeterSegment,
@@ -56,6 +61,10 @@ export function ConsumptionUpdateForm({ consumptions, onClose, initialData }: Pr
 
   function onSubmit(data: ConsumptionUpdateFormSchema) {
     if (!canRecord) {
+      return;
+    }
+    if (!data.meterId && getSelectableMeters(meters, data.resourceId, initialData.meter.id).length > 1) {
+      form.setError('meterId', { message: 'Select a meter' });
       return;
     }
     mutate(
@@ -95,6 +104,11 @@ export function ConsumptionUpdateForm({ consumptions, onClose, initialData }: Pr
               name='resourceId'
               render={(props) => <ConsumptionResourceField {...props} />}
             />
+            <FormField
+              control={form.control}
+              name='meterId'
+              render={(props) => <ConsumptionMeterField {...props} currentMeterId={initialData.meter.id} />}
+            />
           </Suspense>
         </ErrorBoundary>
         <FormField control={form.control} name='date' render={(props) => <ConsumptionDateField {...props} />} />
@@ -103,7 +117,7 @@ export function ConsumptionUpdateForm({ consumptions, onClose, initialData }: Pr
           name='startsNewMeterSegment'
           render={(props) => <ConsumptionResetField {...props} />}
         />
-        <ConsumptionRunningTotal consumptions={consumptions} excludeId={initialData.id} />
+        <ConsumptionRunningTotal consumptions={consumptions} current={initialData} />
         <Button
           className='mt-6'
           disabled={!canRecord || isPending}

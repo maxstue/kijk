@@ -38,7 +38,11 @@ export function createAnnualResourceSummaries(consumptions: Consumption[]): Annu
   return [...summaries.values()]
     .map((summary) => {
       const entries = summary.entries.toSorted((left, right) => right.date.localeCompare(left.date));
-      const latestReadingEntry = entries.find((entry) => entry.calculatedMeterReading != null);
+      // Readings of several meters have no common value; the total is their consumption then.
+      const hasOneMeter = entries.every((entry) => entry.meter.id === entries[0].meter.id);
+      const latestReadingEntry = hasOneMeter
+        ? entries.find((entry) => entry.calculatedMeterReading != null)
+        : undefined;
       const numericMeterReading = Number(latestReadingEntry?.calculatedMeterReading);
       const latestMeterReading = Number.isFinite(numericMeterReading) ? numericMeterReading : undefined;
 

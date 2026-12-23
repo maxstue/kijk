@@ -7,13 +7,15 @@ namespace Kijk.Application.Consumptions.Update;
 /// <param name="ResourceId">The new resource.</param>
 /// <param name="Date">The new date.</param>
 /// <param name="StartsNewMeterSegment">Whether a meter reading starts a new segment.</param>
+/// <param name="MeterId">The new meter. Without it, a new resource uses its only active meter.</param>
 public record UpdateConsumptionRequest(
     string? Name,
     decimal? Value,
     UpdateConsumptionValueTypes? ValueType,
     Guid? ResourceId,
     DateTime? Date,
-    bool? StartsNewMeterSegment = null);
+    bool? StartsNewMeterSegment = null,
+    Guid? MeterId = null);
 
 /// <summary>How the entered value of a consumption is interpreted.</summary>
 public enum UpdateConsumptionValueTypes

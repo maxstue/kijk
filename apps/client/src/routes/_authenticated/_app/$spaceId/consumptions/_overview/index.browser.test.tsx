@@ -43,6 +43,7 @@ function seedQueryClient(client: QueryClient) {
       calculatedConsumption: 10,
       startsNewMeterSegment: false,
       resource: { id, name: id === 'water' ? 'Water' : 'Electricity', unit: 'kWh', icon: 'zap', color: '#123456' },
+      meter: { id, name: null, room: null },
     })),
   );
   client.setQueryData(queryKeys.consumptions.years('space'), { years: [2026] });

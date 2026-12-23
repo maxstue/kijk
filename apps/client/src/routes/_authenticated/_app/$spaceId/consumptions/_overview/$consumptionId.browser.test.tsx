@@ -20,11 +20,13 @@ test('loads the canonical consumption URL and closes to the overview while prese
       queryClient.setQueryData(queryKeys.consumptions.detail('space', 'consumption-42'), {
         date: '2026-09-08',
         id: 'consumption-42',
+        meter: { id: 'meter-1', name: null, room: null },
         name: 'Office electricity',
         resource,
         value: 42,
       });
       queryClient.setQueryData(queryKeys.resources.list('space'), listPage([resource]));
+      queryClient.setQueryData(queryKeys.meters.all('space'), []);
       queryClient.setQueryData(queryKeys.limits.list('space'), listPage([]));
       queryClient.setQueryData(queryKeys.consumptions.by('space', '2026'), []);
     },

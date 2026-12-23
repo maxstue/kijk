@@ -17,3 +17,12 @@ export const resourceSchema = z.object({
 
 /** Values of the resource forms. */
 export type ResourceFormValues = z.infer<typeof resourceSchema>;
+
+/** Validation of the meter forms. */
+export const meterSchema = z.object({
+  name: z.string().trim().min(1, { message: 'Name is required' }).max(50),
+  room: z.string().trim().max(50),
+});
+
+/** Values of the meter forms. */
+export type MeterFormValues = z.infer<typeof meterSchema>;

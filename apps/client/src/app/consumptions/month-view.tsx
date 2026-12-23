@@ -1,5 +1,5 @@
 import { Badge } from '@kijk/ui/components/badge';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@kijk/ui/components/card';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@kijk/ui/components/card';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@kijk/ui/components/tooltip';
 import { format, parseISO } from 'date-fns';
 import { InfoIcon, RefreshCcw } from 'lucide-react';
@@ -12,6 +12,7 @@ import { ResourceUnit } from '@/app/consumptions/resource-unit';
 import ConsumptionStats from '@/app/consumptions/statistics';
 import type { Consumption } from '@/shared/types/domain';
 import { ValueTypes } from '@/shared/types/domain';
+import { getMeterLabel } from '@/shared/utils/meters';
 import type { Months } from '@/shared/utils/months';
 
 interface Props {
@@ -52,6 +53,9 @@ export function ConsumptionMonthView({ consumptions, month, year }: Props) {
                       {item.name}
                       <LimitWarning resourceId={item.resource.id} />
                     </CardTitle>
+                    {item.meter.name || item.meter.room ? (
+                      <CardDescription>{getMeterLabel(item.meter)}</CardDescription>
+                    ) : null}
                     <div className='flex items-center gap-2'>
                       {item.startsNewMeterSegment ? (
                         <Badge className='bg-primary/10 text-primary gap-1 border-0' variant='secondary'>
