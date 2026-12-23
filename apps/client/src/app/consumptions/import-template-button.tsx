@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { saveDownload } from '@/shared/utils/download';
 
-/** Downloads the import template with an example row for every resource of the space. */
+/** Downloads the import template with an example row for every meter of the space. */
 export function ConsumptionImportTemplateButton() {
   const spaceId = useSpaceId();
   const templateMutation = useMutation(consumptionsOptions.importTemplateMutationOptions(spaceId));

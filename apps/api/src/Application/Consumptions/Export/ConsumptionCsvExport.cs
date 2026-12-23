@@ -30,6 +30,8 @@ public static class ConsumptionCsvWriter
             ConsumptionCsvColumns.Name,
             ConsumptionCsvColumns.Resource,
             ConsumptionCsvColumns.Unit,
+            ConsumptionCsvColumns.Meter,
+            ConsumptionCsvColumns.Room,
             ConsumptionCsvColumns.ValueType,
             ConsumptionCsvColumns.Value,
             ConsumptionCsvColumns.StartsNewMeterSegment,
@@ -43,6 +45,8 @@ public static class ConsumptionCsvWriter
             row[ConsumptionCsvColumns.Name].Set(SanitizeText(consumption.Name));
             row[ConsumptionCsvColumns.Resource].Set(SanitizeText(consumption.Resource.Name));
             row[ConsumptionCsvColumns.Unit].Set(SanitizeText(consumption.Resource.Unit));
+            row[ConsumptionCsvColumns.Meter].Set(SanitizeText(consumption.Meter.Name));
+            row[ConsumptionCsvColumns.Room].Set(SanitizeText(consumption.Meter.Room));
             row[ConsumptionCsvColumns.ValueType].Set(consumption.ValueType.ToString());
             row[ConsumptionCsvColumns.Value].Set(consumption.Value.ToString(CultureInfo.InvariantCulture));
             row[ConsumptionCsvColumns.StartsNewMeterSegment].Set(consumption.StartsNewMeterSegment ? "true" : "false");

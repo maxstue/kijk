@@ -23,7 +23,7 @@ public class ConsumptionCsvReaderTests
                 true,
                 12.34m,
                 new ConsumptionResourceResponse(Guid.NewGuid(), "Electricity", "kWh", "#fff", "zap"),
-                new ConsumptionMeterResponse(Guid.NewGuid(), null, null),
+                new ConsumptionMeterResponse(Guid.NewGuid(), "Warm", "-1. floor"),
                 new DateTime(2026, 1, 31, 0, 0, 0, DateTimeKind.Utc))
         ]);
 
@@ -37,6 +37,9 @@ public class ConsumptionCsvReaderTests
         await Assert.That(row.Name).IsEqualTo("January reading");
         await Assert.That(row.Resource).IsEqualTo("Electricity");
         await Assert.That(row.Unit).IsEqualTo("kWh");
+        await Assert.That(result.Value.HasMeterColumns).IsTrue();
+        await Assert.That(row.Meter).IsEqualTo("Warm");
+        await Assert.That(row.Room).IsEqualTo("-1. floor");
         await Assert.That(row.ValueType).IsEqualTo(ConsumptionValueType.Absolute);
         await Assert.That(row.Value).IsEqualTo(1234.56m);
         await Assert.That(row.StartsNewMeterSegment).IsTrue();
@@ -55,6 +58,7 @@ public class ConsumptionCsvReaderTests
         await Assert.That(row.ValueType).IsEqualTo(ConsumptionValueType.Absolute);
         await Assert.That(row.Name).IsNull();
         await Assert.That(row.Unit).IsNull();
+        await Assert.That(result.Value.HasMeterColumns).IsFalse();
     }
 
     [Test]

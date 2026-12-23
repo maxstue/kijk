@@ -39,4 +39,10 @@ public static class CsvFiles
         var trimmed = value.AsSpan().TrimStart();
         return !trimmed.IsEmpty && trimmed[0] is '=' or '+' or '-' or '@' ? $"'{value}" : value;
     }
+
+    /// <summary>Removes the apostrophe that <see cref="SanitizeText" /> added, so exported text can be imported again.</summary>
+    /// <param name="value">The text of a cell.</param>
+    /// <returns>The original text.</returns>
+    public static string? RestoreText(string? value) =>
+        value is ['\'', .. var original] && SanitizeText(original) == value ? original : value;
 }

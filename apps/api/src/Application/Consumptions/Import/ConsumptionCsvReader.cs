@@ -14,6 +14,8 @@ namespace Kijk.Application.Consumptions.Import;
 /// <param name="Name">The display name, or <see langword="null" /> to use the resource name.</param>
 /// <param name="Resource">The resource name.</param>
 /// <param name="Unit">The unit symbol, or <see langword="null" /> when the resource name is unique.</param>
+/// <param name="Meter">The meter name, if any.</param>
+/// <param name="Room">The room of the meter, if any.</param>
 /// <param name="ValueType">Whether <paramref name="Value" /> is a meter reading or the consumed amount.</param>
 /// <param name="Value">The entered value.</param>
 /// <param name="StartsNewMeterSegment">Whether the meter reading starts a new meter segment.</param>
@@ -24,6 +26,8 @@ public sealed record ConsumptionCsvRow(
     string? Name,
     string Resource,
     string? Unit,
+    string? Meter,
+    string? Room,
     ConsumptionValueType ValueType,
     decimal Value,
     bool StartsNewMeterSegment,
@@ -34,7 +38,11 @@ public sealed record ConsumptionCsvRow(
 /// </summary>
 /// <param name="Rows">The readable rows.</param>
 /// <param name="Errors">The rows that could not be read.</param>
-public sealed record ConsumptionCsvContent(IReadOnlyList<ConsumptionCsvRow> Rows, IReadOnlyList<CsvRowErrorResponse> Errors);
+/// <param name="HasMeterColumns">Whether the file has a meter or room column, so that blank cells have a meaning.</param>
+public sealed record ConsumptionCsvContent(
+    IReadOnlyList<ConsumptionCsvRow> Rows,
+    IReadOnlyList<CsvRowErrorResponse> Errors,
+    bool HasMeterColumns);
 
 /// <summary>
 /// Reads the consumption CSV format that <see cref="Export.ConsumptionCsvWriter" /> writes. Spreadsheet variants are
@@ -94,13 +102,15 @@ public static class ConsumptionCsvReader
             }
         }
 
-        return new ConsumptionCsvContent(rows, errors);
+        var hasMeterColumns = columns.ContainsKey(ConsumptionCsvColumns.Meter) || columns.ContainsKey(ConsumptionCsvColumns.Room);
+        return new ConsumptionCsvContent(rows, errors, hasMeterColumns);
     }
 
     private static ConsumptionCsvRow? ReadRow(CsvRecord record, Dictionary<string, int> columns, out List<string> errors)
     {
         errors = [];
         string? Get(string column) => columns.TryGetValue(column, out var index) ? record.Get(index) : null;
+        string? GetText(string column) => CsvFiles.RestoreText(Get(column));
 
         var date = ParseDate(Get(ConsumptionCsvColumns.Date), errors);
         var value = ParseValue(Get(ConsumptionCsvColumns.Value), errors);
@@ -111,13 +121,13 @@ public static class ConsumptionCsvReader
             errors.Add($"{ConsumptionCsvColumns.StartsNewMeterSegment} requires an {nameof(ConsumptionValueType.Absolute)} meter reading");
         }
 
-        var resource = Get(ConsumptionCsvColumns.Resource);
+        var resource = GetText(ConsumptionCsvColumns.Resource);
         if (resource is null)
         {
             errors.Add($"{ConsumptionCsvColumns.Resource} is missing");
         }
 
-        var description = Get(ConsumptionCsvColumns.Description);
+        var description = GetText(ConsumptionCsvColumns.Description);
         if (description?.Length > ConsumptionValidationRules.DescriptionMaximumLength)
         {
             errors.Add($"{ConsumptionCsvColumns.Description} must not be longer than {ConsumptionValidationRules.DescriptionMaximumLength} characters");
@@ -131,9 +141,11 @@ public static class ConsumptionCsvReader
         return new ConsumptionCsvRow(
             record.RowNumber,
             date.Value,
-            Get(ConsumptionCsvColumns.Name),
+            GetText(ConsumptionCsvColumns.Name),
             resource,
-            Get(ConsumptionCsvColumns.Unit),
+            GetText(ConsumptionCsvColumns.Unit),
+            GetText(ConsumptionCsvColumns.Meter),
+            GetText(ConsumptionCsvColumns.Room),
             valueType.Value,
             value.Value,
             startsNewMeterSegment.Value,

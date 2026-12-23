@@ -57,6 +57,8 @@ public sealed class ExportHandler(IAppDbContext dbContext, CurrentUser currentUs
             .Where(item => item.SpaceId == currentUser.ActiveSpaceId)
             .Where(item => item.Date.Year == year && item.Date.Month == parsedMonth.Month)
             .OrderByDescending(item => item.Date)
+            // Entries of one day keep their order, which decides the calculation after a meter replacement.
+            .ThenBy(item => item.CreatedAt)
             .ThenBy(item => item.Id)
             .ToResponse()
             .ToListAsync(cancellationToken);
