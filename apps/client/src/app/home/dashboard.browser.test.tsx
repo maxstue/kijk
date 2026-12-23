@@ -38,6 +38,33 @@ test('disabled finances stay unmounted while consumption zero and empty limits r
   client.clear();
 });
 
+test('explains a missing meter reading below the chart instead of replacing it', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+  client.setQueryData(queryKeys.users.me, { user: { spaces: [{ id: 'space', role: { permissions: [] } }] } });
+  client.setQueryData(queryKeys.users.features, { finances: false });
+  client.setQueryData(queryKeys.dashboard.consumptions('space', 2026), [
+    { resourceId: 'water', name: 'Water', unit: 'm³', month: 9, value: 7, meterReading: null },
+  ]);
+  client.setQueryData(queryKeys.dashboard.limits('space', 2026, 9), []);
+  const screen = await render(
+    <QueryClientProvider client={client}>
+      <Dashboard
+        view='meter'
+        onResourceChange={() => undefined}
+        onViewChange={() => undefined}
+        spaceId='space'
+        year={2026}
+        month={9}
+        onChange={() => undefined}
+      />
+    </QueryClientProvider>,
+  );
+  await expect.element(screen.getByRole('figure', { name: 'Sep 2026 highlighted in m³' })).toBeVisible();
+  await expect.element(screen.getByText(/No meter reading for this year/)).toBeVisible();
+  await screen.unmount();
+  client.clear();
+});
+
 test('a failed section leaves other sections usable and does not appear empty', async () => {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
   client.setQueryData(queryKeys.users.me, { user: { spaces: [{ id: 'space', role: { permissions: [] } }] } });
