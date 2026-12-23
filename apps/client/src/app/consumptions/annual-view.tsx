@@ -109,7 +109,7 @@ export function ConsumptionAnnualView({ consumptions, previousYear, year }: Prop
                 scope='row'
                 title='Compares the same months, as far as both years have entries'
               >
-                Change from {year - 1}
+                vs. {year - 1}
               </TableHead>
               {columns.map(({ change, id }) => (
                 <TableCell key={id} className='px-4 text-right font-normal'>

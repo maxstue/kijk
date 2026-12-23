@@ -17,9 +17,7 @@ test('shows the consumption per month and resource with the change from the prev
   await expect.element(screen.getByRole('row', { name: /^January/ })).toMatchTextContent(/^January90150$/);
   await expect.element(screen.getByRole('row', { name: /^March/ })).toMatchTextContent(/^March––$/);
   await expect.element(screen.getByRole('row', { name: /^Total/ })).toMatchTextContent(/^Total90150$/);
-  await expect
-    .element(screen.getByRole('row', { name: /^Change from 2025/ }))
-    .toMatchTextContent(/^Change from 2025-10%–$/);
+  await expect.element(screen.getByRole('row', { name: /^vs\. 2025/ })).toMatchTextContent(/^vs\. 2025-10%–$/);
 });
 
 test('shows the meters of a single resource', async () => {
