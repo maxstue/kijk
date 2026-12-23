@@ -714,8 +714,8 @@ export type CreateConsumptionValueTypes = 'Absolute' | 'Relative';
 
 /** The data of a new consumption. */
 export type CreateConsumptionRequest = {
-  /** The display name. */
-  name: string;
+  /** The display name; the name of the resource when omitted. */
+  name: string | null;
   /**
    * The entered value.
    *
@@ -1553,6 +1553,45 @@ export type LimitResponse = {
 
 export type LimitSort = 'Resource' | 'Name' | 'Period';
 
+/** The readings at the replacement of a meter. */
+export type MeterReplacementRequest = {
+  /**
+   * The last reading of the old meter.
+   *
+   * Format: `double`
+   */
+  finalReading: number | string;
+  /**
+   * The first reading of the new meter.
+   *
+   * Format: `double`
+   */
+  initialReading: number | string;
+};
+
+/** The reading of one meter. */
+export type MeterReadingRequest = {
+  /**
+   * The measured resource.
+   *
+   * Format: `uuid`
+   */
+  resourceId: string;
+  /**
+   * The current reading; after a replacement the one of the new meter.
+   *
+   * Format: `double`
+   */
+  value: number | string;
+  /**
+   * The meter; optional while the resource has at most one active meter.
+   *
+   * Format: `uuid`
+   */
+  meterId?: string | null;
+  replacement?: null | MeterReplacementRequest;
+};
+
 /** A meter that measures one resource in the space. */
 export type MeterResponse = {
   /**
@@ -1822,6 +1861,18 @@ export type ReceivedInvitationResponse = {
    * Format: `date-time`
    */
   expiresAt: string;
+};
+
+/** The readings of several meters on one day. */
+export type RecordReadingsRequest = {
+  /**
+   * The day all meters were read.
+   *
+   * Format: `date-time`
+   */
+  date: string;
+  /** One reading per meter. */
+  readings: MeterReadingRequest[];
 };
 
 export type ResourceSort = 'Name' | 'Unit' | 'Color' | 'CreatorType';
@@ -3550,6 +3601,52 @@ export type ConsumptionsYearsResponses = {
 
 /** Union of all possible responses */
 export type ConsumptionsYearsResponse = ConsumptionsYearsStatus200;
+
+export type ConsumptionsRecordReadingsPath = {
+  /**
+   * The space the request works on.
+   *
+   * Format: `uuid`
+   */
+  spaceId: string;
+};
+
+export type ConsumptionsRecordReadingsStatus200 = ConsumptionResponse[];
+
+export type ConsumptionsRecordReadingsStatus400 = HttpValidationProblemDetails;
+
+export type ConsumptionsRecordReadingsStatus401 = Problem;
+
+export type ConsumptionsRecordReadingsStatus403 = Problem;
+
+export type ConsumptionsRecordReadingsStatus404 = ProblemDetails;
+
+export type ConsumptionsRecordReadingsStatus429 = Problem;
+
+export type ConsumptionsRecordReadingsStatus500 = Problem;
+
+/** The readings of several meters on one day. */
+export type ConsumptionsRecordReadingsBody = RecordReadingsRequest;
+
+export type ConsumptionsRecordReadingsOptions = {
+  body: ConsumptionsRecordReadingsBody;
+  path: ConsumptionsRecordReadingsPath;
+  query?: never;
+  headers?: never;
+};
+
+export type ConsumptionsRecordReadingsResponses = {
+  '200': ConsumptionsRecordReadingsStatus200;
+  '400': ConsumptionsRecordReadingsStatus400;
+  '401': ConsumptionsRecordReadingsStatus401;
+  '403': ConsumptionsRecordReadingsStatus403;
+  '404': ConsumptionsRecordReadingsStatus404;
+  '429': ConsumptionsRecordReadingsStatus429;
+  '500': ConsumptionsRecordReadingsStatus500;
+};
+
+/** Union of all possible responses */
+export type ConsumptionsRecordReadingsResponse = ConsumptionsRecordReadingsStatus200;
 
 export type DashboardFinancesPath = {
   /**

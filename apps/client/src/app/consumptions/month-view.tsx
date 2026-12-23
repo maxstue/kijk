@@ -4,7 +4,6 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { ChevronsDownUpIcon, ChevronsUpDownIcon } from 'lucide-react';
 import { useState } from 'react';
 
-import { ConsumptionExportButton } from '@/app/consumptions/export-button';
 import { MonthResourceRow } from '@/app/consumptions/month-resource-row';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import type { Consumption } from '@/shared/types/domain';
@@ -13,18 +12,22 @@ import type { Months } from '@/shared/utils/months';
 interface Props {
   consumptions: Consumption[];
   month: Months;
+  /** Only shows this resource. */
+  resourceId?: string;
   year: number;
 }
 
 /** Month view: one row per resource with its total, expandable to the readings of every meter. */
-export function ConsumptionMonthView({ consumptions, month, year }: Props) {
+export function ConsumptionMonthView({ consumptions, month, resourceId, year }: Props) {
   const spaceId = useSpaceId();
   const { data } = useSuspenseQuery(consumptionsOptions.statisticsQueryOptions(spaceId, year, month));
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(new Set());
   const entriesByResource = Map.groupBy(consumptions, (item) => item.resource.id);
   const expandableIds = [...entriesByResource.keys()];
   const allOpen = expandableIds.length > 0 && expandableIds.every((id) => openIds.has(id));
-  const stats = data.stats.toSorted((left, right) => left.resource.name.localeCompare(right.resource.name));
+  const stats = data.stats
+    .filter((item) => !resourceId || item.resource.id === resourceId)
+    .toSorted((left, right) => left.resource.name.localeCompare(right.resource.name));
 
   return (
     <section aria-labelledby='monthly-overview-heading' className='space-y-4'>
@@ -44,7 +47,6 @@ export function ConsumptionMonthView({ consumptions, month, year }: Props) {
             {allOpen ? <ChevronsDownUpIcon /> : <ChevronsUpDownIcon />}
             {allOpen ? 'Collapse all' : 'Expand all'}
           </Button>
-          <ConsumptionExportButton disabled={consumptions.length === 0} month={month} year={year} />
         </div>
       </div>
       {stats.length === 0 ? (

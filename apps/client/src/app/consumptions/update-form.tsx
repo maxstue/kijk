@@ -12,7 +12,6 @@ import { toast } from 'sonner';
 import {
   ConsumptionDateField,
   ConsumptionMeterField,
-  ConsumptionNameField,
   ConsumptionResetField,
   ConsumptionResourceField,
   ConsumptionRunningTotal,
@@ -43,7 +42,6 @@ export function ConsumptionUpdateForm({ consumptions, onClose, initialData }: Pr
   const form = useForm({
     defaultValues: {
       id: initialData.id,
-      name: initialData.name,
       date: initialDate,
       resourceId: initialData.resource.id,
       meterId: initialData.meter.id,
@@ -83,7 +81,6 @@ export function ConsumptionUpdateForm({ consumptions, onClose, initialData }: Pr
   return (
     <Form {...form}>
       <form className='flex flex-col gap-4' onSubmit={form.handleSubmit(onSubmit, handleError)} noValidate>
-        <FormField control={form.control} name='name' render={(props) => <ConsumptionNameField {...props} />} />
         <ErrorBoundary fallback={<div className='text-destructive-foreground'>Error loading resources</div>}>
           <FormField
             control={form.control}

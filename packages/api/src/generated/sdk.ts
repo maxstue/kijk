@@ -52,6 +52,8 @@ import type {
   ConsumptionsListOptions,
   ConsumptionsListResponses,
   ConsumptionsRecordOptions,
+  ConsumptionsRecordReadingsOptions,
+  ConsumptionsRecordReadingsResponses,
   ConsumptionsRecordResponses,
   ConsumptionsStatisticsOptions,
   ConsumptionsStatisticsResponses,
@@ -813,6 +815,29 @@ export function consumptionsYears<ThrowOnError extends boolean = true>(
       method: 'GET',
       url: '/api/spaces/{spaceId}/consumptions/years',
       security: [securitySchemes.Bearer],
+      ...config,
+      throwOnError: resolveThrowOnError(config.throwOnError, true),
+    }),
+    resolveThrowOnError(config.throwOnError, true),
+  );
+}
+
+/**
+ * `POST /api/spaces/{spaceId}/consumptions/readings`
+ *
+ * @summary Records the readings of several meters; all or none
+ */
+export function consumptionsRecordReadings<ThrowOnError extends boolean = true>(
+  options: Options<ConsumptionsRecordReadingsOptions, ThrowOnError>,
+): Promise<UnwrappedResult<ConsumptionsRecordReadingsResponses, ThrowOnError>> {
+  const { client: apiClient = client, ...config } = options;
+
+  return unwrapResult(
+    apiClient<ConsumptionsRecordReadingsResponses, ThrowOnError>({
+      method: 'POST',
+      url: '/api/spaces/{spaceId}/consumptions/readings',
+      security: [securitySchemes.Bearer],
+      contentType: { request: 'application/json' },
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

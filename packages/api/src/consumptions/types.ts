@@ -10,13 +10,19 @@ export type ConsumptionImportResult = Api.ConsumptionImportResponse;
 /** Form data of a consumption. */
 export interface ConsumptionData {
   date: Date;
-  name: string;
+  /** Defaults to the name of the resource. */
+  name?: string;
   resourceId: string;
   /** Only needed when the resource has several active meters. */
   meterId?: string;
   value: number | string;
   valueType?: Api.CreateConsumptionRequest['valueType'];
   startsNewMeterSegment?: boolean;
+}
+
+/** Variables of the mutation that records the readings of several meters. */
+export interface RecordReadingsData extends Pick<Api.RecordReadingsRequest, 'readings'> {
+  date: Date;
 }
 
 /** Variables of the update-consumption mutation. */

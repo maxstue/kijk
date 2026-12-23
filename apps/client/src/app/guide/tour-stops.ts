@@ -53,7 +53,7 @@ export function getTourStops(
           'consumptions',
           'Consumptions',
           'This navigation entry opens your recorded values. Select Next to explore the page.',
-          'Switch between Monthly and Annual to explore your history. Use the period controls to see older entries. An empty month does not mean your older readings are gone.',
+          'Switch between Month and Year to explore your history. Use the arrows for older entries, or select the period to jump. An empty month does not mean your older readings are gone.',
         );
         if (options.canRecord) {
           stops.push({
@@ -62,7 +62,7 @@ export function getTourStops(
             destination: 'consumptions',
             title: 'Record a reading or consumption',
             description:
-              'Add consumption opens the entry form. A meter reading is cumulative: the first establishes a baseline, later readings determine usage. A consumption value records an amount used directly. The tour does not open or submit the form.',
+              'Enter readings lists all your meters on one page. A meter reading is cumulative: the first establishes a baseline, later readings determine usage. Add consumption in the menu next to it records a single entry, for example an amount used directly. The tour does not open or submit a form.',
           });
         }
         break;

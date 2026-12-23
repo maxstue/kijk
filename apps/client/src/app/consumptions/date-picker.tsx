@@ -26,7 +26,7 @@ export function DatePicker(props: Props) {
         {props.date ? format(props.date, 'PPP') : <span>Pick a date</span>}
       </PopoverTrigger>
       <PopoverContent className='w-auto p-0'>
-        <Calendar mode='single' selected={props.date} onSelect={props.setDate} />
+        <Calendar defaultMonth={props.date} mode='single' selected={props.date} onSelect={props.setDate} />
       </PopoverContent>
     </Popover>
   );

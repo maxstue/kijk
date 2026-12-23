@@ -1,4 +1,8 @@
+import { format } from 'date-fns';
+
 import type { Consumption, Meter } from '@/shared/types/domain';
+import type { Months } from '@/shared/utils/months';
+import { getMonthNumber } from '@/shared/utils/months';
 
 /** A resource's consumptions of a year with their total. */
 export interface AnnualResourceSummary {
@@ -16,6 +20,20 @@ interface PendingAnnualResourceSummary extends Omit<AnnualResourceSummary, 'tota
 export function getSelectableMeters(meters: Meter[], resourceId?: string, currentMeterId?: string) {
   return meters.filter(
     (meter) => meter.resourceId === resourceId && (!meter.isArchived || meter.id === currentMeterId),
+  );
+}
+
+/** Date a new entry starts with: the last day of the month, but at most today. */
+export function getEntryDate(year: number, month: Months, today = new Date()) {
+  const lastDay = new Date(year, getMonthNumber(month), 0);
+  return lastDay < today ? lastDay : today;
+}
+
+/** Latest entry of the meter up to `date` that has a meter reading; expects `consumptions` newest first. */
+export function findPreviousReading(consumptions: Consumption[], meterId?: string, date?: Date) {
+  const lastDay = date ? format(date, 'yyyy-MM-dd') : '';
+  return consumptions.find(
+    (item) => item.meter.id === meterId && item.date.slice(0, 10) <= lastDay && item.calculatedMeterReading != null,
   );
 }
 

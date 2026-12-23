@@ -33,7 +33,7 @@ test('loads the canonical consumption URL and closes to the overview while prese
   });
 
   await expect.element(screen.getByRole('heading', { name: 'Update Consumption' })).toBeVisible();
-  await expect.element(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Office electricity');
+  await expect.element(screen.getByRole('spinbutton')).toHaveValue(42);
   await screen.getByRole('button', { name: 'Close' }).click();
 
   await vi.waitFor(() => expect(router.state.location.pathname).toBe('/space/consumptions'));

@@ -29,6 +29,7 @@ import { Route as AuthenticatedAppSpaceIdFinancesRouteRouteImport } from './rout
 import { Route as AuthenticatedAppSettingsSectionRouteImport } from './routes/_authenticated/_app/settings/$section'
 import { Route as AuthenticatedAppSpaceIdConsumptionsOverviewRouteRouteImport } from './routes/_authenticated/_app/$spaceId/consumptions/_overview/route'
 import { Route as AuthenticatedAppSpaceIdConsumptionsLimitsRouteImport } from './routes/_authenticated/_app/$spaceId/consumptions/limits'
+import { Route as AuthenticatedAppSpaceIdConsumptionsReadingsRouteImport } from './routes/_authenticated/_app/$spaceId/consumptions/readings'
 import { Route as AuthenticatedAppSpaceIdConsumptionsResourcesRouteRouteImport } from './routes/_authenticated/_app/$spaceId/consumptions/resources/route'
 import { Route as AuthenticatedAppSpaceIdFinancesIndexRouteImport } from './routes/_authenticated/_app/$spaceId/finances/index'
 import { Route as AuthenticatedAppSpaceIdFinancesAccountsRouteImport } from './routes/_authenticated/_app/$spaceId/finances/accounts'
@@ -151,6 +152,12 @@ const AuthenticatedAppSpaceIdConsumptionsLimitsRoute =
   AuthenticatedAppSpaceIdConsumptionsLimitsRouteImport.update({
     id: '/consumptions/limits',
     path: '/consumptions/limits',
+    getParentRoute: () => AuthenticatedAppSpaceIdRouteRoute,
+  } as any)
+const AuthenticatedAppSpaceIdConsumptionsReadingsRoute =
+  AuthenticatedAppSpaceIdConsumptionsReadingsRouteImport.update({
+    id: '/consumptions/readings',
+    path: '/consumptions/readings',
     getParentRoute: () => AuthenticatedAppSpaceIdRouteRoute,
   } as any)
 const AuthenticatedAppSpaceIdConsumptionsResourcesRouteRoute =
@@ -277,6 +284,7 @@ export interface FileRoutesByFullPath {
   '/$spaceId/consumptions/resources': typeof AuthenticatedAppSpaceIdConsumptionsResourcesRouteRouteWithChildren
   '/settings/spaces/$spaceId': typeof AuthenticatedAppSettingsSpacesSpaceIdRouteRouteWithChildren
   '/$spaceId/consumptions/limits': typeof AuthenticatedAppSpaceIdConsumptionsLimitsRoute
+  '/$spaceId/consumptions/readings': typeof AuthenticatedAppSpaceIdConsumptionsReadingsRoute
   '/$spaceId/finances/accounts': typeof AuthenticatedAppSpaceIdFinancesAccountsRoute
   '/$spaceId/finances/budgets': typeof AuthenticatedAppSpaceIdFinancesBudgetsRoute
   '/$spaceId/finances/categories': typeof AuthenticatedAppSpaceIdFinancesCategoriesRoute
@@ -309,6 +317,7 @@ export interface FileRoutesByTo {
   '/$spaceId': typeof AuthenticatedAppSpaceIdIndexRoute
   '/$spaceId/consumptions/resources': typeof AuthenticatedAppSpaceIdConsumptionsResourcesRouteRouteWithChildren
   '/$spaceId/consumptions/limits': typeof AuthenticatedAppSpaceIdConsumptionsLimitsRoute
+  '/$spaceId/consumptions/readings': typeof AuthenticatedAppSpaceIdConsumptionsReadingsRoute
   '/$spaceId/finances/accounts': typeof AuthenticatedAppSpaceIdFinancesAccountsRoute
   '/$spaceId/finances/budgets': typeof AuthenticatedAppSpaceIdFinancesBudgetsRoute
   '/$spaceId/finances/categories': typeof AuthenticatedAppSpaceIdFinancesCategoriesRoute
@@ -349,6 +358,7 @@ export interface FileRoutesById {
   '/_authenticated/_app/$spaceId/consumptions/resources': typeof AuthenticatedAppSpaceIdConsumptionsResourcesRouteRouteWithChildren
   '/_authenticated/_app/settings/spaces/$spaceId': typeof AuthenticatedAppSettingsSpacesSpaceIdRouteRouteWithChildren
   '/_authenticated/_app/$spaceId/consumptions/limits': typeof AuthenticatedAppSpaceIdConsumptionsLimitsRoute
+  '/_authenticated/_app/$spaceId/consumptions/readings': typeof AuthenticatedAppSpaceIdConsumptionsReadingsRoute
   '/_authenticated/_app/$spaceId/finances/accounts': typeof AuthenticatedAppSpaceIdFinancesAccountsRoute
   '/_authenticated/_app/$spaceId/finances/budgets': typeof AuthenticatedAppSpaceIdFinancesBudgetsRoute
   '/_authenticated/_app/$spaceId/finances/categories': typeof AuthenticatedAppSpaceIdFinancesCategoriesRoute
@@ -387,6 +397,7 @@ export interface FileRouteTypes {
     | '/$spaceId/consumptions/resources'
     | '/settings/spaces/$spaceId'
     | '/$spaceId/consumptions/limits'
+    | '/$spaceId/consumptions/readings'
     | '/$spaceId/finances/accounts'
     | '/$spaceId/finances/budgets'
     | '/$spaceId/finances/categories'
@@ -419,6 +430,7 @@ export interface FileRouteTypes {
     | '/$spaceId'
     | '/$spaceId/consumptions/resources'
     | '/$spaceId/consumptions/limits'
+    | '/$spaceId/consumptions/readings'
     | '/$spaceId/finances/accounts'
     | '/$spaceId/finances/budgets'
     | '/$spaceId/finances/categories'
@@ -458,6 +470,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_app/$spaceId/consumptions/resources'
     | '/_authenticated/_app/settings/spaces/$spaceId'
     | '/_authenticated/_app/$spaceId/consumptions/limits'
+    | '/_authenticated/_app/$spaceId/consumptions/readings'
     | '/_authenticated/_app/$spaceId/finances/accounts'
     | '/_authenticated/_app/$spaceId/finances/budgets'
     | '/_authenticated/_app/$spaceId/finances/categories'
@@ -627,6 +640,13 @@ declare module '@tanstack/react-router' {
       path: '/consumptions/limits'
       fullPath: '/$spaceId/consumptions/limits'
       preLoaderRoute: typeof AuthenticatedAppSpaceIdConsumptionsLimitsRouteImport
+      parentRoute: typeof AuthenticatedAppSpaceIdRouteRoute
+    }
+    '/_authenticated/_app/$spaceId/consumptions/readings': {
+      id: '/_authenticated/_app/$spaceId/consumptions/readings'
+      path: '/consumptions/readings'
+      fullPath: '/$spaceId/consumptions/readings'
+      preLoaderRoute: typeof AuthenticatedAppSpaceIdConsumptionsReadingsRouteImport
       parentRoute: typeof AuthenticatedAppSpaceIdRouteRoute
     }
     '/_authenticated/_app/$spaceId/consumptions/resources': {
@@ -826,6 +846,7 @@ interface AuthenticatedAppSpaceIdRouteRouteChildren {
   AuthenticatedAppSpaceIdConsumptionsOverviewRouteRoute: typeof AuthenticatedAppSpaceIdConsumptionsOverviewRouteRouteWithChildren
   AuthenticatedAppSpaceIdConsumptionsResourcesRouteRoute: typeof AuthenticatedAppSpaceIdConsumptionsResourcesRouteRouteWithChildren
   AuthenticatedAppSpaceIdConsumptionsLimitsRoute: typeof AuthenticatedAppSpaceIdConsumptionsLimitsRoute
+  AuthenticatedAppSpaceIdConsumptionsReadingsRoute: typeof AuthenticatedAppSpaceIdConsumptionsReadingsRoute
 }
 
 const AuthenticatedAppSpaceIdRouteRouteChildren: AuthenticatedAppSpaceIdRouteRouteChildren =
@@ -839,6 +860,8 @@ const AuthenticatedAppSpaceIdRouteRouteChildren: AuthenticatedAppSpaceIdRouteRou
       AuthenticatedAppSpaceIdConsumptionsResourcesRouteRouteWithChildren,
     AuthenticatedAppSpaceIdConsumptionsLimitsRoute:
       AuthenticatedAppSpaceIdConsumptionsLimitsRoute,
+    AuthenticatedAppSpaceIdConsumptionsReadingsRoute:
+      AuthenticatedAppSpaceIdConsumptionsReadingsRoute,
   }
 
 const AuthenticatedAppSpaceIdRouteRouteWithChildren =

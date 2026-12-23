@@ -16,7 +16,8 @@ public class CreateConsumptionCommandValidator : AbstractValidator<CreateConsump
             .NotEmpty().WithErrorCode(ErrorCodes.ValidationError).WithMessage("'Name‘ must be set")
             .Length(ConsumptionValidationRules.NameMinimumLength, ConsumptionValidationRules.NameMaximumLength)
             .WithErrorCode(ErrorCodes.ValidationError)
-            .WithMessage($"'Name‘ must be between {ConsumptionValidationRules.NameMinimumLength} and {ConsumptionValidationRules.NameMaximumLength} characters long");
+            .WithMessage($"'Name‘ must be between {ConsumptionValidationRules.NameMinimumLength} and {ConsumptionValidationRules.NameMaximumLength} characters long")
+            .When(x => x.Name is not null);
 
         RuleFor(x => x.Value)
             .GreaterThanOrEqualTo(0).WithErrorCode(ErrorCodes.ValidationError);

@@ -2,8 +2,14 @@ import { QueryClient } from '@tanstack/react-query';
 import { expect, test, vi } from 'vite-plus/test';
 
 import { queryKeys } from '../query-keys';
-import { recordMutationOptions, deleteMutationOptions, importMutationOptions, updateMutationOptions } from './options';
-import { importCsv, record, remove, update } from './requests';
+import {
+  recordMutationOptions,
+  recordReadingsMutationOptions,
+  deleteMutationOptions,
+  importMutationOptions,
+  updateMutationOptions,
+} from './options';
+import { importCsv, record, recordReadings, remove, update } from './requests';
 import type { Consumption } from './types';
 
 vi.mock('./requests', { spy: true });
@@ -88,5 +94,20 @@ test('an import refreshes consumption data of its space only when rows were save
   await client.getMutationCache().build(client, importMutationOptions('space')).execute(file);
   expect(keys.every((key) => client.getQueryState(key)?.isInvalidated)).toBe(true);
   expect(client.getQueryState(queryKeys.consumptions.years('other'))?.isInvalidated).toBe(false);
+  client.clear();
+});
+
+test('recording several readings refreshes the previous readings and meters', async () => {
+  const client = new QueryClient();
+  const keys = [queryKeys.consumptions.by('space'), queryKeys.meters.all('space'), queryKeys.dashboard.all('space')];
+  for (const key of keys) {
+    client.setQueryData(key, []);
+  }
+  vi.mocked(recordReadings).mockResolvedValue([]);
+  await client
+    .getMutationCache()
+    .build(client, recordReadingsMutationOptions('space'))
+    .execute({ date: new Date(2027, 0, 1), readings: [{ resourceId: 'resource', value: 1 }] });
+  expect(keys.every((key) => client.getQueryState(key)?.isInvalidated)).toBe(true);
   client.clear();
 });

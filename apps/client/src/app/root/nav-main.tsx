@@ -6,7 +6,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from '@kijk/ui/components/sidebar';
-import { Link } from '@tanstack/react-router';
+import { Link, useMatchRoute } from '@tanstack/react-router';
 import { cn } from 'cn';
 import type { ReactNode } from 'react';
 
@@ -22,6 +22,12 @@ interface Props {
 export function NavMain({ inbox }: Props) {
   const spaceId = useNavigationSpaceId();
   const navGroups = useNavGroups();
+  const matchRoute = useMatchRoute();
+  // Only the closest entry is highlighted, including on pages below it that have no entry of their own.
+  const activeUrl = navGroups
+    .flatMap((group) => group.items.map((item) => item.url))
+    .filter((url) => matchRoute({ to: url, params: { spaceId }, fuzzy: true }))
+    .sort((left, right) => right.length - left.length)[0];
   return (
     <>
       <SidebarGroup>
@@ -42,7 +48,7 @@ export function NavMain({ inbox }: Props) {
                     render={
                       <Link
                         data-guide={`nav-${item.url.split('/').at(-1) === '$spaceId' ? 'dashboard' : item.url.split('/').at(-1)}`}
-                        activeOptions={{ exact: 'exact' in item && item.exact }}
+                        activeOptions={{ exact: item.url !== activeUrl }}
                         className={cn(!item.isActive && 'cursor-not-allowed')}
                         disabled={!item.isActive || !spaceId}
                         params={{ spaceId }}

@@ -1,32 +1,25 @@
 import * as consumptionsOptions from '@kijk/api/consumptions/options';
 import * as limitsOptions from '@kijk/api/limits/options';
 import { SpacePermissions } from '@kijk/api/spaces/permissions';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@kijk/ui/components/dialog';
+import { Button } from '@kijk/ui/components/button';
 import { Skeleton } from '@kijk/ui/components/skeleton';
 import { Tabs, TabsList, TabsTrigger } from '@kijk/ui/components/tabs';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { Outlet, createFileRoute } from '@tanstack/react-router';
+import { Link, Outlet, createFileRoute } from '@tanstack/react-router';
 import { zodValidator } from '@tanstack/zod-adapter';
-import { Suspense, useState } from 'react';
+import { Plus } from 'lucide-react';
+import { Suspense } from 'react';
 import { z } from 'zod';
 
 import { ConsumptionAnnualView } from '@/app/consumptions/annual-view';
-import { ConsumptionCreateForm } from '@/app/consumptions/create-form';
-import { ConsumptionCurrentPeriodButton } from '@/app/consumptions/current-period-button';
-import { ConsumptionImportDialog } from '@/app/consumptions/import-dialog';
+import { ConsumptionExportMenuItem } from '@/app/consumptions/export-menu-item';
 import { ConsumptionMonthNav } from '@/app/consumptions/month-nav';
 import { ConsumptionMonthView } from '@/app/consumptions/month-view';
+import { ConsumptionMoreActions } from '@/app/consumptions/more-actions';
 import { ConsumptionYearSwitcher } from '@/app/consumptions/year-switcher';
 import { LimitWarnings } from '@/app/limits/warnings';
+import { ListFilter } from '@/shared/components/list-filter';
 import { NotFound } from '@/shared/components/not-found';
-import { PageAddButton } from '@/shared/components/page-header';
 import { PageToolbarControls, PageToolbarActions, PageToolbar } from '@/shared/components/page-toolbar';
 import { Loader } from '@/shared/components/ui/loaders/loader';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
@@ -69,7 +62,6 @@ export const Route = createFileRoute('/_authenticated/_app/$spaceId/consumptions
 function UsagePage() {
   const spaceId = useSpaceId();
   const canRecord = useSpacePermission(SpacePermissions.consumptions.record);
-  const [showDialog, setShowDialog] = useState(false);
   const { month, view, year, resourceId } = Route.useSearch();
   const navigate = Route.useNavigate();
   const { data } = useSuspenseQuery(
@@ -77,7 +69,12 @@ function UsagePage() {
   );
   const { data: yearlyConsumptions } = useSuspenseQuery(consumptionsOptions.listQueryOptions(spaceId, year));
 
-  const handleClose = () => setShowDialog(false);
+  const resources = [...new Map(yearlyConsumptions.map(({ resource }) => [resource.id, resource])).values()].toSorted(
+    (left, right) => left.name.localeCompare(right.name),
+  );
+  // A resource from another year or a deleted one would hide everything.
+  const selectedResourceId = resources.find((resource) => resource.id === resourceId)?.id;
+  const consumptions = selectedResourceId ? data.filter((item) => item.resource.id === selectedResourceId) : data;
 
   return (
     <div data-guide='consumptions' className='space-y-6 pt-6'>
@@ -90,54 +87,42 @@ function UsagePage() {
             }
           >
             <TabsList>
-              <TabsTrigger value='month'>Monthly</TabsTrigger>
-              <TabsTrigger value='year'>Annual</TabsTrigger>
+              <TabsTrigger value='month'>Month</TabsTrigger>
+              <TabsTrigger value='year'>Year</TabsTrigger>
             </TabsList>
           </Tabs>
-          <Suspense fallback={<Skeleton className='h-10 w-64' />}>
-            {view === 'month' ? (
-              <ConsumptionMonthNav />
-            ) : (
-              <>
-                <ConsumptionCurrentPeriodButton view={view} />
-                <ConsumptionYearSwitcher className='w-auto min-w-28' />
-              </>
-            )}
+          <Suspense fallback={<Skeleton className='h-9 w-52' />}>
+            {view === 'month' ? <ConsumptionMonthNav /> : <ConsumptionYearSwitcher />}
           </Suspense>
+          {resources.length > 1 ? (
+            <ListFilter
+              label='Resources'
+              options={resources.map((resource) => ({ label: resource.name, value: resource.id }))}
+              value={selectedResourceId}
+              onChange={(value) => void navigate({ search: (previous) => ({ ...previous, resourceId: value }) })}
+            />
+          ) : null}
         </PageToolbarControls>
         <PageToolbarActions>
-          <ConsumptionImportDialog />
-          <Dialog open={showDialog} onOpenChange={setShowDialog}>
-            <DialogTrigger
-              render={
-                <PageAddButton
-                  data-guide='consumption-create'
-                  disabled={!canRecord}
-                  title={canRecord ? undefined : 'Your role in this space does not allow recording consumptions'}
-                />
-              }
+          <ConsumptionMoreActions consumptions={yearlyConsumptions}>
+            {view === 'month' && data.length > 0 ? <ConsumptionExportMenuItem month={month} year={year} /> : null}
+          </ConsumptionMoreActions>
+          {canRecord ? (
+            <Button
+              data-guide='consumption-create'
+              nativeButton={false}
+              render={<Link params={{ spaceId }} search={{ month, year }} to='/$spaceId/consumptions/readings' />}
             >
-              Add consumption
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Add Consumption</DialogTitle>
-                <DialogDescription>Add a new consumption.</DialogDescription>
-              </DialogHeader>
-              <ConsumptionCreateForm consumptions={yearlyConsumptions} onClose={handleClose} />
-            </DialogContent>
-          </Dialog>
+              <Plus /> Enter readings
+            </Button>
+          ) : null}
         </PageToolbarActions>
       </PageToolbar>
       <LimitWarnings />
       {view === 'year' ? (
-        <ConsumptionAnnualView
-          consumptions={data}
-          resourceId={resourceId}
-          onResourceChange={(resourceId) => void navigate({ search: (previous) => ({ ...previous, resourceId }) })}
-        />
+        <ConsumptionAnnualView consumptions={consumptions} />
       ) : (
-        <ConsumptionMonthView consumptions={data} month={month} year={year} />
+        <ConsumptionMonthView consumptions={consumptions} month={month} resourceId={selectedResourceId} year={year} />
       )}
       <Outlet />
     </div>

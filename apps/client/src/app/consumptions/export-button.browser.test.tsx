@@ -9,6 +9,8 @@ import { useSpacePermission } from '@/shared/hooks/use-space-permission';
 import { render as renderInSpace } from '@/test/render-space';
 
 import { ConsumptionExportButton } from './export-button';
+import { ConsumptionExportMenuItem } from './export-menu-item';
+import { ConsumptionMoreActions } from './more-actions';
 
 vi.mock('@/shared/hooks/use-space-permission', () => ({
   useSpacePermission: vi.fn<() => boolean>(() => true),
@@ -51,29 +53,27 @@ test('downloads a single consumption through the API', async () => {
 
 test('downloads the selected month through the API', async () => {
   exportMonth.mockResolvedValue({ blob: new Blob(['csv']), fileName: 'consumptions-2026-09.csv' });
-  const screen = await render(<ConsumptionExportButton month='september' year={2026} />);
+  const screen = await render(<MonthMenu />);
 
-  await screen.getByRole('button', { name: 'Export monthly consumptions' }).click();
+  await screen.getByRole('button', { name: 'More actions' }).click();
+  await screen.getByRole('menuitem', { name: 'Export month as CSV' }).click();
 
   expect(exportMonth).toHaveBeenCalledWith('space', 2026, 'september');
 });
 
-test('disables an empty month export', async () => {
-  const screen = await render(<ConsumptionExportButton disabled month='september' year={2026} />);
-
-  await expect.element(screen.getByRole('button', { name: 'Export monthly consumptions' })).toBeDisabled();
-});
-
-test('disables single and monthly exports without the export permission', async () => {
+test('disables the actions of the menu and the single export without permission', async () => {
   vi.mocked(useSpacePermission).mockReturnValue(false);
   const screen = await render(
     <>
       <ConsumptionExportButton consumptionId='consumption-42' />
-      <ConsumptionExportButton month='september' year={2026} />
+      <MonthMenu />
     </>,
   );
   await expect.element(screen.getByRole('button', { name: 'Export consumption', exact: true })).toBeDisabled();
-  await expect.element(screen.getByRole('button', { name: 'Export monthly consumptions' })).toBeDisabled();
+  await screen.getByRole('button', { name: 'More actions' }).click();
+  for (const name of ['Add consumption', 'Import CSV', 'Export month as CSV']) {
+    await expect.element(screen.getByRole('menuitem', { name })).toHaveAttribute('aria-disabled', 'true');
+  }
   expect(exportSingle).not.toHaveBeenCalled();
   expect(exportMonth).not.toHaveBeenCalled();
 });
@@ -96,3 +96,11 @@ test('blocks duplicate exports while pending and allows retry after an error', a
   await vi.waitFor(() => expect(downloadClick).toHaveBeenCalledTimes(1));
   await expect.element(button).toBeEnabled();
 });
+
+function MonthMenu() {
+  return (
+    <ConsumptionMoreActions consumptions={[]}>
+      <ConsumptionExportMenuItem month='september' year={2026} />
+    </ConsumptionMoreActions>
+  );
+}

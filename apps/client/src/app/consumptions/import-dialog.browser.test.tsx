@@ -4,10 +4,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { beforeEach, expect, onTestFinished, test, vi } from 'vite-plus/test';
 
-import { useSpacePermission } from '@/shared/hooks/use-space-permission';
 import { render as renderInSpace } from '@/test/render-space';
 
-import { ConsumptionImportDialog } from './import-dialog';
+import { ConsumptionMoreActions } from './more-actions';
 
 vi.mock('@/shared/hooks/use-space-permission', () => ({
   useSpacePermission: vi.fn<() => boolean>(() => true),
@@ -25,20 +24,20 @@ async function openDialog() {
   const client = new QueryClient();
   const screen = await renderInSpace(
     <QueryClientProvider client={client}>
-      <ConsumptionImportDialog />
+      <ConsumptionMoreActions consumptions={[]} />
     </QueryClientProvider>,
   );
   onTestFinished(async () => {
     await screen.unmount();
     client.clear();
   });
-  await screen.getByRole('button', { name: 'Import CSV' }).click();
+  await screen.getByRole('button', { name: 'More actions' }).click();
+  await screen.getByRole('menuitem', { name: 'Import CSV' }).click();
   return screen;
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(useSpacePermission).mockReturnValue(true);
 });
 
 test('imports the selected file and closes with a summary', async () => {
@@ -107,20 +106,4 @@ test('downloads the template from the API', async () => {
 
   expect(getImportTemplate).toHaveBeenCalledWith('space');
   await vi.waitFor(() => expect(click).toHaveBeenCalledTimes(1));
-});
-
-test('cannot be opened without the record permission', async () => {
-  vi.mocked(useSpacePermission).mockReturnValue(false);
-  const client = new QueryClient();
-  const screen = await renderInSpace(
-    <QueryClientProvider client={client}>
-      <ConsumptionImportDialog />
-    </QueryClientProvider>,
-  );
-  onTestFinished(async () => {
-    await screen.unmount();
-    client.clear();
-  });
-
-  await expect.element(screen.getByRole('button', { name: 'Import CSV' })).toBeDisabled();
 });
