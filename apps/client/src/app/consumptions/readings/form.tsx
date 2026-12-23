@@ -26,10 +26,15 @@ interface Props {
   initialDate: Date;
   /** Called with the day of the readings after they were saved; its navigation has to ignore the leave guard. */
   onSaved: (date: Date) => void;
+  /** Only shows the meters of this resource. */
+  resourceId?: string;
 }
 
-/** Form to enter the readings or consumed amounts of all meters at once; meters without a value are skipped. */
-export function ReadingsForm({ initialDate, onSaved }: Props) {
+/**
+ * Form to enter the readings or consumed amounts of all meters, or those of one resource, at once; meters without a
+ * value are skipped.
+ */
+export function ReadingsForm({ initialDate, onSaved, resourceId }: Props) {
   const spaceId = useSpaceId();
   const canRecord = useSpacePermission(SpacePermissions.consumptions.record);
   // The previous reading of a meter can be from any year.
@@ -39,7 +44,12 @@ export function ReadingsForm({ initialDate, onSaved }: Props) {
   const { isPending, mutate } = useMutation(consumptionsOptions.recordReadingsMutationOptions(spaceId));
 
   // Fixed while the form is open, because the form values refer to the rows by position.
-  const [rows] = useState(() => createReadingRows(meters, resources.items));
+  const [rows] = useState(() =>
+    createReadingRows(
+      meters,
+      resources.items.filter((item) => !resourceId || item.id === resourceId),
+    ),
+  );
   const indexedRows = rows.map((row, index) => ({ index, row }));
   const rooms = [
     ...Map.groupBy(

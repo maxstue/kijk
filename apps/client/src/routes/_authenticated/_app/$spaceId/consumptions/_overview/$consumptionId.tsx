@@ -39,19 +39,17 @@ interface ConsumptionEditContentProps {
 function ConsumptionEditContent({ onClose }: ConsumptionEditContentProps) {
   const spaceId = useSpaceId();
   const { consumptionId } = Route.useParams();
-  const { year } = Route.useSearch();
   const { data: consumption } = useSuspenseQuery(consumptionsOptions.detailsQueryOptions(spaceId, consumptionId));
-  const { data: consumptions } = useSuspenseQuery(consumptionsOptions.listQueryOptions(spaceId, year));
   return (
     <>
       <DialogHeader>
         <DialogTitle className='flex items-center gap-2'>
-          Update Consumption
+          Edit {consumption.resource.name} consumption
           <LimitWarning resourceId={consumption.resource.id} />
         </DialogTitle>
-        <DialogDescription>Update this consumption.</DialogDescription>
+        <DialogDescription>Later entries of the meter are recalculated.</DialogDescription>
       </DialogHeader>
-      <ConsumptionUpdateForm consumptions={consumptions} initialData={consumption} onClose={onClose} />
+      <ConsumptionUpdateForm initialData={consumption} onClose={onClose} />
     </>
   );
 }

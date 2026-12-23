@@ -3,6 +3,7 @@ import * as costsOptions from '@kijk/api/costs/options';
 import type { Cost } from '@kijk/api/costs/types';
 import * as resourcesOptions from '@kijk/api/resources/options';
 import { Button } from '@kijk/ui/components/button';
+import { DialogFooter } from '@kijk/ui/components/dialog';
 import { SpinnerIcon } from '@kijk/ui/components/icons';
 import { Input } from '@kijk/ui/components/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@kijk/ui/components/select';
@@ -65,16 +66,16 @@ export function CostForm({ cost, defaults, onClose }: Props) {
 
   return (
     <Form {...form}>
-      <form className='grid gap-2' onSubmit={form.handleSubmit(onSubmit)} noValidate>
+      <form className='space-y-5' onSubmit={form.handleSubmit(onSubmit)} noValidate>
         <ResourceField disabled={Boolean(cost)} />
-        <div className='grid gap-x-4 gap-y-2 sm:grid-cols-2'>
+        <div className='grid gap-x-4 gap-y-5 sm:grid-cols-2'>
           <MonthField label='First month' name='firstMonth' />
           <MonthField label='Last month' name='lastMonth' />
         </div>
         <FormField
           control={form.control}
           name='amount'
-          render={({ field: { onChange, value, ...field } }) => (
+          render={({ field: { onChange, value, ...field }, fieldState }) => (
             <FormItem>
               <FormLabel>Amount (EUR)</FormLabel>
               <FormControl>
@@ -88,26 +89,32 @@ export function CostForm({ cost, defaults, onClose }: Props) {
                   onChange={(event) => onChange(event.target.valueAsNumber)}
                 />
               </FormControl>
-              <FormMessage />
+              {fieldState.error ? <FormMessage /> : null}
             </FormItem>
           )}
         />
         <FormField
           control={form.control}
           name='note'
-          render={({ field }) => (
+          render={({ field, fieldState }) => (
             <FormItem>
               <FormLabel>Note (optional)</FormLabel>
               <FormControl>
                 <Input {...field} />
               </FormControl>
-              <FormMessage />
+              {fieldState.error ? <FormMessage /> : null}
             </FormItem>
           )}
         />
-        <Button disabled={isPending} type='submit'>
-          {isPending ? <SpinnerIcon className='size-5 animate-spin' /> : 'Save cost'}
-        </Button>
+        <DialogFooter>
+          <Button type='button' variant='outline' onClick={onClose}>
+            Cancel
+          </Button>
+          <Button disabled={isPending} type='submit'>
+            {isPending ? <SpinnerIcon className='size-5 animate-spin' /> : null}
+            Save cost
+          </Button>
+        </DialogFooter>
       </form>
     </Form>
   );
@@ -127,7 +134,7 @@ function ResourceField({ disabled }: ResourceFieldProps) {
     <FormField
       control={control}
       name='resourceId'
-      render={({ field }) => (
+      render={({ field, fieldState }) => (
         <FormItem>
           <FormLabel>Resource</FormLabel>
           <Select disabled={disabled} items={items} value={field.value} onValueChange={field.onChange}>
@@ -144,7 +151,7 @@ function ResourceField({ disabled }: ResourceFieldProps) {
               ))}
             </SelectContent>
           </Select>
-          <FormMessage />
+          {fieldState.error ? <FormMessage /> : null}
         </FormItem>
       )}
     />
@@ -163,7 +170,7 @@ function MonthField({ label, name }: MonthFieldProps) {
     <FormField
       control={control}
       name={name}
-      render={({ field }) => {
+      render={({ field, fieldState }) => {
         const [year, month] = field.value.split('-').map(Number);
         return (
           <FormItem>
@@ -182,7 +189,7 @@ function MonthField({ label, name }: MonthFieldProps) {
                 }
               }}
             />
-            <FormMessage />
+            {fieldState.error ? <FormMessage /> : null}
           </FormItem>
         );
       }}

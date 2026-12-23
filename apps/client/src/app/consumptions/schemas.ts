@@ -10,7 +10,7 @@ export const entryDateSchema = z
 /** Validation of the update-consumption form. */
 export const consumptionUpdateSchema = z.object({
   id: z.uuid(),
-  value: z.number().min(0, {
+  value: z.number({ error: 'Enter a value' }).min(0, {
     message: 'Value must not be negative',
   }),
   valueType: z.enum(ValueTypes).default('Absolute'),

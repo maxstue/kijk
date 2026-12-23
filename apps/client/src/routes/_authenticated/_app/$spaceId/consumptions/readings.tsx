@@ -1,6 +1,3 @@
-import * as consumptionsOptions from '@kijk/api/consumptions/options';
-import * as metersOptions from '@kijk/api/meters/options';
-import * as resourcesOptions from '@kijk/api/resources/options';
 import { Link, createFileRoute } from '@tanstack/react-router';
 import { zodValidator } from '@tanstack/zod-adapter';
 import { ArrowLeft } from 'lucide-react';
@@ -9,6 +6,7 @@ import { z } from 'zod';
 
 import { getEntryDate } from '@/app/consumptions/helpers';
 import { ReadingsForm } from '@/app/consumptions/readings/form';
+import { loadReadingsForm } from '@/app/consumptions/readings/options';
 import { RouteError } from '@/shared/components/errors/route-error';
 import { Loader } from '@/shared/components/ui/loaders/loader';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
@@ -23,12 +21,7 @@ const searchSchema = z.object({
 export const Route = createFileRoute('/_authenticated/_app/$spaceId/consumptions/readings')({
   validateSearch: zodValidator(searchSchema),
   loader: async ({ params: { spaceId }, context: { queryClient } }) => {
-    // The rows are built once from this data, so an outdated cache is not enough.
-    await Promise.all([
-      queryClient.query(consumptionsOptions.listQueryOptions(spaceId)),
-      queryClient.query(metersOptions.listQueryOptions(spaceId)),
-      queryClient.query(resourcesOptions.listQueryOptions(spaceId)),
-    ]);
+    await loadReadingsForm(queryClient, spaceId);
   },
   component: ReadingsPage,
   errorComponent: RouteError,
