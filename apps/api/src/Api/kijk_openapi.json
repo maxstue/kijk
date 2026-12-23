@@ -10084,7 +10084,7 @@
               "number",
               "string"
             ],
-            "description": "The current reading; after a replacement the one of the new meter.",
+            "description": "The current reading, after a replacement the one of the new meter; or the consumed amount.",
             "format": "double"
           },
           "meterId": {
@@ -10105,9 +10105,21 @@
                 "$ref": "#/components/schemas/MeterReplacementRequest"
               }
             ]
+          },
+          "valueType": {
+            "description": "Whether Value is a meter reading or the consumed amount.",
+            "$ref": "#/components/schemas/MeterReadingValueTypes"
           }
         },
-        "description": "The reading of one meter."
+        "description": "The reading or consumed amount of one meter."
+      },
+      "MeterReadingValueTypes": {
+        "enum": [
+          "Absolute",
+          "Relative"
+        ],
+        "description": "How the entered value of a meter is interpreted.",
+        "default": "Absolute"
       },
       "MeterReplacementRequest": {
         "required": [
@@ -10638,7 +10650,7 @@
             "description": "One reading per meter."
           }
         },
-        "description": "The readings of several meters on one day."
+        "description": "The readings or consumed amounts of several meters on one day."
       },
       "ResourceResponse": {
         "required": [

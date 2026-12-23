@@ -71,7 +71,7 @@ test('disables the actions of the menu and the single export without permission'
   );
   await expect.element(screen.getByRole('button', { name: 'Export consumption', exact: true })).toBeDisabled();
   await screen.getByRole('button', { name: 'More actions' }).click();
-  for (const name of ['Add consumption', 'Import CSV', 'Export month as CSV']) {
+  for (const name of ['Import CSV', 'Export month as CSV']) {
     await expect.element(screen.getByRole('menuitem', { name })).toHaveAttribute('aria-disabled', 'true');
   }
   expect(exportSingle).not.toHaveBeenCalled();
@@ -99,7 +99,7 @@ test('blocks duplicate exports while pending and allows retry after an error', a
 
 function MonthMenu() {
   return (
-    <ConsumptionMoreActions consumptions={[]}>
+    <ConsumptionMoreActions>
       <ConsumptionExportMenuItem month='september' year={2026} />
     </ConsumptionMoreActions>
   );

@@ -7,25 +7,20 @@ export const entryDateSchema = z
   .date()
   .refine((date) => date <= new Date(), { message: 'Date cannot be in the future' });
 
-/** Validation of the create-consumption form. */
-export const consumptionCreateSchema = z.object({
+/** Validation of the update-consumption form. */
+export const consumptionUpdateSchema = z.object({
+  id: z.uuid(),
   value: z.number().min(0, {
     message: 'Value must not be negative',
   }),
   valueType: z.enum(ValueTypes).default('Absolute'),
   startsNewMeterSegment: z.boolean().default(false),
   resourceId: z.uuid(),
-  // Empty while a choice between several meters is open; omitted when the first entry creates the meter.
+  // Empty while a choice between several meters is open; omitted when the entry creates the meter of the resource.
   meterId: z.uuid({ error: 'Select a meter' }).optional(),
   spaceId: z.uuid().optional(),
   date: entryDateSchema,
 });
-
-/** Input values of the create-consumption form. */
-export type ConsumptionCreateFormSchema = z.input<typeof consumptionCreateSchema>;
-
-/** Validation of the update-consumption form. */
-export const consumptionUpdateSchema = consumptionCreateSchema.extend({ id: z.uuid() });
 
 /** Input values of the update-consumption form. */
 export type ConsumptionUpdateFormSchema = z.input<typeof consumptionUpdateSchema>;

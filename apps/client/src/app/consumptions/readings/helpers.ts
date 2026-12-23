@@ -1,5 +1,6 @@
 import { getSelectableMeters } from '@/app/consumptions/helpers';
-import type { Meter, Resource } from '@/shared/types/domain';
+import type { Consumption, Meter, Resource } from '@/shared/types/domain';
+import { ValueTypes } from '@/shared/types/domain';
 
 /** A meter to read; `meter` is missing while the resource has no entries yet. */
 export interface ReadingRow {
@@ -23,17 +24,26 @@ export function createReadingRows(meters: Meter[], resources: Resource[]): Readi
   ];
 }
 
+/** Entry type a meter starts with: the one of its latest entry; expects `consumptions` newest first. */
+export function getInitialValueType(consumptions: Consumption[], meterId?: string) {
+  return consumptions.find((item) => item.meter.id === meterId)?.valueType ?? ValueTypes.ABSOLUTE;
+}
+
 /** Entered values of one meter. */
 interface ReadingValues {
   finalReading?: number;
   initialReading?: number;
   replaced: boolean;
   value?: number;
+  valueType: Consumption['valueType'];
 }
 
-/** Consumption since the previous reading, or `undefined` while values are missing or too low. */
+/** Entered amount or consumption since the previous reading; `undefined` while values are missing or too low. */
 export function calculateReadingConsumption(reading: ReadingValues, previous?: number) {
-  const { finalReading, initialReading, replaced, value } = reading;
+  const { finalReading, initialReading, replaced, value, valueType } = reading;
+  if (valueType === ValueTypes.RELATIVE) {
+    return value;
+  }
   if (value === undefined || previous === undefined) {
     return undefined;
   }

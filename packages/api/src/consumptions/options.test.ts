@@ -3,13 +3,12 @@ import { expect, test, vi } from 'vite-plus/test';
 
 import { queryKeys } from '../query-keys';
 import {
-  recordMutationOptions,
   recordReadingsMutationOptions,
   deleteMutationOptions,
   importMutationOptions,
   updateMutationOptions,
 } from './options';
-import { importCsv, record, recordReadings, remove, update } from './requests';
+import { importCsv, recordReadings, remove, update } from './requests';
 import type { Consumption } from './types';
 
 vi.mock('./requests', { spy: true });
@@ -47,18 +46,11 @@ test('adding the first reading of a year refreshes years only in its space', asy
   const client = new QueryClient();
   client.setQueryData(queryKeys.consumptions.years('space'), [2026]);
   client.setQueryData(queryKeys.consumptions.years('other'), [2026]);
-  vi.mocked(record).mockResolvedValue({ id: 'new' } as Consumption);
+  vi.mocked(recordReadings).mockResolvedValue([]);
   await client
     .getMutationCache()
-    .build(client, recordMutationOptions('space'))
-    .execute({
-      name: 'New year',
-      date: new Date(2027, 0, 1),
-      resourceId: 'resource',
-      value: 1,
-      valueType: 'Relative',
-      startsNewMeterSegment: false,
-    });
+    .build(client, recordReadingsMutationOptions('space'))
+    .execute({ date: new Date(2027, 0, 1), readings: [] });
   expect(client.getQueryState(queryKeys.consumptions.years('space'))?.isInvalidated).toBe(true);
   expect(client.getQueryState(queryKeys.consumptions.years('other'))?.isInvalidated).toBe(false);
   client.clear();

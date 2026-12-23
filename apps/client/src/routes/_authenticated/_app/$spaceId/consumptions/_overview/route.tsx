@@ -107,7 +107,7 @@ function UsagePage() {
           ) : null}
         </PageToolbarControls>
         <PageToolbarActions>
-          <ConsumptionMoreActions consumptions={yearlyConsumptions}>
+          <ConsumptionMoreActions>
             {view === 'month' && monthlyConsumptions.length > 0 ? (
               <ConsumptionExportMenuItem month={month} year={year} />
             ) : null}
@@ -118,7 +118,7 @@ function UsagePage() {
               nativeButton={false}
               render={<Link params={{ spaceId }} search={{ month, year }} to='/$spaceId/consumptions/readings' />}
             >
-              <Plus /> Enter readings
+              <Plus /> Add consumption
             </Button>
           ) : null}
         </PageToolbarActions>

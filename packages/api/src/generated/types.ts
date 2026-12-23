@@ -1533,7 +1533,9 @@ export type MeterReplacementRequest = {
   initialReading: number | string;
 };
 
-/** The reading of one meter. */
+export type MeterReadingValueTypes = 'Absolute' | 'Relative';
+
+/** The reading or consumed amount of one meter. */
 export type MeterReadingRequest = {
   /**
    * The measured resource.
@@ -1542,7 +1544,7 @@ export type MeterReadingRequest = {
    */
   resourceId: string;
   /**
-   * The current reading; after a replacement the one of the new meter.
+   * The current reading, after a replacement the one of the new meter; or the consumed amount.
    *
    * Format: `double`
    */
@@ -1554,6 +1556,12 @@ export type MeterReadingRequest = {
    */
   meterId?: string | null;
   replacement?: null | MeterReplacementRequest;
+  /**
+   * Whether Value is a meter reading or the consumed amount.
+   *
+   * @default 'Absolute'
+   */
+  valueType?: MeterReadingValueTypes;
 };
 
 /** A meter that measures one resource in the space. */
@@ -1827,7 +1835,7 @@ export type ReceivedInvitationResponse = {
   expiresAt: string;
 };
 
-/** The readings of several meters on one day. */
+/** The readings or consumed amounts of several meters on one day. */
 export type RecordReadingsRequest = {
   /**
    * The day all meters were read.
@@ -3588,7 +3596,7 @@ export type ConsumptionsRecordReadingsStatus429 = Problem;
 
 export type ConsumptionsRecordReadingsStatus500 = Problem;
 
-/** The readings of several meters on one day. */
+/** The readings or consumed amounts of several meters on one day. */
 export type ConsumptionsRecordReadingsBody = RecordReadingsRequest;
 
 export type ConsumptionsRecordReadingsOptions = {

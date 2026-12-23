@@ -7,12 +7,12 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@kijk/ui/components/too
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { InfoIcon } from 'lucide-react';
 import { useFormContext, useWatch } from 'react-hook-form';
-import type { ControllerRenderProps, FieldPath } from 'react-hook-form';
+import type { ControllerRenderProps } from 'react-hook-form';
 
 import { DatePicker } from '@/app/consumptions/date-picker';
 import { findPreviousReading, getSelectableMeters } from '@/app/consumptions/helpers';
 import { ResourceUnit } from '@/app/consumptions/resource-unit';
-import type { ConsumptionCreateFormSchema, ConsumptionUpdateFormSchema } from '@/app/consumptions/schemas';
+import type { ConsumptionUpdateFormSchema } from '@/app/consumptions/schemas';
 import { FormControl, FormItem, FormLabel, FormMessage } from '@/shared/components/form';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import type { Consumption } from '@/shared/types/domain';
@@ -24,15 +24,9 @@ const valueTypeItems = [
   { label: 'Consumption since previous reading', value: ValueTypes.RELATIVE },
 ];
 
-type ConsumptionFormValues = ConsumptionCreateFormSchema | ConsumptionUpdateFormSchema;
-type ConsumptionFieldPath<
-  TFormValues extends ConsumptionFormValues,
-  TName extends keyof ConsumptionCreateFormSchema,
-> = TName & FieldPath<TFormValues>;
-
-interface FieldProps<TFormValues extends ConsumptionFormValues, TName extends keyof ConsumptionCreateFormSchema> {
+interface FieldProps<TName extends keyof ConsumptionUpdateFormSchema> {
   className?: string;
-  field: ControllerRenderProps<TFormValues, ConsumptionFieldPath<TFormValues, TName>>;
+  field: ControllerRenderProps<ConsumptionUpdateFormSchema, TName>;
 }
 
 interface RunningTotalProps {
@@ -43,7 +37,7 @@ interface RunningTotalProps {
 /** Shows the meter total the entered value results in, based on the previous reading of the meter. */
 export function ConsumptionRunningTotal({ consumptions, excludeId }: RunningTotalProps) {
   const spaceId = useSpaceId();
-  const { control } = useFormContext<ConsumptionFormValues>();
+  const { control } = useFormContext<ConsumptionUpdateFormSchema>();
   const date = useWatch({ control, name: 'date' });
   const resourceId = useWatch({ control, name: 'resourceId' });
   const meterId = useWatch({ control, name: 'meterId' });
@@ -76,15 +70,12 @@ export function ConsumptionRunningTotal({ consumptions, excludeId }: RunningTota
   );
 }
 
-/** Value input of the consumption forms. */
-export function ConsumptionValueField<TFormValues extends ConsumptionFormValues>({
-  className,
-  field,
-}: FieldProps<TFormValues, 'value'>) {
+/** Value input of the update form. */
+export function ConsumptionValueField({ className, field }: FieldProps<'value'>) {
   const spaceId = useSpaceId();
-  const { control } = useFormContext<TFormValues>();
-  const resourceId = useWatch<TFormValues>({ control, name: 'resourceId' as FieldPath<TFormValues> });
-  const valueType = useWatch<TFormValues>({ control, name: 'valueType' as FieldPath<TFormValues> });
+  const { control } = useFormContext<ConsumptionUpdateFormSchema>();
+  const resourceId = useWatch({ control, name: 'resourceId' });
+  const valueType = useWatch({ control, name: 'valueType' });
   const {
     data: { items: resources },
   } = useSuspenseQuery(resourcesOptions.listQueryOptions(spaceId));
@@ -112,10 +103,7 @@ export function ConsumptionValueField<TFormValues extends ConsumptionFormValues>
 }
 
 /** Choice between a meter reading and a direct consumption amount. */
-export function ConsumptionValueTypeField<TFormValues extends ConsumptionFormValues>({
-  className,
-  field,
-}: FieldProps<TFormValues, 'valueType'>) {
+export function ConsumptionValueTypeField({ className, field }: FieldProps<'valueType'>) {
   return (
     <FormItem className={className}>
       <FormLabel className='flex items-center gap-2'>
@@ -134,7 +122,7 @@ export function ConsumptionValueTypeField<TFormValues extends ConsumptionFormVal
         </Tooltip>
       </FormLabel>
 
-      <Select<ConsumptionCreateFormSchema['valueType']>
+      <Select<ConsumptionUpdateFormSchema['valueType']>
         items={valueTypeItems}
         value={field.value}
         onValueChange={field.onChange}
@@ -156,13 +144,10 @@ export function ConsumptionValueTypeField<TFormValues extends ConsumptionFormVal
   );
 }
 
-/** Resource select of the consumption forms; preselects the meter unless there are several. */
-export function ConsumptionResourceField<TFormValues extends ConsumptionFormValues>({
-  className,
-  field,
-}: FieldProps<TFormValues, 'resourceId'>) {
+/** Resource select of the update form; preselects the meter unless there are several. */
+export function ConsumptionResourceField({ className, field }: FieldProps<'resourceId'>) {
   const spaceId = useSpaceId();
-  const { setValue } = useFormContext<ConsumptionFormValues>();
+  const { setValue } = useFormContext<ConsumptionUpdateFormSchema>();
   const {
     data: { items: resources },
   } = useSuspenseQuery(resourcesOptions.listQueryOptions(spaceId));
@@ -201,18 +186,14 @@ export function ConsumptionResourceField<TFormValues extends ConsumptionFormValu
   );
 }
 
-interface MeterFieldProps<TFormValues extends ConsumptionFormValues> extends FieldProps<TFormValues, 'meterId'> {
+interface MeterFieldProps extends FieldProps<'meterId'> {
   currentMeterId?: string;
 }
 
-/** Meter select of the consumption forms; only shown when the resource has several meters to choose from. */
-export function ConsumptionMeterField<TFormValues extends ConsumptionFormValues>({
-  className,
-  currentMeterId,
-  field,
-}: MeterFieldProps<TFormValues>) {
+/** Meter select of the update form; only shown when the resource has several meters to choose from. */
+export function ConsumptionMeterField({ className, currentMeterId, field }: MeterFieldProps) {
   const spaceId = useSpaceId();
-  const { control } = useFormContext<ConsumptionFormValues>();
+  const { control } = useFormContext<ConsumptionUpdateFormSchema>();
   const resourceId = useWatch({ control, name: 'resourceId' });
   const { data } = useSuspenseQuery(metersOptions.listQueryOptions(spaceId));
   const meters = getSelectableMeters(data, resourceId, currentMeterId);
@@ -247,11 +228,8 @@ export function ConsumptionMeterField<TFormValues extends ConsumptionFormValues>
   );
 }
 
-/** Date picker of the consumption forms. */
-export function ConsumptionDateField<TFormValues extends ConsumptionFormValues>({
-  className,
-  field,
-}: FieldProps<TFormValues, 'date'>) {
+/** Date picker of the update form. */
+export function ConsumptionDateField({ className, field }: FieldProps<'date'>) {
   return (
     <FormItem className={className}>
       <FormLabel>Date</FormLabel>
@@ -264,12 +242,9 @@ export function ConsumptionDateField<TFormValues extends ConsumptionFormValues>(
 }
 
 /** Checkbox to start a new meter segment; only shown for meter readings. */
-export function ConsumptionResetField<TFormValues extends ConsumptionFormValues>({
-  className,
-  field,
-}: FieldProps<TFormValues, 'startsNewMeterSegment'>) {
-  const { control } = useFormContext<TFormValues>();
-  const valueType = useWatch<TFormValues>({ control, name: 'valueType' as FieldPath<TFormValues> });
+export function ConsumptionResetField({ className, field }: FieldProps<'startsNewMeterSegment'>) {
+  const { control } = useFormContext<ConsumptionUpdateFormSchema>();
+  const valueType = useWatch({ control, name: 'valueType' });
 
   if (valueType !== ValueTypes.ABSOLUTE) {
     return null;

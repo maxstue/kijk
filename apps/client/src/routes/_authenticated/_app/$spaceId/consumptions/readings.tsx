@@ -19,7 +19,7 @@ const searchSchema = z.object({
   year: z.number().default(new Date().getFullYear()),
 });
 
-/** `/consumptions/readings`: enter the readings of all meters for the month in the search params. */
+/** `/consumptions/readings`: record readings or consumed amounts of all meters for the month in the search params. */
 export const Route = createFileRoute('/_authenticated/_app/$spaceId/consumptions/readings')({
   validateSearch: zodValidator(searchSchema),
   loader: async ({ params: { spaceId }, context: { queryClient } }) => {
@@ -32,7 +32,7 @@ export const Route = createFileRoute('/_authenticated/_app/$spaceId/consumptions
   },
   component: ReadingsPage,
   errorComponent: RouteError,
-  head: () => ({ meta: [{ title: 'Enter readings' }] }),
+  head: () => ({ meta: [{ title: 'Add consumption' }] }),
   pendingComponent: () => <Loader className='h-6 w-6' />,
 });
 
@@ -54,7 +54,9 @@ function ReadingsPage() {
           <ArrowLeft className='size-4' />
           Consumptions
         </Link>
-        <p className='text-muted-foreground text-sm'>All your meters on one page. Fill in the ones you read.</p>
+        <p className='text-muted-foreground text-sm'>
+          All your meters on one page. Leave the ones empty that you do not want to record.
+        </p>
       </div>
       <ReadingsForm
         initialDate={initialDate}

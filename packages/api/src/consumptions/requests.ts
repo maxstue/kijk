@@ -8,7 +8,6 @@ import {
   consumptionsImport,
   consumptionsImportTemplate,
   consumptionsList,
-  consumptionsRecord,
   consumptionsRecordReadings,
   consumptionsStatistics,
   consumptionsUpdate,
@@ -54,24 +53,6 @@ export async function getStatistics(spaceId: string, year?: string, month?: stri
   }
 
   return consumptionsStatistics({ client: apiClient(), path: { spaceId }, query: { month, year }, signal });
-}
-
-/** Records a consumption; the value type defaults to an absolute meter reading. */
-export async function record(spaceId: string, data: ConsumptionData, signal?: AbortSignal) {
-  return consumptionsRecord({
-    client: apiClient(),
-    path: { spaceId },
-    body: {
-      date: serializeConsumptionDate(data.date),
-      name: data.name ?? null,
-      resourceId: data.resourceId,
-      meterId: data.meterId ?? null,
-      value: data.value,
-      valueType: data.valueType ?? 'Absolute',
-      startsNewMeterSegment: data.startsNewMeterSegment ?? false,
-    },
-    signal,
-  });
 }
 
 /** Records the readings of several meters; nothing is saved when one of them is invalid. */

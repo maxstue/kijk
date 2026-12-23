@@ -91,7 +91,6 @@ test('the consumptions checkbox starts its real subtour and records only that co
   });
   await expect.element(page.getByText('Switch between Month and Year', { exact: false })).toBeVisible();
   await expect.poll(() => router.state.location.pathname).toBe('/space/consumptions');
-  await expect.element(page.getByRole('dialog', { name: 'Add Consumption' })).not.toBeInTheDocument();
   expect(writes).not.toHaveBeenCalled();
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   await expect.element(page.getByText('Record a reading or consumption', { exact: true })).toBeVisible();

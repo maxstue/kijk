@@ -97,7 +97,7 @@ public sealed class RecordReadingsHandler(
             }
         }
 
-        yield return Absolute(reading.Value);
+        yield return new(reading.Value, (ConsumptionValueType)reading.ValueType, CalculatedConsumption: 0m);
     }
 
     private static ConsumptionReading Absolute(decimal value, bool startsNewMeterSegment = false) =>

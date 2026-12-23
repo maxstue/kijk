@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { findPreviousReading } from '@/app/consumptions/helpers';
 import { entryDateSchema } from '@/app/consumptions/schemas';
 import type { Consumption } from '@/shared/types/domain';
+import { ValueTypes } from '@/shared/types/domain';
 
 const readingSchema = z.number().min(0, { message: 'Value must not be negative' }).optional();
 
@@ -17,6 +18,7 @@ export const createReadingsSchema = (consumptions: Consumption[]) =>
           meterId: z.uuid().optional(),
           // Meters without a value are skipped.
           value: readingSchema,
+          valueType: z.enum(ValueTypes),
           replaced: z.boolean(),
           finalReading: readingSchema,
           initialReading: readingSchema,
@@ -25,7 +27,11 @@ export const createReadingsSchema = (consumptions: Consumption[]) =>
     })
     .superRefine(({ date, readings }, context) => {
       for (const [index, reading] of readings.entries()) {
-        const { finalReading, initialReading, meterId, replaced, value } = reading;
+        const { finalReading, initialReading, meterId, replaced, value, valueType } = reading;
+        // An amount stands on its own; only meter readings are compared.
+        if (valueType === ValueTypes.RELATIVE) {
+          continue;
+        }
         const addIssue = (field: keyof typeof reading, message: string) =>
           context.addIssue({ code: 'custom', message, path: ['readings', index, field] });
         const previous = Number(findPreviousReading(consumptions, meterId, date)?.calculatedMeterReading ?? 0);

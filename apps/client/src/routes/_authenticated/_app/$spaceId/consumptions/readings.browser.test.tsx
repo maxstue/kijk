@@ -3,7 +3,7 @@ import { SpacePermissions } from '@kijk/api/spaces/permissions';
 import type { QueryClient } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
-import { page } from 'vite-plus/test/browser';
+import { page, userEvent } from 'vite-plus/test/browser';
 
 import { Route as overviewRoute } from '@/routes/_authenticated/_app/$spaceId/consumptions/_overview/route';
 import { listPage } from '@/test/list-page';
@@ -69,7 +69,7 @@ test('saves the filled meters together and returns to the month of the readings'
   const { router, screen } = await renderPage();
   const bathroom = screen.getByRole('region', { name: 'Bathroom' });
 
-  await expect.element(screen.getByRole('button', { name: 'Save reading' })).toBeDisabled();
+  await expect.element(screen.getByRole('button', { name: 'Save entry' })).toBeDisabled();
   await bathroom.getByRole('spinbutton', { name: 'Water · Cold' }).fill('660.5');
   await expect.element(bathroom.getByText('+60.5 L')).toBeVisible();
 
@@ -77,7 +77,7 @@ test('saves the filled meters together and returns to the month of the readings'
   await expect.element(screen.getByRole('spinbutton', { name: 'Gas' })).not.toBeInTheDocument();
   await screen.getByRole('button', { name: 'Show 1 more resource' }).click();
   await screen.getByRole('spinbutton', { name: 'Gas' }).fill('42');
-  await screen.getByRole('button', { name: 'Save 2 readings' }).click();
+  await screen.getByRole('button', { name: 'Save 2 entries' }).click();
 
   await expect.poll(() => router.state.location.pathname).toBe('/space/consumptions');
   expect(router.state.location.search).toMatchObject({ month: 'january', year: 2026 });
@@ -85,8 +85,8 @@ test('saves the filled meters together and returns to the month of the readings'
     {
       date: '2026-01-31T00:00:00.000Z',
       readings: [
-        { resourceId: waterId, meterId: coldId, value: 660.5, replacement: null },
-        { resourceId: gasId, value: 42, replacement: null },
+        { resourceId: waterId, meterId: coldId, value: 660.5, valueType: 'Absolute', replacement: null },
+        { resourceId: gasId, value: 42, valueType: 'Absolute', replacement: null },
       ],
     },
   ]);
@@ -107,17 +107,18 @@ test('rejects a reading below the last one unless the meter was replaced', async
   const power = screen.getByRole('region', { name: 'Without a room' });
 
   await power.getByRole('spinbutton', { name: 'Electricity' }).fill('7');
-  await screen.getByRole('button', { name: 'Save reading' }).click();
+  await screen.getByRole('button', { name: 'Save entry' }).click();
   await expect.element(power.getByText('Must be at least 500, the last reading')).toBeVisible();
   expect(bodies).toEqual([]);
 
-  await power.getByRole('button', { name: 'Meter replaced?' }).click();
+  await power.getByRole('button', { name: 'Options for Electricity' }).click();
+  await screen.getByRole('menuitem', { name: 'Meter was replaced' }).click();
   await expect.element(power.getByText(/Must be at least/)).not.toBeInTheDocument();
-  await screen.getByRole('button', { name: 'Save reading' }).click();
+  await screen.getByRole('button', { name: 'Save entry' }).click();
   await expect.element(power.getByText('Enter the last reading of the old meter')).toBeVisible();
   await power.getByRole('spinbutton', { name: 'Last reading of the old meter' }).fill('520');
   await expect.element(power.getByText('+27 kWh')).toBeVisible();
-  await screen.getByRole('button', { name: 'Save reading' }).click();
+  await screen.getByRole('button', { name: 'Save entry' }).click();
 
   await expect.poll(() => bodies).toHaveLength(1);
   expect(bodies[0]).toMatchObject({
@@ -126,6 +127,56 @@ test('rejects a reading below the last one unless the meter was replaced', async
   // Nothing was saved, so the entered values stay.
   await expect.element(power.getByRole('spinbutton', { name: 'Electricity' })).toHaveValue(7);
   expect(router.state.location.pathname).toBe('/space/consumptions/readings');
+});
+
+test('records the consumed amount without a meter reading', async () => {
+  const bodies: unknown[] = [];
+  // The latest entry of the warm meter is an amount, so its row starts with one.
+  const entries = [{ ...lastReading(warmId, 8020), valueType: 'Relative' }, ...consumptions];
+  worker.use(
+    http.get(`${api}/consumptions`, () => HttpResponse.json(entries)),
+    http.get(`${api}/meters`, () => HttpResponse.json(meters)),
+    http.post(`${api}/consumptions/readings`, async ({ request }) => {
+      bodies.push(await request.json());
+      return HttpResponse.json([]);
+    }),
+  );
+  const { router, screen } = await renderPage((client) => {
+    seedQueryClient(client);
+    client.setQueryData(queryKeys.consumptions.by('space'), entries);
+  });
+  const bathroom = screen.getByRole('region', { name: 'Bathroom' });
+
+  await bathroom.getByRole('button', { name: 'Options for Water · Cold' }).click();
+  await screen.getByRole('menuitem', { name: 'Enter amount instead' }).click();
+  await expect.poll(() => bathroom.getByText('Amount since the last entry').elements()).toHaveLength(2);
+  await bathroom.getByRole('spinbutton', { name: 'Water · Cold' }).fill('30');
+  await expect.element(bathroom.getByText('+30 L')).toBeVisible();
+  await bathroom.getByRole('spinbutton', { name: 'Water · Warm' }).fill('15');
+  await screen.getByRole('button', { name: 'Save 2 entries' }).click();
+
+  await expect.poll(() => router.state.location.pathname).toBe('/space/consumptions');
+  expect(bodies).toMatchObject([
+    {
+      readings: [
+        { meterId: coldId, value: 30, valueType: 'Relative', replacement: null },
+        { meterId: warmId, value: 15, valueType: 'Relative', replacement: null },
+      ],
+    },
+  ]);
+});
+
+test('switching back to a reading applies its rules again', async () => {
+  const { screen } = await renderPage();
+  const power = screen.getByRole('region', { name: 'Without a room' });
+  await power.getByRole('button', { name: 'Options for Electricity' }).click();
+  await screen.getByRole('menuitem', { name: 'Enter amount instead' }).click();
+  await power.getByRole('spinbutton', { name: 'Electricity' }).fill('7');
+  await expect.element(power.getByText('+7 kWh')).toBeVisible();
+
+  await power.getByRole('button', { name: 'Enter reading instead' }).click();
+  await screen.getByRole('button', { name: 'Save entry' }).click();
+  await expect.element(power.getByText('Must be at least 500, the last reading')).toBeVisible();
 });
 
 test('asks before entered readings are lost by leaving the page', async () => {
@@ -171,10 +222,13 @@ test('starts with today when the selected month is in the future', async () => {
 test('a replacement can be undone after choosing a day before the first reading', async () => {
   const { screen } = await renderPage();
   const power = screen.getByRole('region', { name: 'Without a room' });
-  await power.getByRole('button', { name: 'Meter replaced?' }).click();
+  await power.getByRole('button', { name: 'Options for Electricity' }).click();
+  await screen.getByRole('menuitem', { name: 'Meter was replaced' }).click();
   await screen.getByRole('button', { name: 'January 31st, 2026' }).click();
   await screen.getByRole('button', { name: /previous month/i }).click();
   await screen.getByRole('button', { name: /December 15th, 2025/ }).click();
+  // The calendar stays open and covers the first rows.
+  await userEvent.keyboard('{Escape}');
 
   await power.getByRole('button', { name: 'Undo replacement' }).click();
   await expect.element(power.getByText('Last reading of the old meter')).not.toBeInTheDocument();

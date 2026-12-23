@@ -24,7 +24,7 @@ async function openDialog() {
   const client = new QueryClient();
   const screen = await renderInSpace(
     <QueryClientProvider client={client}>
-      <ConsumptionMoreActions consumptions={[]} />
+      <ConsumptionMoreActions />
     </QueryClientProvider>,
   );
   onTestFinished(async () => {

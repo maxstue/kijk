@@ -300,6 +300,7 @@ public class SpacePermissionHttpTests
     [Arguments("duplicate")]
     [Arguments("value")]
     [Arguments("replacement")]
+    [Arguments("replacedAmount")]
     [Arguments("date")]
     public async Task InvalidReadingsAreRejectedWithoutSaving(string field)
     {
@@ -308,7 +309,13 @@ public class SpacePermissionHttpTests
         var reading = new MeterReadingRequest(
             fixture.Resource.Id,
             field == "value" ? -1 : 20,
-            Replacement: field == "replacement" ? new MeterReplacementRequest(-1, 0) : null);
+            Replacement: field switch
+            {
+                "replacement" => new MeterReplacementRequest(-1, 0),
+                "replacedAmount" => new MeterReplacementRequest(10, 0),
+                _ => null
+            },
+            ValueType: field == "replacedAmount" ? MeterReadingValueTypes.Relative : MeterReadingValueTypes.Absolute);
         var request = new RecordReadingsRequest(
             field == "date" ? DateTime.UtcNow.AddDays(2) : DateTime.UtcNow.Date,
             field switch { "empty" => [], "duplicate" => [reading, reading], _ => [reading] });
