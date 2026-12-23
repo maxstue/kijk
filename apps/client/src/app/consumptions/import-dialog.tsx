@@ -100,19 +100,22 @@ export function ConsumptionImportDialog({ onClose, open }: Props) {
           </DialogDescription>
         </DialogHeader>
         <form className='grid gap-4' onSubmit={handleSubmit}>
-          <ul className='text-muted-foreground list-disc space-y-1 pl-4 text-sm'>
-            <li>Start with the template and replace its example rows with your readings, one row per reading.</li>
-            <li>Dates as 2026-01-31 and values without thousands separators.</li>
-            <li>
-              Several meters for a resource? Name them in <code>Meter</code> and <code>Room</code>. They must exist
-              under Resources first.
-            </li>
-            <li>
-              Meter readings are <code>Absolute</code>, consumed amounts <code>Relative</code>. Mark the first reading
-              of a new meter with <code>true</code> in <code>StartsNewMeterSegment</code>.
-            </li>
-            <li>Nothing is imported while a row is invalid.</li>
-          </ul>
+          {/* The errors take the place of the hints, so the dialog does not outgrow the screen. */}
+          {!rejected && (
+            <ul className='text-muted-foreground list-disc space-y-1 pl-4 text-sm'>
+              <li>Start with the template and replace its example rows with your readings, one row per reading.</li>
+              <li>Dates as 2026-01-31 and values without thousands separators.</li>
+              <li>
+                Several meters for a resource? Name them in <code>Meter</code> and <code>Room</code>. They must exist
+                under Resources first.
+              </li>
+              <li>
+                Meter readings are <code>Absolute</code>, consumed amounts <code>Relative</code>. Mark the first reading
+                of a new meter with <code>true</code> in <code>StartsNewMeterSegment</code>.
+              </li>
+              <li>Nothing is imported while a row is invalid.</li>
+            </ul>
+          )}
           <CsvFileField maxBytes={maxFileBytes} onFileChange={handleFileChange}>
             <CsvFileFieldLabel>CSV file</CsvFileFieldLabel>
             <CsvFileFieldDescription>
