@@ -2,12 +2,11 @@ import { Badge } from '@kijk/ui/components/badge';
 import { format, parseISO } from 'date-fns';
 import { RefreshCcw } from 'lucide-react';
 
+import { ConsumptionDeleteButton } from '@/app/consumptions/delete-button';
+import { ConsumptionEditButton } from '@/app/consumptions/edit-button';
+import { ConsumptionExportButton } from '@/app/consumptions/export-button';
 import type { Consumption } from '@/shared/types/domain';
 import { ValueTypes } from '@/shared/types/domain';
-
-import { ConsumptionDeleteButton } from './delete-button';
-import { ConsumptionEditButton } from './edit-button';
-import { ConsumptionExportButton } from './export-button';
 
 interface Props {
   entries: Consumption[];

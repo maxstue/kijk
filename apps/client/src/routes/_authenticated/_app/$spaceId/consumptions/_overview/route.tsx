@@ -11,12 +11,12 @@ import { Plus } from 'lucide-react';
 import { Suspense } from 'react';
 import { z } from 'zod';
 
-import { ConsumptionAnnualView } from '@/app/consumptions/annual-view';
 import { ConsumptionExportMenuItem } from '@/app/consumptions/export-menu-item';
-import { ConsumptionMonthNav } from '@/app/consumptions/month-nav';
-import { ConsumptionMonthView } from '@/app/consumptions/month-view';
 import { ConsumptionMoreActions } from '@/app/consumptions/more-actions';
-import { ConsumptionYearSwitcher } from '@/app/consumptions/year-switcher';
+import { ConsumptionMonthNav } from '@/app/consumptions/overview/month-nav';
+import { ConsumptionMonthView } from '@/app/consumptions/overview/month-view';
+import { ConsumptionYearSwitcher } from '@/app/consumptions/overview/year-switcher';
+import { ConsumptionYearView } from '@/app/consumptions/overview/year-view';
 import { LimitWarnings } from '@/app/limits/warnings';
 import { ListFilter } from '@/shared/components/list-filter';
 import { NotFound } from '@/shared/components/not-found';
@@ -126,7 +126,7 @@ function UsagePage() {
       </PageToolbar>
       <LimitWarnings />
       {view === 'year' ? (
-        <ConsumptionAnnualView consumptions={consumptions} year={year} />
+        <ConsumptionYearView consumptions={consumptions} year={year} />
       ) : (
         <ConsumptionMonthView consumptions={consumptions} month={month} resourceId={selectedResourceId} year={year} />
       )}

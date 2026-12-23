@@ -4,7 +4,7 @@ import type { Consumption } from '@/shared/types/domain';
 import { getMeterLabel } from '@/shared/utils/meters';
 
 /** A resource or meter of the year table. */
-export interface AnnualColumn {
+export interface YearColumn {
   /** Relative change from the previous year; `undefined` when there is nothing to compare with. */
   change?: number;
   id: string;
@@ -16,17 +16,17 @@ export interface AnnualColumn {
 }
 
 /** Consumption of a year by month. */
-export interface AnnualTable {
+export interface YearTable {
   /** Whether the columns are the meters of one resource and their total. */
   byMeter: boolean;
-  columns: AnnualColumn[];
+  columns: YearColumn[];
 }
 
 /**
  * Creates the year table: one column per resource, or one per meter and their total when all entries belong to the same
  * resource.
  */
-export function createAnnualTable(consumptions: Consumption[], previousYear: Consumption[]): AnnualTable {
+export function createYearTable(consumptions: Consumption[], previousYear: Consumption[]): YearTable {
   const resources = createColumns(
     consumptions,
     previousYear,
@@ -53,7 +53,7 @@ function createColumns(
   previousYear: Consumption[],
   getId: (consumption: Consumption) => string,
   getLabel: (consumption: Consumption) => string,
-): AnnualColumn[] {
+): YearColumn[] {
   const previousById = Map.groupBy(previousYear, getId);
   return [...Map.groupBy(consumptions, getId)]
     .map(([id, entries]) => {
@@ -82,7 +82,7 @@ function sumByMonth(consumptions: Consumption[]) {
  * Compares the period both years cover: from the first consumption of the previous year to the last month both have
  * reached. Months without entries in between stay included, because the next reading contains their consumption.
  */
-function getChange(months: AnnualColumn['months'], previousMonths: AnnualColumn['months']) {
+function getChange(months: YearColumn['months'], previousMonths: YearColumn['months']) {
   const start = previousMonths.findIndex(Boolean);
   const end = Math.min(getLastMonth(months), getLastMonth(previousMonths)) + 1;
   if (start === -1 || start >= end) {
@@ -93,10 +93,10 @@ function getChange(months: AnnualColumn['months'], previousMonths: AnnualColumn[
   return previousTotal === 0 ? undefined : sum(months.slice(start, end)) / previousTotal - 1;
 }
 
-function getLastMonth(months: AnnualColumn['months']) {
+function getLastMonth(months: YearColumn['months']) {
   return months.findLastIndex((value) => value !== undefined);
 }
 
-function sum(values: AnnualColumn['months']) {
+function sum(values: YearColumn['months']) {
   return values.reduce<number>((total, value) => total + (value ?? 0), 0);
 }

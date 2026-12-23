@@ -2,11 +2,11 @@ import { describe, expect, test } from 'vite-plus/test';
 
 import type { Consumption } from '@/shared/types/domain';
 
-import { createAnnualTable } from './annual-table';
+import { createYearTable } from './year-table';
 
 describe('change of a year from the previous one', () => {
   const change = (year: Record<number, number>, previousYear: Record<number, number>) =>
-    createAnnualTable(entries(year), entries(previousYear)).columns[0].change;
+    createYearTable(entries(year), entries(previousYear)).columns[0].change;
 
   test('ends with the last month both years have reached', () => {
     expect(change({ 1: 50, 2: 50 }, { 1: 100, 2: 100, 3: 500 })).toBe(-0.5);

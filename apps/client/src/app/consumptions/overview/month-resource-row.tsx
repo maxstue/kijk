@@ -1,11 +1,10 @@
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@kijk/ui/components/collapsible';
 import { ChevronDown } from 'lucide-react';
 
-import { MonthEntries } from '@/app/consumptions/month-entries';
+import { LimitWarning } from '@/app/consumptions/limit-warning';
+import { MonthEntries } from '@/app/consumptions/overview/month-entries';
 import { ResourceIcon } from '@/shared/components/resource-icon';
 import type { Consumption, ConsumptionStats } from '@/shared/types/domain';
-
-import { LimitWarning } from './limit-warning';
 
 interface Props {
   /** Entries of the resource in the month; without any the row cannot be opened. */

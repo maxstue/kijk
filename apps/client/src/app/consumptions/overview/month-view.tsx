@@ -4,7 +4,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { ChevronsDownUpIcon, ChevronsUpDownIcon } from 'lucide-react';
 import { useState } from 'react';
 
-import { MonthResourceRow } from '@/app/consumptions/month-resource-row';
+import { MonthResourceRow } from '@/app/consumptions/overview/month-resource-row';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import type { Consumption } from '@/shared/types/domain';
 import { formatMonthYear, getMonthNumber, type Months } from '@/shared/utils/months';

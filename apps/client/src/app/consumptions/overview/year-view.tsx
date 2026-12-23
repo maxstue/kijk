@@ -9,7 +9,7 @@ import { useSpaceId } from '@/shared/hooks/use-active-space';
 import type { Consumption } from '@/shared/types/domain';
 import { getMonthFromIndex } from '@/shared/utils/months';
 
-import { createAnnualTable } from './annual-table';
+import { createYearTable } from './year-table';
 
 const monthFormatter = new Intl.DateTimeFormat(undefined, { month: 'long' });
 const monthLabels = Array.from({ length: 12 }, (_, index) => monthFormatter.format(new Date(2000, index)));
@@ -26,10 +26,10 @@ interface Props {
 }
 
 /** Year view: consumption per month and resource, or per meter when only one resource is shown. */
-export function ConsumptionAnnualView({ consumptions, year }: Props) {
+export function ConsumptionYearView({ consumptions, year }: Props) {
   const spaceId = useSpaceId();
   const { data: previousYear } = useSuspenseQuery(consumptionsOptions.listQueryOptions(spaceId, year - 1));
-  const { byMeter, columns } = createAnnualTable(consumptions, previousYear);
+  const { byMeter, columns } = createYearTable(consumptions, previousYear);
 
   if (columns.length === 0) {
     return (
@@ -40,15 +40,15 @@ export function ConsumptionAnnualView({ consumptions, year }: Props) {
   }
 
   return (
-    <section aria-labelledby='annual-overview-heading' className='space-y-4'>
+    <section aria-labelledby='year-overview-heading' className='space-y-4'>
       <div className='space-y-1'>
-        <h3 id='annual-overview-heading' className='text-lg font-semibold tracking-tight'>
+        <h3 id='year-overview-heading' className='text-lg font-semibold tracking-tight'>
           Annual overview
         </h3>
         <p className='text-muted-foreground text-sm'>Open a month to see its entries.</p>
       </div>
       <div className='overflow-hidden rounded-lg border'>
-        <Table aria-labelledby='annual-overview-heading' className='tabular-nums'>
+        <Table aria-labelledby='year-overview-heading' className='tabular-nums'>
           <TableHeader>
             <TableRow>
               <TableHead className='bg-background sticky left-0 bg-clip-padding px-4' scope='col'>
