@@ -1,5 +1,4 @@
 using Kijk.Application.Consumptions.List;
-using Kijk.Application.Consumptions.Record;
 using Kijk.Application.Consumptions.RecordReadings;
 using Kijk.Application.Consumptions.Shared;
 using Kijk.Domain.Entities;
@@ -114,11 +113,9 @@ public partial class ConsumptionWorkflowTests
         await using var dbContext = PostgreSqlTestDatabase.CreateDbContext();
         var fixture = await CreateFixtureAsync(dbContext);
 
-        var result = await CreateHandler(dbContext, fixture.CurrentUser, MeterClock).HandleAsync(
-            new CreateConsumptionRequest(null, 5m, CreateConsumptionValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 11, 1)),
-            CancellationToken.None);
+        var result = await RecordReadingsAsync(dbContext, fixture, new MeterReadingRequest(fixture.Resource.Id, 5m));
 
-        await Assert.That(result.Value.Name).IsEqualTo(fixture.Resource.Name);
+        await Assert.That(result.Value.Single().Name).IsEqualTo(fixture.Resource.Name);
     }
 
     private static Task<Result<List<ConsumptionResponse>>> RecordReadingsAsync(

@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using Kijk.Application.Consumptions.Record;
 using Kijk.Application.Consumptions.RecordReadings;
 using Kijk.Application.Consumptions.Update;
 using Kijk.Application.Dashboard.Queries;
@@ -280,14 +279,6 @@ public class SpacePermissionHttpTests
         using var response = await host.Client.PutAsJsonAsync($"/api/spaces/{fixture.Space.Id}/consumptions/{fixture.Consumption.Id}", request);
 
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
-        using var createResponse = await host.Client.PostAsJsonAsync($"/api/spaces/{fixture.Space.Id}/consumptions",
-            new CreateConsumptionRequest(
-                field == "name" ? "" : "Reading",
-                field == "value" ? -5 : 1,
-                field == "type" ? (CreateConsumptionValueTypes)123 : CreateConsumptionValueTypes.Relative,
-                field == "resource" ? Guid.Empty : fixture.Resource.Id,
-                field == "date" ? DateTime.UtcNow.AddDays(1) : DateTime.UtcNow.Date));
-        await Assert.That(createResponse.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
         await using var verification = PostgreSqlTestDatabase.CreateDbContext();
         var stored = await verification.Consumptions.SingleAsync(item => item.Id == fixture.Consumption.Id);
         await Assert.That(stored.Name).IsEqualTo("Reading");

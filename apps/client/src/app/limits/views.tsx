@@ -1,6 +1,6 @@
 import type { Limit } from '@kijk/api/limits/types';
 import { Badge } from '@kijk/ui/components/badge';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@kijk/ui/components/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@kijk/ui/components/card';
 import { Progress } from '@kijk/ui/components/progress';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@kijk/ui/components/table';
 import { cn } from 'cn';
@@ -42,7 +42,7 @@ export function LimitsList({ limits, canPlan, onAction }: LimitsViewProps) {
                   <LimitUsage limit={limit} />
                 </div>
               </TableCell>
-              <TableCell className='w-px px-4 py-4'>
+              <TableCell className='w-px px-4 py-4 text-right'>
                 <LimitActions limit={limit} canPlan={canPlan} onAction={onAction} />
               </TableCell>
             </TableRow>
@@ -84,16 +84,16 @@ function LimitCard({ limit, canPlan, onAction }: LimitActionsProps) {
               {limit.resource.name} · {limit.period}
             </p>
           </div>
-          <LimitStatus limit={limit} />
+          <div className='flex items-center gap-1'>
+            <LimitStatus limit={limit} />
+            <LimitActions limit={limit} canPlan={canPlan} onAction={onAction} />
+          </div>
         </div>
       </CardHeader>
       <CardContent className='flex flex-1 flex-col gap-4'>
         <LimitUsage limit={limit} />
         {limit.description && <p className='text-muted-foreground text-sm'>{limit.description}</p>}
       </CardContent>
-      <CardFooter className='border-t pt-4'>
-        <LimitActions limit={limit} canPlan={canPlan} onAction={onAction} />
-      </CardFooter>
     </Card>
   );
 }

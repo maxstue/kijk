@@ -1977,84 +1977,6 @@
             "Bearer": [ ]
           }
         ]
-      },
-      "post": {
-        "tags": [
-          "Consumptions"
-        ],
-        "summary": "Creates a new consumption",
-        "operationId": "Consumptions.Record",
-        "parameters": [
-          {
-            "name": "spaceId",
-            "in": "path",
-            "description": "The space the request works on.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateConsumptionRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ConsumptionResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
-                }
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/401"
-          },
-          "403": {
-            "$ref": "#/components/responses/403"
-          },
-          "429": {
-            "$ref": "#/components/responses/429"
-          },
-          "500": {
-            "$ref": "#/components/responses/500"
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
       }
     },
     "/api/spaces/{spaceId}/consumptions/statistics": {
@@ -8570,10 +8492,11 @@
           "consumption": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
+              "null",
               "number",
               "string"
             ],
-            "description": "The recorded consumption of the resource in these months, in its unit.",
+            "description": "The consumption of the resource in these months, in its unit; `null` until the entries cover the whole\nperiod, because an average price of the bill would be too high.",
             "format": "double"
           }
         },
@@ -8624,69 +8547,6 @@
           }
         },
         "description": "Request for creating a custom category."
-      },
-      "CreateConsumptionRequest": {
-        "required": [
-          "name",
-          "value",
-          "valueType",
-          "resourceId",
-          "date"
-        ],
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "description": "The display name; the name of the resource when omitted."
-          },
-          "value": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
-            "type": [
-              "number",
-              "string"
-            ],
-            "description": "The entered value.",
-            "format": "double"
-          },
-          "valueType": {
-            "description": "Whether Value is a meter reading or the consumed amount.",
-            "$ref": "#/components/schemas/CreateConsumptionValueTypes"
-          },
-          "resourceId": {
-            "type": "string",
-            "description": "The consumed resource.",
-            "format": "uuid"
-          },
-          "date": {
-            "type": "string",
-            "description": "The consumption date.",
-            "format": "date-time"
-          },
-          "startsNewMeterSegment": {
-            "type": "boolean",
-            "description": "Whether a meter reading starts a new segment, e.g. after a meter replacement.",
-            "default": false
-          },
-          "meterId": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "description": "The meter; optional while the resource has at most one active meter.",
-            "format": "uuid"
-          }
-        },
-        "description": "The data of a new consumption."
-      },
-      "CreateConsumptionValueTypes": {
-        "enum": [
-          "Absolute",
-          "Relative"
-        ],
-        "description": "How the entered value of a consumption is interpreted."
       },
       "CreateCostRequest": {
         "required": [

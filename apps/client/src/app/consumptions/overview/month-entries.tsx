@@ -1,12 +1,10 @@
 import { Badge } from '@kijk/ui/components/badge';
-import { format, parseISO } from 'date-fns';
 import { RefreshCcw } from 'lucide-react';
 
-import { ConsumptionDeleteButton } from '@/app/consumptions/delete-button';
-import { ConsumptionEditButton } from '@/app/consumptions/edit-button';
-import { ConsumptionExportButton } from '@/app/consumptions/export-button';
+import { MonthEntryActions } from '@/app/consumptions/overview/month-entry-actions';
 import type { Consumption } from '@/shared/types/domain';
 import { ValueTypes } from '@/shared/types/domain';
+import { formatEntryDate } from '@/shared/utils/format';
 
 interface Props {
   entries: Consumption[];
@@ -49,10 +47,11 @@ interface MonthEntryProps {
 
 function MonthEntry({ entry }: MonthEntryProps) {
   const { calculatedMeterReading, meter, name, resource } = entry;
+  const date = formatEntryDate(entry.date);
   const details = [
     // Entries without an own name carry the one of their resource.
     meter.name && name !== resource.name ? name : null,
-    format(parseISO(entry.date), 'dd.MM.yyyy'),
+    date,
     calculatedMeterReading == null
       ? null
       : `Meter reading ${Number(calculatedMeterReading).toLocaleString()} ${resource.unit}`,
@@ -75,11 +74,7 @@ function MonthEntry({ entry }: MonthEntryProps) {
       <span className='tabular-nums'>
         {Number(entry.calculatedConsumption).toLocaleString()} {resource.unit}
       </span>
-      <div className='ml-auto flex gap-1 sm:ml-0'>
-        <ConsumptionExportButton consumptionId={entry.id} />
-        <ConsumptionEditButton id={entry.id} />
-        <ConsumptionDeleteButton date={entry.date} id={entry.id} />
-      </div>
+      <MonthEntryActions entry={entry} label={`${meter.name ?? name}, ${date}`} />
     </div>
   );
 }

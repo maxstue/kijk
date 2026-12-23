@@ -36,6 +36,11 @@ export function formatCalendarDate(value: string) {
   return calendarDateFormatter.format(new Date(`${value}T00:00:00`));
 }
 
+/** Formats the day of an entry; the API stores it as midnight UTC, which must not shift it. */
+export function formatEntryDate(value: string) {
+  return formatCalendarDate(value.slice(0, 10));
+}
+
 /** Formats an API timestamp in the browser's locale and timezone. */
 export function formatDateTime(value: string) {
   return dateTimeFormatter.format(new Date(value));

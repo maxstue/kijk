@@ -33,6 +33,8 @@ test('counts a cost in the year it ends in', () => {
 
   expect(sumYearCosts(costs, 'power', 2026)).toEqual({ amount: 750, consumption: 200, months: 13 });
   expect(sumYearCosts(costs, 'power', 2025)).toBeUndefined();
+  const incomplete = { ...cost('2026-11', '2026-11', 50), consumption: null };
+  expect(sumYearCosts([...costs, incomplete], 'power', 2026)?.consumption).toBeUndefined();
 });
 
 test('only compares complete years', () => {
@@ -43,7 +45,8 @@ test('only compares complete years', () => {
   expect(getCostChange(year(750, 12))).toBeUndefined();
 });
 
-test('has no average price without consumption', () => {
+test('has no average price without a complete consumption', () => {
   expect(getUnitPrice({ amount: 63, consumption: 210 })).toBeCloseTo(0.3);
   expect(getUnitPrice({ amount: 63, consumption: 0 })).toBeUndefined();
+  expect(getUnitPrice({ amount: 63, consumption: null })).toBeUndefined();
 });

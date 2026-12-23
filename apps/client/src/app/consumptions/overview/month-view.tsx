@@ -6,6 +6,7 @@ import { ChevronsDownUpIcon, ChevronsUpDownIcon } from 'lucide-react';
 import { useState } from 'react';
 
 import { findMonthCost } from '@/app/consumptions/costs/helpers';
+import { getEntryDate } from '@/app/consumptions/helpers';
 import { MonthResourceRow } from '@/app/consumptions/overview/month-resource-row';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import type { Consumption } from '@/shared/types/domain';
@@ -26,6 +27,7 @@ export function ConsumptionMonthView({ consumptions, month, resourceId, year }: 
   const { data } = useSuspenseQuery(consumptionsOptions.statisticsQueryOptions(spaceId, year, month));
   const { data: costs } = useSuspenseQuery(costsOptions.listQueryOptions(spaceId));
   const monthNumber = getMonthNumber(month);
+  const entryDate = getEntryDate(year, month);
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(new Set());
   const entriesByResource = Map.groupBy(consumptions, (item) => item.resource.id);
   const stats = data.stats
@@ -57,6 +59,7 @@ export function ConsumptionMonthView({ consumptions, month, resourceId, year }: 
             <li key={item.resource.id}>
               <MonthResourceRow
                 cost={findMonthCost(costs, item.resource.id, year, monthNumber)}
+                entryDate={entryDate}
                 entries={entriesByResource.get(item.resource.id) ?? []}
                 monthStart={toMonthStart(year, monthNumber)}
                 previousYearLabel={formatMonthYear(year - 1, monthNumber)}

@@ -49,6 +49,33 @@ public class CostHttpTests
     }
 
     [Test]
+    [Arguments(1, 3, 70)]
+    [Arguments(2, 3, 60)]
+    [Arguments(3, 4, null)]
+    public async Task TheConsumptionIsOnlyKnownWhenEntriesCoverThePeriod(int firstMonth, int lastMonth, int? expected)
+    {
+        var (space, resource) = await SeedAsync("Admin");
+        await using var host = await SpaceApiHost.StartAsync("actor-auth");
+
+        var cost = await CreateAsync(host.Client, $"/api/spaces/{space.Id}/costs",
+            new CreateCostRequest(resource.Id, new DateOnly(2026, firstMonth, 1), new DateOnly(2026, lastMonth, 1), 60m, null));
+
+        await Assert.That(cost.Consumption).IsEqualTo((decimal?)expected);
+    }
+
+    [Test]
+    public async Task ABillThatStartsBeforeTheFirstEntryHasNoConsumption()
+    {
+        var (space, resource) = await SeedAsync("Admin");
+        await using var host = await SpaceApiHost.StartAsync("actor-auth");
+
+        var cost = await CreateAsync(host.Client, $"/api/spaces/{space.Id}/costs",
+            new CreateCostRequest(resource.Id, new DateOnly(2025, 12, 1), March, 60m, null));
+
+        await Assert.That(cost.Consumption).IsNull();
+    }
+
+    [Test]
     public async Task PeriodsOfAResourceNeverOverlap()
     {
         var (space, resource) = await SeedAsync("Admin");

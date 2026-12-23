@@ -81,7 +81,7 @@ test.each([375, 1280])('switches views and preserves history dialogs at %i px', 
   await expect.element(screen.getByRole('table', { name: 'Consumption limits' })).not.toBeInTheDocument();
   await expect.element(screen.getByRole('button', { name: 'Card view' })).toHaveAttribute('aria-pressed', 'true');
   await expect.element(screen.getByText('Limit reached in 1 of 2 completed recorded periods')).not.toBeInTheDocument();
-  await screen.getByRole('button', { name: 'History', exact: true }).click();
+  await openAction(screen, 'History');
   const dialog = screen.getByRole('dialog');
   await expect.element(dialog.getByRole('heading', { name: 'Energy budget history' })).toBeVisible();
   await expect.element(dialog.getByText('150 / 100 kWh')).toBeVisible();
@@ -133,9 +133,14 @@ test.each([
       <TestLimitsSection />
     </QueryClientProvider>,
   );
-  for (const name of ['Add limit', 'Edit limit', 'Delete limit']) {
-    const button = screen.getByRole('button', { name, exact: true });
-    await expect.element(button).toHaveProperty('disabled', disabled);
+  await expect
+    .element(screen.getByRole('button', { name: 'Add limit', exact: true }))
+    .toHaveProperty('disabled', disabled);
+  await screen.getByRole('button', { name: 'Actions for Energy budget' }).click();
+  await expect.element(screen.getByRole('menuitem', { name: 'History' })).not.toHaveAttribute('aria-disabled', 'true');
+  for (const name of ['Edit', 'Delete']) {
+    const isDisabled = () => screen.getByRole('menuitem', { name }).element().getAttribute('aria-disabled') === 'true';
+    await expect.poll(isDisabled).toBe(disabled);
   }
   await screen.unmount();
   client.clear();
@@ -169,7 +174,7 @@ test('preserves an unsaved edit when the view changes', async () => {
       <TestLimitsSection />
     </QueryClientProvider>,
   );
-  await screen.getByRole('button', { name: 'Edit limit', exact: true }).click();
+  await openAction(screen, 'Edit');
   await screen.getByRole('textbox', { name: 'Limit name' }).fill('Unsaved limit name');
   await screen.rerender(
     <QueryClientProvider client={client}>
@@ -217,18 +222,23 @@ test('deleting a limit requires confirmation and refreshes the list after a 204 
     </QueryClientProvider>,
   );
 
-  await screen.getByRole('button', { name: 'Delete limit', exact: true }).click();
+  await openAction(screen, 'Delete');
   await expect.element(screen.getByRole('alertdialog')).toBeVisible();
   expect(deleted).not.toHaveBeenCalled();
   await screen.getByRole('button', { name: 'Cancel', exact: true }).click();
   expect(deleted).not.toHaveBeenCalled();
-  await screen.getByRole('button', { name: 'Delete limit', exact: true }).click();
+  await openAction(screen, 'Delete');
   await screen.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
   await expect.element(screen.getByText('No matching consumption limits')).toBeVisible();
   expect(deleted).toHaveBeenCalledOnce();
   await screen.unmount();
   client.clear();
 });
+
+async function openAction(screen: Awaited<ReturnType<typeof render>>, name: string) {
+  await screen.getByRole('button', { name: 'Actions for Energy budget' }).click();
+  await screen.getByRole('menuitem', { name }).click();
+}
 
 interface TestLimitsSectionProps {
   viewOverride?: LimitsView;

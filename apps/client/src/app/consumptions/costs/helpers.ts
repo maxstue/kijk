@@ -6,8 +6,8 @@ import { toMonthStart } from '@/shared/utils/months';
 /** Costs of a resource in a year. */
 export interface YearCost {
   amount: number;
-  /** Consumption in the months the costs cover. */
-  consumption: number;
+  /** Consumption in the months the costs cover; missing while it is incomplete for one of them. */
+  consumption?: number;
   /** Number of months the costs cover. */
   months: number;
 }
@@ -41,7 +41,9 @@ export function sumYearCosts(costs: Cost[], resourceId: string, year: number): Y
 
   return {
     amount: yearCosts.reduce((total, cost) => total + Number(cost.amount), 0),
-    consumption: yearCosts.reduce((total, cost) => total + Number(cost.consumption), 0),
+    consumption: yearCosts.some((cost) => cost.consumption === null)
+      ? undefined
+      : yearCosts.reduce((total, cost) => total + Number(cost.consumption), 0),
     months: yearCosts.reduce((total, cost) => total + countMonths(cost), 0),
   };
 }
@@ -51,12 +53,12 @@ export function getCostChange(current?: YearCost, previous?: YearCost) {
   return current?.months === 12 && previous?.months === 12 ? current.amount / previous.amount - 1 : undefined;
 }
 
-/** Average price per unit; `undefined` without consumption. */
-export function getUnitPrice({ amount, consumption }: Pick<Cost, 'amount' | 'consumption'>) {
+/** Average price per unit; `undefined` without or with an incomplete consumption. */
+export function getUnitPrice({ amount, consumption }: Pick<Cost, 'amount'> & Partial<Pick<Cost, 'consumption'>>) {
   return Number(consumption) > 0 ? Number(amount) / Number(consumption) : undefined;
 }
 
-/** Formats the average price of a cost, e.g. "Ø 0,30 €/kWh"; `undefined` without consumption. */
+/** Formats the average price of a cost, e.g. "Ø 0,30 €/kWh"; `undefined` when it is unknown. */
 export function formatCostUnitPrice(cost: Cost) {
   const unitPrice = getUnitPrice(cost);
   return unitPrice === undefined ? undefined : `Ø ${formatUnitPrice(unitPrice)}/${cost.resource.unit}`;

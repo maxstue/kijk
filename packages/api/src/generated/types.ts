@@ -688,11 +688,12 @@ export type CostResponse = {
   /** An optional note. */
   note: string | null;
   /**
-   * The recorded consumption of the resource in these months, in its unit.
+   * The consumption of the resource in these months, in its unit; `null` until the entries cover the whole period,
+   * because an average price of the bill would be too high.
    *
    * Format: `double`
    */
-  consumption: number | string;
+  consumption: (number | string) | null;
 };
 
 /** Request for creating an account. */
@@ -710,46 +711,6 @@ export type CreateCategoryRequest = {
   color: string;
   /** Represents whether a category groups expenses or income. */
   kind: CategoryKind;
-};
-
-export type CreateConsumptionValueTypes = 'Absolute' | 'Relative';
-
-/** The data of a new consumption. */
-export type CreateConsumptionRequest = {
-  /** The display name; the name of the resource when omitted. */
-  name: string | null;
-  /**
-   * The entered value.
-   *
-   * Format: `double`
-   */
-  value: number | string;
-  /** Whether Value is a meter reading or the consumed amount. */
-  valueType: CreateConsumptionValueTypes;
-  /**
-   * The consumed resource.
-   *
-   * Format: `uuid`
-   */
-  resourceId: string;
-  /**
-   * The consumption date.
-   *
-   * Format: `date-time`
-   */
-  date: string;
-  /**
-   * Whether a meter reading starts a new segment, e.g. after a meter replacement.
-   *
-   * @default false
-   */
-  startsNewMeterSegment?: boolean;
-  /**
-   * The meter; optional while the resource has at most one active meter.
-   *
-   * Format: `uuid`
-   */
-  meterId?: string | null;
 };
 
 /** The data of a new cost. */
@@ -3529,53 +3490,6 @@ export type ConsumptionsListResponses = {
 
 /** Union of all possible responses */
 export type ConsumptionsListResponse = ConsumptionsListStatus200;
-
-export type ConsumptionsRecordPath = {
-  /**
-   * The space the request works on.
-   *
-   * Format: `uuid`
-   */
-  spaceId: string;
-};
-
-/** A consumption entry. */
-export type ConsumptionsRecordStatus201 = ConsumptionResponse;
-
-export type ConsumptionsRecordStatus400 = HttpValidationProblemDetails;
-
-export type ConsumptionsRecordStatus401 = Problem;
-
-export type ConsumptionsRecordStatus403 = Problem;
-
-export type ConsumptionsRecordStatus404 = ProblemDetails;
-
-export type ConsumptionsRecordStatus429 = Problem;
-
-export type ConsumptionsRecordStatus500 = Problem;
-
-/** The data of a new consumption. */
-export type ConsumptionsRecordBody = CreateConsumptionRequest;
-
-export type ConsumptionsRecordOptions = {
-  body: ConsumptionsRecordBody;
-  path: ConsumptionsRecordPath;
-  query?: never;
-  headers?: never;
-};
-
-export type ConsumptionsRecordResponses = {
-  '201': ConsumptionsRecordStatus201;
-  '400': ConsumptionsRecordStatus400;
-  '401': ConsumptionsRecordStatus401;
-  '403': ConsumptionsRecordStatus403;
-  '404': ConsumptionsRecordStatus404;
-  '429': ConsumptionsRecordStatus429;
-  '500': ConsumptionsRecordStatus500;
-};
-
-/** Union of all possible responses */
-export type ConsumptionsRecordResponse = ConsumptionsRecordStatus201;
 
 export type ConsumptionsStatisticsPath = {
   /**

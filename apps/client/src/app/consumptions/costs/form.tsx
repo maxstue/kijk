@@ -3,11 +3,15 @@ import * as costsOptions from '@kijk/api/costs/options';
 import type { Cost } from '@kijk/api/costs/types';
 import * as resourcesOptions from '@kijk/api/resources/options';
 import { Button } from '@kijk/ui/components/button';
+import { Checkbox } from '@kijk/ui/components/checkbox';
 import { DialogFooter } from '@kijk/ui/components/dialog';
 import { SpinnerIcon } from '@kijk/ui/components/icons';
 import { Input } from '@kijk/ui/components/input';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@kijk/ui/components/input-group';
+import { Label } from '@kijk/ui/components/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@kijk/ui/components/select';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useForm, useFormContext } from 'react-hook-form';
 import { toast } from 'sonner';
 
@@ -35,6 +39,7 @@ export function CostForm({ cost, defaults, onClose }: Props) {
   const spaceId = useSpaceId();
   const createMutation = useMutation(costsOptions.createMutationOptions(spaceId));
   const updateMutation = useMutation(costsOptions.updateMutationOptions(spaceId));
+  const [hasSeveralMonths, setHasSeveralMonths] = useState(defaults.firstMonth !== defaults.lastMonth);
   const isPending = createMutation.isPending || updateMutation.isPending;
   const form = useForm<CostFormValues>({
     defaultValues: {
@@ -46,6 +51,14 @@ export function CostForm({ cost, defaults, onClose }: Props) {
     },
     resolver: zodResolver(costSchema),
   });
+
+  function changeHasSeveralMonths(checked: boolean) {
+    setHasSeveralMonths(checked);
+    if (!checked) {
+      form.setValue('lastMonth', form.getValues('firstMonth'));
+      form.clearErrors('lastMonth');
+    }
+  }
 
   function onSubmit({ resourceId, ...values }: CostFormValues) {
     const callbacks = {
@@ -68,27 +81,40 @@ export function CostForm({ cost, defaults, onClose }: Props) {
     <Form {...form}>
       <form className='space-y-5' onSubmit={form.handleSubmit(onSubmit)} noValidate>
         <ResourceField disabled={Boolean(cost)} />
-        <div className='grid gap-x-4 gap-y-5 sm:grid-cols-2'>
-          <MonthField label='First month' name='firstMonth' />
-          <MonthField label='Last month' name='lastMonth' />
+        <div className='space-y-3'>
+          <div className='grid gap-x-4 gap-y-5 sm:grid-cols-2'>
+            <MonthField
+              isWholePeriod={!hasSeveralMonths}
+              label={hasSeveralMonths ? 'First month' : 'Month'}
+              name='firstMonth'
+            />
+            {hasSeveralMonths ? <MonthField label='Last month' name='lastMonth' /> : null}
+          </div>
+          <Label className='w-fit font-normal'>
+            <Checkbox checked={hasSeveralMonths} onCheckedChange={changeHasSeveralMonths} />
+            Covers several months
+          </Label>
         </div>
         <FormField
           control={form.control}
           name='amount'
           render={({ field: { onChange, value, ...field }, fieldState }) => (
             <FormItem>
-              <FormLabel>Amount (EUR)</FormLabel>
-              <FormControl>
-                <Input
-                  inputMode='decimal'
-                  min='0'
-                  step='0.01'
-                  type='number'
-                  {...field}
-                  value={Number.isNaN(value) ? '' : value}
-                  onChange={(event) => onChange(event.target.valueAsNumber)}
-                />
-              </FormControl>
+              <FormLabel>Amount</FormLabel>
+              <InputGroup>
+                <FormControl>
+                  <InputGroupInput
+                    inputMode='decimal'
+                    min='0'
+                    step='0.01'
+                    type='number'
+                    {...field}
+                    value={Number.isNaN(value) ? '' : value}
+                    onChange={(event) => onChange(event.target.valueAsNumber)}
+                  />
+                </FormControl>
+                <InputGroupAddon align='inline-end'>€</InputGroupAddon>
+              </InputGroup>
               {fieldState.error ? <FormMessage /> : null}
             </FormItem>
           )}
@@ -159,11 +185,13 @@ function ResourceField({ disabled }: ResourceFieldProps) {
 }
 
 interface MonthFieldProps {
+  /** Whether the bill only covers this month, so the end always follows. */
+  isWholePeriod?: boolean;
   label: string;
   name: 'firstMonth' | 'lastMonth';
 }
 
-function MonthField({ label, name }: MonthFieldProps) {
+function MonthField({ isWholePeriod = false, label, name }: MonthFieldProps) {
   const { control, getValues, setValue } = useFormContext<CostFormValues>();
 
   return (
@@ -184,7 +212,7 @@ function MonthField({ label, name }: MonthFieldProps) {
                 const next = toMonthStart(value.year, value.month);
                 field.onChange(next);
                 // Moving the start behind the end means a later bill, so the end follows.
-                if (name === 'firstMonth' && next > getValues('lastMonth')) {
+                if (isWholePeriod || (name === 'firstMonth' && next > getValues('lastMonth'))) {
                   setValue('lastMonth', next, { shouldValidate: true });
                 }
               }}

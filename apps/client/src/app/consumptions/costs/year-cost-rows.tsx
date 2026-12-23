@@ -37,8 +37,10 @@ export function YearCostRows({ columnIds, costs, year }: Props) {
         {columns.map(({ current, id }) => (
           <TableCell key={id} className='px-4 text-right'>
             {current ? formatStringToCurrency(current.amount) : null}
-            {current && current.months < 12 ? (
-              <span className='text-muted-foreground block text-xs font-normal'>{current.months} of 12 months</span>
+            {current && current.months !== 12 ? (
+              <span className='text-muted-foreground block text-xs font-normal'>
+                {current.months < 12 ? `${current.months} of 12 months` : `${current.months} months`}
+              </span>
             ) : null}
           </TableCell>
         ))}
@@ -51,7 +53,7 @@ export function YearCostRows({ columnIds, costs, year }: Props) {
           const unitPrice = current && getUnitPrice(current);
           return (
             <TableCell key={id} className='px-4 text-right font-normal'>
-              {unitPrice === undefined ? null : formatUnitPrice(unitPrice)}
+              {unitPrice === undefined ? current && '–' : formatUnitPrice(unitPrice)}
             </TableCell>
           );
         })}

@@ -2,7 +2,7 @@ using System.Text;
 using Kijk.Application.Consumptions.Export;
 using Kijk.Application.Consumptions.Import;
 using Kijk.Application.Consumptions.ImportTemplate;
-using Kijk.Application.Consumptions.Record;
+using Kijk.Application.Consumptions.RecordReadings;
 using Kijk.Domain.Entities;
 using Kijk.Infrastructure.Persistence;
 using Kijk.Shared;
@@ -107,8 +107,8 @@ public partial class ConsumptionWorkflowTests
         await using var dbContext = PostgreSqlTestDatabase.CreateDbContext();
         var fixture = await CreateFixtureAsync(dbContext);
         var create = CreateHandler(dbContext, fixture.CurrentUser, new MutableTimeProvider(ImportNow));
-        await CreateAsync(create, "Baseline", 1_000m, CreateConsumptionValueTypes.Absolute, fixture.Resource.Id, UtcDate(2026, 1, 1));
-        await CreateAsync(create, "Reading", 1_060m, CreateConsumptionValueTypes.Absolute, fixture.Resource.Id, UtcDate(2026, 1, 20));
+        await CreateAsync(create, "Baseline", 1_000m, MeterReadingValueTypes.Absolute, fixture.Resource.Id, UtcDate(2026, 1, 1));
+        await CreateAsync(create, "Reading", 1_060m, MeterReadingValueTypes.Absolute, fixture.Resource.Id, UtcDate(2026, 1, 20));
 
         await using var importContext = PostgreSqlTestDatabase.CreateDbContext();
         var result = await ImportAsync(importContext, fixture.CurrentUser,

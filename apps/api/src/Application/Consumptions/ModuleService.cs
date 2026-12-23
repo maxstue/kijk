@@ -4,7 +4,6 @@ using Kijk.Application.Consumptions.Export;
 using Kijk.Application.Consumptions.Import;
 using Kijk.Application.Consumptions.ImportTemplate;
 using Kijk.Application.Consumptions.List;
-using Kijk.Application.Consumptions.Record;
 using Kijk.Application.Consumptions.RecordReadings;
 using Kijk.Application.Consumptions.Statistics;
 using Kijk.Application.Consumptions.Update;
@@ -19,7 +18,6 @@ public sealed class ModuleService : IModule
     /// <inheritdoc />
     public IServiceCollection RegisterServices(IServiceCollection services)
     {
-        services.AddScoped<RecordHandler>();
         services.AddScoped<RecordReadingsHandler>();
         services.AddScoped<DeleteHandler>();
         services.AddScoped<ExportHandler>();

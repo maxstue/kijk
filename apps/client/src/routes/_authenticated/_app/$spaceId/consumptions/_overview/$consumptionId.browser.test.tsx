@@ -97,14 +97,18 @@ test('shows the resulting consumption and saves a changed entry type', async () 
   });
 
   const value = screen.getByRole('spinbutton', { name: 'Meter reading' });
-  await expect.element(screen.getByText('Last 500 kWh · 31.12.2025 · Consumption 200 kWh')).toBeVisible();
+  await expect.element(screen.getByText('Last 500 kWh · Dec 31, 2025 · Consumption 200 kWh')).toBeVisible();
+  await value.fill('400');
+  await screen.getByRole('button', { name: 'Save changes' }).click();
+  await expect.element(screen.getByText('Must be at least 500, the last reading')).toBeVisible();
   await value.fill('710');
   await expect.element(screen.getByText(/Consumption 210 kWh/)).toBeVisible();
   await screen.getByRole('checkbox', { name: 'First reading of a new or reset meter' }).click();
   await expect.element(screen.getByText('This reading is the starting point.')).toBeVisible();
 
   await screen.getByRole('button', { name: 'Consumed amount' }).click();
-  await screen.getByRole('spinbutton', { name: 'Consumed amount' }).fill('');
+  // The reading must not become an amount.
+  await expect.element(screen.getByRole('spinbutton', { name: 'Consumed amount' })).toHaveValue(null);
   await screen.getByRole('button', { name: 'Save changes' }).click();
   await expect.element(screen.getByText('Enter a value')).toBeVisible();
   await screen.getByRole('spinbutton', { name: 'Consumed amount' }).fill('42');

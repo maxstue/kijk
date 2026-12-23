@@ -28,7 +28,7 @@ public class ConsumptionTimelineCalculatorTests
     {
         var consumption = CreateConsumption(2026, 9, 10, 25m, ConsumptionValueType.Relative);
 
-        var result = ConsumptionTimelineCalculator.CalculateInsertion(consumption, []);
+        var result = ConsumptionTimelineCalculator.Recalculate([consumption]);
 
         await Assert.That(result.IsSuccess).IsTrue();
         await Assert.That(consumption.CalculatedConsumption).IsEqualTo(25m);
@@ -39,7 +39,7 @@ public class ConsumptionTimelineCalculatorTests
     {
         var consumption = CreateConsumption(2026, 9, 1, 1_000m, ConsumptionValueType.Absolute);
 
-        var result = ConsumptionTimelineCalculator.CalculateInsertion(consumption, []);
+        var result = ConsumptionTimelineCalculator.Recalculate([consumption]);
 
         await Assert.That(result.IsSuccess).IsTrue();
         await Assert.That(consumption.CalculatedConsumption).IsEqualTo(0m);
@@ -52,7 +52,7 @@ public class ConsumptionTimelineCalculatorTests
         var relative = CreateConsumption(2026, 9, 10, 25m, ConsumptionValueType.Relative);
         var consumption = CreateConsumption(2026, 9, 20, 1_060m, ConsumptionValueType.Absolute);
 
-        var result = ConsumptionTimelineCalculator.CalculateInsertion(consumption, [baseline, relative]);
+        var result = ConsumptionTimelineCalculator.Recalculate([baseline, relative, consumption]);
 
         await Assert.That(result.IsSuccess).IsTrue();
         await Assert.That(consumption.CalculatedConsumption).IsEqualTo(35m);
@@ -64,7 +64,7 @@ public class ConsumptionTimelineCalculatorTests
         var baseline = CreateConsumption(2026, 9, 1, 1_000m, ConsumptionValueType.Absolute);
         var consumption = CreateConsumption(2026, 9, 10, 900m, ConsumptionValueType.Absolute);
 
-        var result = ConsumptionTimelineCalculator.CalculateInsertion(consumption, [baseline]);
+        var result = ConsumptionTimelineCalculator.Recalculate([baseline, consumption]);
 
         await Assert.That(result.IsError).IsTrue();
         await Assert.That(result.Error.Description).Contains("must not be lower");
@@ -94,7 +94,7 @@ public class ConsumptionTimelineCalculatorTests
         reset.CalculatedConsumption = 0m;
         var historical = CreateConsumption(2026, 9, 10, 25m, ConsumptionValueType.Relative);
 
-        var result = ConsumptionTimelineCalculator.CalculateInsertion(historical, [baseline, reset]);
+        var result = ConsumptionTimelineCalculator.Recalculate([baseline, reset, historical]);
 
         await Assert.That(result.IsSuccess).IsTrue();
         await Assert.That(reset.CalculatedConsumption).IsEqualTo(0m);
@@ -108,7 +108,7 @@ public class ConsumptionTimelineCalculatorTests
         nextAbsolute.CalculatedConsumption = 100m;
         var consumption = CreateConsumption(2026, 9, 10, 30m, ConsumptionValueType.Relative);
 
-        var result = ConsumptionTimelineCalculator.CalculateInsertion(consumption, [baseline, nextAbsolute]);
+        var result = ConsumptionTimelineCalculator.Recalculate([baseline, nextAbsolute, consumption]);
 
         await Assert.That(result.IsSuccess).IsTrue();
         await Assert.That(consumption.CalculatedConsumption).IsEqualTo(30m);

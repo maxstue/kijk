@@ -7,20 +7,17 @@ import { Button } from '@kijk/ui/components/button';
 import { Checkbox } from '@kijk/ui/components/checkbox';
 import { DialogFooter } from '@kijk/ui/components/dialog';
 import { SpinnerIcon } from '@kijk/ui/components/icons';
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@kijk/ui/components/input-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@kijk/ui/components/select';
-import { ToggleGroup, ToggleGroupItem } from '@kijk/ui/components/toggle-group';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
-import { format, parseISO } from 'date-fns';
 import { useState } from 'react';
 import { useForm, useFormContext, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { DatePicker } from '@/app/consumptions/date-picker';
-import { findPreviousReading, getSelectableMeters } from '@/app/consumptions/helpers';
-import { calculateReadingConsumption } from '@/app/consumptions/readings/helpers';
+import { getSelectableMeters } from '@/app/consumptions/helpers';
 import type { ConsumptionUpdateFormSchema } from '@/app/consumptions/schemas';
-import { consumptionUpdateSchema } from '@/app/consumptions/schemas';
+import { createUpdateSchema } from '@/app/consumptions/schemas';
+import { ValueField } from '@/app/consumptions/value-field';
 import {
   Form,
   FormControl,
@@ -45,6 +42,8 @@ interface Props {
 export function ConsumptionUpdateForm({ initialData, onClose }: Props) {
   const spaceId = useSpaceId();
   const canRecord = useSpacePermission(SpacePermissions.consumptions.record);
+  // The previous reading can be from any year.
+  const { data: consumptions } = useSuspenseQuery(consumptionsOptions.listQueryOptions(spaceId));
   const { isPending, mutate } = useMutation(consumptionsOptions.updateMutationOptions(spaceId));
 
   const [initialDate] = useState(() => (initialData.date ? new Date(initialData.date) : new Date()));
@@ -58,7 +57,7 @@ export function ConsumptionUpdateForm({ initialData, onClose }: Props) {
       valueType: initialData.valueType ?? ValueTypes.ABSOLUTE,
       startsNewMeterSegment: initialData.startsNewMeterSegment,
     },
-    resolver: zodResolver(consumptionUpdateSchema),
+    resolver: zodResolver(createUpdateSchema(initialData, consumptions)),
   });
   const valueType = useWatch({ control: form.control, name: 'valueType' });
 
@@ -104,7 +103,7 @@ export function ConsumptionUpdateForm({ initialData, onClose }: Props) {
             </FormItem>
           )}
         />
-        <ValueField entry={initialData} />
+        <ValueField consumptions={consumptions} entry={initialData} />
         {valueType === ValueTypes.ABSOLUTE ? (
           <FormField
             control={form.control}
@@ -228,96 +227,4 @@ function MeterField({ currentMeterId }: MeterFieldProps) {
       )}
     />
   );
-}
-
-interface ValueFieldProps {
-  /** The entry as it was saved. */
-  entry: Consumption;
-}
-
-/** Entry type and value, with the previous reading and the resulting consumption. */
-function ValueField({ entry }: ValueFieldProps) {
-  const spaceId = useSpaceId();
-  const { control } = useFormContext<ConsumptionUpdateFormSchema>();
-  const [date, meterId, resourceId, startsNewMeterSegment, value, valueType = ValueTypes.ABSOLUTE] = useWatch({
-    control,
-    name: ['date', 'meterId', 'resourceId', 'startsNewMeterSegment', 'value', 'valueType'],
-  });
-  const { data: resources } = useSuspenseQuery(resourcesOptions.listQueryOptions(spaceId));
-  // The previous reading can be from any year.
-  const { data: consumptions } = useSuspenseQuery(consumptionsOptions.listQueryOptions(spaceId));
-  const unit = resources.items.find((item) => item.id === resourceId)?.unit ?? '';
-  const previousEntry = findPreviousReading(getOtherEntries(consumptions, entry, date), meterId, date);
-  const previous = previousEntry ? Number(previousEntry.calculatedMeterReading) : undefined;
-  const isReading = valueType === ValueTypes.ABSOLUTE;
-
-  let hint = 'The consumed amount, not the number on the meter.';
-  if (isReading && (startsNewMeterSegment || !previousEntry)) {
-    hint = 'This reading is the starting point.';
-  } else if (isReading && previousEntry && previous !== undefined) {
-    const consumption = calculateReadingConsumption({ replaced: false, value, valueType }, previous);
-    hint = `Last ${previous.toLocaleString()} ${unit} · ${format(parseISO(previousEntry.date), 'dd.MM.yyyy')}`;
-    if (consumption !== undefined) {
-      hint += ` · Consumption ${consumption.toLocaleString()} ${unit}`;
-    }
-  }
-
-  return (
-    <div className='space-y-3'>
-      <FormField
-        control={control}
-        name='valueType'
-        render={({ field }) => (
-          <ToggleGroup
-            aria-label='Entry type'
-            className='w-full'
-            spacing={0}
-            value={[field.value ?? ValueTypes.ABSOLUTE]}
-            variant='outline'
-            onValueChange={(values) => values[0] && field.onChange(values[0])}
-          >
-            <ToggleGroupItem className='flex-1' value={ValueTypes.ABSOLUTE}>
-              Meter reading
-            </ToggleGroupItem>
-            <ToggleGroupItem className='flex-1' value={ValueTypes.RELATIVE}>
-              Consumed amount
-            </ToggleGroupItem>
-          </ToggleGroup>
-        )}
-      />
-      <FormField
-        control={control}
-        name='value'
-        render={({ field, fieldState }) => (
-          <FormItem>
-            <FormLabel>{isReading ? 'Meter reading' : 'Consumed amount'}</FormLabel>
-            <InputGroup>
-              <FormControl>
-                <InputGroupInput
-                  {...field}
-                  inputMode='decimal'
-                  min={0}
-                  step='any'
-                  type='number'
-                  value={Number.isNaN(field.value) ? '' : field.value}
-                  onChange={(event) => field.onChange(event.target.valueAsNumber)}
-                />
-              </FormControl>
-              <InputGroupAddon align='inline-end'>{unit}</InputGroupAddon>
-            </InputGroup>
-            <FormDescription aria-live='polite'>{hint}</FormDescription>
-            {fieldState.error ? <FormMessage /> : null}
-          </FormItem>
-        )}
-      />
-    </div>
-  );
-}
-
-/** Entries the edited one is compared with; on its own day only those recorded before it. */
-function getOtherEntries(consumptions: Consumption[], entry: Consumption, date: Date) {
-  const isSameDay = format(date, 'yyyy-MM-dd') === entry.date.slice(0, 10);
-  return isSameDay
-    ? consumptions.slice(consumptions.findIndex((item) => item.id === entry.id) + 1)
-    : consumptions.filter((item) => item.id !== entry.id);
 }

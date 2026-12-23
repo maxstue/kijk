@@ -51,10 +51,8 @@ import type {
   ConsumptionsImportTemplateResponses,
   ConsumptionsListOptions,
   ConsumptionsListResponses,
-  ConsumptionsRecordOptions,
   ConsumptionsRecordReadingsOptions,
   ConsumptionsRecordReadingsResponses,
-  ConsumptionsRecordResponses,
   ConsumptionsStatisticsOptions,
   ConsumptionsStatisticsResponses,
   ConsumptionsUpdateOptions,
@@ -756,29 +754,6 @@ export function consumptionsList<ThrowOnError extends boolean = true>(
       method: 'GET',
       url: '/api/spaces/{spaceId}/consumptions',
       security: [securitySchemes.Bearer],
-      ...config,
-      throwOnError: resolveThrowOnError(config.throwOnError, true),
-    }),
-    resolveThrowOnError(config.throwOnError, true),
-  );
-}
-
-/**
- * `POST /api/spaces/{spaceId}/consumptions`
- *
- * @summary Creates a new consumption
- */
-export function consumptionsRecord<ThrowOnError extends boolean = true>(
-  options: Options<ConsumptionsRecordOptions, ThrowOnError>,
-): Promise<UnwrappedResult<ConsumptionsRecordResponses, ThrowOnError>> {
-  const { client: apiClient = client, ...config } = options;
-
-  return unwrapResult(
-    apiClient<ConsumptionsRecordResponses, ThrowOnError>({
-      method: 'POST',
-      url: '/api/spaces/{spaceId}/consumptions',
-      security: [securitySchemes.Bearer],
-      contentType: { request: 'application/json' },
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

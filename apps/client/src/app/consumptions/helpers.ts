@@ -29,3 +29,13 @@ export function findPreviousReading(consumptions: Consumption[], meterId?: strin
     (item) => item.meter.id === meterId && item.date.slice(0, 10) <= lastDay && item.calculatedMeterReading != null,
   );
 }
+
+/** Latest reading before the edited `entry` if it moves to `date` and `meterId`; expects `consumptions` newest first. */
+export function findReadingBefore(consumptions: Consumption[], entry: Consumption, date: Date, meterId?: string) {
+  const isSameDay = format(date, 'yyyy-MM-dd') === entry.date.slice(0, 10);
+  // On its own day, only entries recorded before it come first.
+  const others = isSameDay
+    ? consumptions.slice(consumptions.findIndex((item) => item.id === entry.id) + 1)
+    : consumptions.filter((item) => item.id !== entry.id);
+  return findPreviousReading(others, meterId, date);
+}

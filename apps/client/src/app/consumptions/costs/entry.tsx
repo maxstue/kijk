@@ -3,8 +3,15 @@ import type { Cost } from '@kijk/api/costs/types';
 import { SpacePermissions } from '@kijk/api/spaces/permissions';
 import { AlertDialog } from '@kijk/ui/components/alert-dialog';
 import { Button } from '@kijk/ui/components/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@kijk/ui/components/dropdown-menu';
 import { useMutation } from '@tanstack/react-query';
-import { EditIcon, Trash2Icon } from 'lucide-react';
+import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
@@ -34,7 +41,9 @@ export function CostEntry({ cost, title }: Props) {
       </div>
       <p className='text-right tabular-nums'>
         {formatStringToCurrency(cost.amount)}
-        <span className='text-muted-foreground block text-xs'>{formatCostUnitPrice(cost)}</span>
+        <span className='text-muted-foreground block text-xs'>
+          {cost.consumption === null ? 'Consumption incomplete' : formatCostUnitPrice(cost)}
+        </span>
       </p>
       {canRecord ? <CostActions cost={cost} /> : null}
     </div>
@@ -53,24 +62,31 @@ function CostActions({ cost }: CostActionsProps) {
   const close = () => setDialog(undefined);
 
   return (
-    <div className='ml-auto flex gap-1 sm:ml-0'>
-      <Button
-        aria-label={`Edit cost of ${label}`}
-        className='text-muted-foreground'
-        size='icon'
-        variant='outline'
-        onClick={() => setDialog('edit')}
-      >
-        <EditIcon />
-      </Button>
-      <Button
-        aria-label={`Delete cost of ${label}`}
-        size='icon'
-        variant='destructive'
-        onClick={() => setDialog('delete')}
-      >
-        <Trash2Icon />
-      </Button>
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              aria-label={`Actions for the cost of ${label}`}
+              className='text-muted-foreground'
+              size='icon-sm'
+              title='Actions'
+              variant='ghost'
+            />
+          }
+        >
+          <MoreHorizontal />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align='end' className='w-44'>
+          <DropdownMenuItem onClick={() => setDialog('edit')}>
+            <Pencil /> Edit
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem variant='destructive' onClick={() => setDialog('delete')}>
+            <Trash2 /> Delete
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <CostDialog
         cost={cost}
         defaults={{ firstMonth: cost.firstMonth, lastMonth: cost.lastMonth, resourceId: cost.resource.id }}
@@ -93,6 +109,6 @@ function CostActions({ cost }: CostActionsProps) {
           }
         />
       </AlertDialog>
-    </div>
+    </>
   );
 }

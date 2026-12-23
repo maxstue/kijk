@@ -28,9 +28,12 @@ test('adds the bill of the shown month', async () => {
 
   await row.click();
   await screen.getByRole('button', { name: 'Add cost' }).click();
+  // A monthly bill only asks for its month.
+  await expect.element(screen.getByRole('checkbox', { name: 'Covers several months' })).not.toBeChecked();
+  await expect.element(screen.getByRole('group', { name: 'Last month' })).not.toBeInTheDocument();
   await screen.getByRole('button', { name: 'Save cost' }).click();
   await expect.element(screen.getByText('Enter an amount')).toBeVisible();
-  await screen.getByRole('spinbutton', { name: 'Amount (EUR)' }).fill('63.55');
+  await screen.getByRole('spinbutton', { name: 'Amount' }).fill('63.55');
   await screen.getByRole('button', { name: 'Save cost' }).click();
 
   await expect.element(row).toMatchTextContent(/63,55\s€ · Ø 0,3026\s€\/kWh/);
@@ -82,7 +85,7 @@ test('edits the period of a bill and deletes it', async () => {
   );
   const { screen } = await renderPage('view=year&year=2026', [bill]);
 
-  await screen.getByRole('button', { name: /^Edit cost of Electricity/ }).click();
+  await openMenu(screen, 'Edit');
   const first = screen.getByRole('group', { name: 'First month' });
   const last = screen.getByRole('group', { name: 'Last month' });
   await last.getByRole('button', { name: 'Previous month' }).click();
@@ -95,10 +98,44 @@ test('edits the period of a bill and deletes it', async () => {
   await screen.getByRole('button', { name: 'Save cost' }).click();
   await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
 
-  await screen.getByRole('button', { name: /^Delete cost of Electricity/ }).click();
+  await openMenu(screen, 'Delete');
   await screen.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect.element(screen.getByText('No costs in 2026.')).toBeVisible();
   expect(requests).toEqual([{ amount: 750, firstMonth: '2026-02-01', lastMonth: '2026-02-01', note: '' }, bill.id]);
+});
+
+test('turns a longer bill into a monthly one', async () => {
+  const bodies: unknown[] = [];
+  const bill = cost(power, '2026-01', '2026-12', 750, 2500);
+  worker.use(
+    http.get(url, () => HttpResponse.json([bill])),
+    http.put(`${url}/:id`, async ({ request }) => {
+      bodies.push(await request.json());
+      return HttpResponse.json(bill);
+    }),
+  );
+  const { screen } = await renderPage('view=year&year=2026', [bill]);
+
+  await openMenu(screen, 'Edit');
+  await screen.getByRole('checkbox', { name: 'Covers several months' }).click();
+  await screen.getByRole('group', { name: 'Month' }).getByRole('button', { name: 'Next month' }).click();
+  await screen.getByRole('button', { name: 'Save cost' }).click();
+
+  await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
+  expect(bodies).toEqual([{ amount: 750, firstMonth: '2026-02-01', lastMonth: '2026-02-01', note: '' }]);
+});
+
+test('has no average price while the consumption is incomplete and shows more than a year', async () => {
+  const { screen } = await renderPage('view=year&year=2026', [
+    cost(power, '2025-10', '2026-09', 700, 2000),
+    cost(power, '2026-10', '2026-12', 200, null),
+  ]);
+
+  await expect.element(screen.getByRole('row', { name: /^Cost 900/ })).toMatchTextContent(/^Cost900,00\s€15 months$/);
+  await expect.element(screen.getByRole('row', { name: /^Ø per unit/ })).toMatchTextContent(/–$/);
+  await expect
+    .element(screen.getByRole('listitem').filter({ hasText: '200,00' }))
+    .toMatchTextContent(/Consumption incomplete/);
 });
 
 test('members who only view consumptions cannot change costs', async () => {
@@ -106,15 +143,20 @@ test('members who only view consumptions cannot change costs', async () => {
 
   await expect.element(screen.getByRole('region', { name: 'Costs' })).toMatchTextContent(/750,00/);
   await expect.element(screen.getByRole('button', { name: 'Add cost' })).not.toBeInTheDocument();
-  await expect.element(screen.getByRole('button', { name: /cost of/ })).not.toBeInTheDocument();
+  await expect.element(screen.getByRole('button', { name: /^Actions for the cost of/ })).not.toBeInTheDocument();
 });
+
+async function openMenu(screen: Awaited<ReturnType<typeof renderPage>>['screen'], item: string) {
+  await screen.getByRole('button', { name: /^Actions for the cost of Electricity/ }).click();
+  await screen.getByRole('menuitem', { name: item }).click();
+}
 
 function cost(
   resource: Cost['resource'],
   firstMonth: string,
   lastMonth: string,
   amount: number,
-  consumption: number,
+  consumption: number | null,
 ): Cost {
   return {
     amount,

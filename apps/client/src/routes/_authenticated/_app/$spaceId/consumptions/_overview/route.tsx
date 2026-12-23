@@ -111,7 +111,7 @@ function UsagePage() {
         <PageToolbarActions>
           <ConsumptionMoreActions>
             {view === 'month' && monthlyConsumptions.length > 0 ? (
-              <ConsumptionExportMenuItem month={month} year={year} />
+              <ConsumptionExportMenuItem target={{ month, year }}>Export month as CSV</ConsumptionExportMenuItem>
             ) : null}
           </ConsumptionMoreActions>
           {canRecord ? (

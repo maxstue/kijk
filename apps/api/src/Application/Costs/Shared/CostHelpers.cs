@@ -35,6 +35,16 @@ internal static class CostHelpers
                 cost.End,
                 cost.Amount,
                 cost.Note,
+                // Meter readings bridge months without an entry, so only both ends of the period matter. A first reading
+                // within the first month has no consumption yet and leaves the days before it open.
+                IsCovered = dbContext.Consumptions.Any(item => item.SpaceId == cost.SpaceId
+                                                               && item.ResourceId == cost.ResourceId
+                                                               && (item.Date <= cost.Start
+                                                                   || (item.Date < cost.Start.AddMonths(1) && item.CalculatedConsumption > 0)))
+                            && dbContext.Consumptions.Any(item => item.SpaceId == cost.SpaceId
+                                                                  && item.ResourceId == cost.ResourceId
+                                                                  && item.Date >= cost.End.AddMonths(-1)
+                                                                  && item.Date < cost.End),
                 Consumption = dbContext.Consumptions
                     .Where(item => item.SpaceId == cost.SpaceId
                                    && item.ResourceId == cost.ResourceId
@@ -53,7 +63,7 @@ internal static class CostHelpers
                 DateOnly.FromDateTime(row.End.AddMonths(-1)),
                 row.Amount,
                 row.Note,
-                row.Consumption))
+                row.IsCovered ? row.Consumption : null))
         ];
     }
 

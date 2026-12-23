@@ -6,7 +6,6 @@ import {
   DropdownMenuTrigger,
 } from '@kijk/ui/components/dropdown-menu';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@kijk/ui/components/input-group';
-import { format, parseISO } from 'date-fns';
 import { MoreHorizontalIcon } from 'lucide-react';
 import type { ControllerRenderProps } from 'react-hook-form';
 import { useFormContext, useWatch } from 'react-hook-form';
@@ -19,6 +18,7 @@ import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessa
 import { ResourceIcon } from '@/shared/components/resource-icon';
 import type { Consumption } from '@/shared/types/domain';
 import { ValueTypes } from '@/shared/types/domain';
+import { formatEntryDate } from '@/shared/utils/format';
 
 interface Props {
   consumptions: Consumption[];
@@ -43,7 +43,7 @@ export function ReadingRow({ consumptions, index, row: { meter, resource } }: Pr
   if (isAmount) {
     description = 'Amount since the last entry';
   } else if (previousEntry && previous !== undefined) {
-    description = `Last ${previous.toLocaleString()} ${resource.unit} · ${format(parseISO(previousEntry.date), 'dd.MM.yyyy')}`;
+    description = `Last ${previous.toLocaleString()} ${resource.unit} · ${formatEntryDate(previousEntry.date)}`;
   }
 
   function changeMode(mode: Partial<Pick<typeof reading, 'replaced' | 'valueType'>>) {

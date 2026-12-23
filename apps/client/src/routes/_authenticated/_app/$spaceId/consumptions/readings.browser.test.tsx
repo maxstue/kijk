@@ -216,7 +216,7 @@ test('starts with today when the selected month is in the future', async () => {
   vi.useFakeTimers({ now: new Date(2026, 10, 12, 9), toFake: ['Date'] });
   onTestFinished(() => void vi.useRealTimers());
   const { screen } = await renderPage(undefined, 'month=december&year=2026');
-  await expect.element(screen.getByRole('button', { name: 'November 12th, 2026' })).toBeVisible();
+  await expect.element(screen.getByRole('button', { name: 'Nov 12, 2026' })).toBeVisible();
 });
 
 test('a replacement can be undone after choosing a day before the first reading', async () => {
@@ -224,7 +224,7 @@ test('a replacement can be undone after choosing a day before the first reading'
   const power = screen.getByRole('region', { name: 'Without a room' });
   await power.getByRole('button', { name: 'Options for Electricity' }).click();
   await screen.getByRole('menuitem', { name: 'Meter was replaced' }).click();
-  await screen.getByRole('button', { name: 'January 31st, 2026' }).click();
+  await screen.getByRole('button', { name: 'Jan 31, 2026' }).click();
   await screen.getByRole('button', { name: /previous month/i }).click();
   await screen.getByRole('button', { name: /December 15th, 2025/ }).click();
   // The calendar stays open and covers the first rows.
