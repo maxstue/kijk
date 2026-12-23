@@ -9,7 +9,7 @@ import {
   DialogTrigger,
 } from '@kijk/ui/components/dialog';
 import { useQuery } from '@tanstack/react-query';
-import { GaugeIcon } from 'lucide-react';
+import { GaugeIcon, PlusIcon } from 'lucide-react';
 
 import { MeterForm } from '@/app/resources/meter-form';
 import { MeterList } from '@/app/resources/meter-list';
@@ -22,11 +22,24 @@ interface Props {
   resource: Resource;
 }
 
+function getLabel(activeCount: number | undefined, canAdd: boolean) {
+  if (activeCount === undefined) {
+    return 'Meters';
+  }
+  if (canAdd) {
+    return 'Add meter';
+  }
+  return activeCount === 1 ? '1 meter' : `${activeCount} meters`;
+}
+
 /** Number of active meters of a resource; opens the dialog to add, rename and archive them. */
 export function ResourceMetersButton({ canManage, resource }: Props) {
   const spaceId = useSpaceId();
   const { data } = useQuery(metersOptions.listQueryOptions(spaceId));
   const meters = data?.filter((meter) => meter.resourceId === resource.id);
+  const activeCount = meters?.filter((meter) => !meter.isArchived).length;
+  const canAdd = canManage && activeCount === 0;
+  const label = getLabel(activeCount, canAdd);
 
   return (
     <Dialog>
@@ -34,15 +47,15 @@ export function ResourceMetersButton({ canManage, resource }: Props) {
         disabled={!canManage || !meters}
         render={
           <Button
-            aria-label={`Meters of ${resource.name}`}
+            aria-label={`${label}, ${resource.name}`}
             size='sm'
             title={canManage ? 'Manage meters' : 'Your role in this space does not allow managing meters'}
-            variant='ghost'
+            variant='outline'
           />
         }
       >
-        <GaugeIcon className='text-muted-foreground' />
-        <span className='tabular-nums'>{meters?.filter((meter) => !meter.isArchived).length ?? '–'}</span>
+        {canAdd ? <PlusIcon /> : <GaugeIcon />}
+        {label}
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
