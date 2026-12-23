@@ -680,13 +680,13 @@ export type ConsumptionStatsResponse = {
    */
   comparisonYearDiff: number | string;
   /**
-   * Total of the comparison month (previous month for the current month, otherwise the current month).
+   * Total of the month before the selected one.
    *
    * Format: `double`
    */
   comparisonMonth: number | string;
   /**
-   * Difference between the selected and the comparison month.
+   * Selected month minus the month before it.
    *
    * Format: `double`
    */

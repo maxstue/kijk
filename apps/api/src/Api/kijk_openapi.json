@@ -8172,7 +8172,7 @@
               "number",
               "string"
             ],
-            "description": "Total of the comparison month (previous month for the current month, otherwise the current month).",
+            "description": "Total of the month before the selected one.",
             "format": "double"
           },
           "comparisonMonthDiff": {
@@ -8181,7 +8181,7 @@
               "number",
               "string"
             ],
-            "description": "Difference between the selected and the comparison month.",
+            "description": "Selected month minus the month before it.",
             "format": "double"
           }
         },

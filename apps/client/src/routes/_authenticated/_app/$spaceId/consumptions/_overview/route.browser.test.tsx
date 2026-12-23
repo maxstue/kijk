@@ -39,6 +39,7 @@ test('runs the real loader with validated search and waits for the requested dat
       await pending.promise;
       return HttpResponse.json([]);
     }),
+    http.get('http://localhost:5000/api/spaces/space/consumptions/statistics', () => HttpResponse.json({ stats: [] })),
   );
   const { router, queryClient } = await renderRoute({
     initialEntry: '/space/consumptions?view=month&year=2026&month=september',

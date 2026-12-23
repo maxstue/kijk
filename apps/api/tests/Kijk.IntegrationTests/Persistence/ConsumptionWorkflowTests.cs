@@ -124,6 +124,26 @@ public partial class ConsumptionWorkflowTests
     }
 
     [Test]
+    [Arguments(2026, "March", 5)]
+    [Arguments(2026, "January", 20)]
+    [Arguments(2026, "September", 0)]
+    public async Task StatsCompareEveryMonthWithTheMonthBeforeIt(int year, string month, int difference)
+    {
+        await using var dbContext = PostgreSqlTestDatabase.CreateDbContext();
+        var fixture = await CreateFixtureAsync(dbContext);
+        var clock = new MutableTimeProvider(new DateTimeOffset(2026, 9, 8, 12, 0, 0, TimeSpan.Zero));
+        var create = CreateHandler(dbContext, fixture.CurrentUser, clock);
+        await CreateAsync(create, "December", 10m, CreateConsumptionValueTypes.Relative, fixture.Resource.Id, UtcDate(2025, 12, 1));
+        await CreateAsync(create, "January", 30m, CreateConsumptionValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 1, 1));
+        await CreateAsync(create, "February", 40m, CreateConsumptionValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 2, 1));
+        await CreateAsync(create, "March", 45m, CreateConsumptionValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 3, 1));
+
+        var result = await new StatisticsHandler(dbContext, fixture.CurrentUser, clock).HandleAsync(year, month, CancellationToken.None);
+
+        await Assert.That(result.Value.Stats.Single().ComparisonMonthDiff).IsEqualTo(difference);
+    }
+
+    [Test]
     public async Task StatsCalculateDrivenKilometersFromOdometerReadings()
     {
         await using var dbContext = PostgreSqlTestDatabase.CreateDbContext();

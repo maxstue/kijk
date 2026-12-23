@@ -12,6 +12,9 @@ export const ValueTypes = {
   RELATIVE: 'Relative',
 } as const;
 
+/** Monthly and yearly totals of a resource. */
+export type ConsumptionStats = Api.ConsumptionStatsResponse;
+
 /** The resource of a statistic. */
 export type ResourceStats = Api.ConsumptionStatsResourceResponse;
 

@@ -59,6 +59,7 @@ export function ConsumptionDeleteButton({ id, date }: Props) {
       <AlertDialogTrigger
         render={
           <Button
+            aria-label='Delete consumption'
             disabled={!canRecord}
             title={canRecord ? undefined : 'Your role in this space does not allow deleting consumptions'}
             size='icon'
