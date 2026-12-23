@@ -42,7 +42,7 @@ public class RecordHandler(IAppDbContext dbContext, CurrentUser currentUser, Tim
             return Error.NotFound("Resource is not available in the active space");
         }
 
-        var meter = await MeterSelection.SelectAsync(dbContext, space.Id, resource.Id, request.MeterId, cancellationToken);
+        var meter = await MeterSelection.SelectAsync(dbContext, space, resource, request.MeterId, cancellationToken);
         if (meter.IsError)
         {
             logger.LogWarning("Could not add consumption for resource '{ResourceId}': {Reason}", resource.Id, meter.Error.Description);

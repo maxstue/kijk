@@ -92,10 +92,11 @@ public sealed class ImportHandler(IAppDbContext dbContext, CurrentUser currentUs
         var existing = await dbContext.Consumptions
             .Where(item => item.SpaceId == space.Id && resourceIds.Contains(item.ResourceId))
             .ToListAsync(cancellationToken);
+
         var meters = new Dictionary<Guid, Result<Meter>>();
-        foreach (var resourceId in resourceIds)
+        foreach (var resource in rows.Select(item => item.Resource).DistinctBy(item => item.Id))
         {
-            meters[resourceId] = await MeterSelection.SelectAsync(dbContext, space.Id, resourceId, meterId: null, cancellationToken);
+            meters[resource.Id] = await MeterSelection.SelectAsync(dbContext, space, resource, meterId: null, cancellationToken);
         }
 
         errors.AddRange(rows

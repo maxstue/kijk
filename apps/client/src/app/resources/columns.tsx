@@ -4,6 +4,7 @@ import { Button } from '@kijk/ui/components/button';
 import type { ColumnDef } from '@tanstack/react-table';
 import { ArrowUpDown } from 'lucide-react';
 
+import { ResourceMetersButton } from '@/app/resources/meters-button';
 import { ResourceTypeRowActions } from '@/app/resources/row-actions';
 import { ResourceIcon } from '@/shared/components/resource-icon';
 import type { DataTableFeatures } from '@/shared/lib/table-features';
@@ -41,6 +42,11 @@ export const getResourceTypeColumns = (canManage: boolean): Array<ColumnDef<Data
         <ArrowUpDown className='ml-2 h-4 w-4' />
       </Button>
     ),
+  },
+  {
+    cell: ({ row }) => <ResourceMetersButton canManage={canManage} resource={row.original} />,
+    header: 'Meters',
+    id: 'meters',
   },
   {
     accessorKey: 'color',

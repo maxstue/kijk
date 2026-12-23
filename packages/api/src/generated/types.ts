@@ -533,7 +533,7 @@ export type ConsumptionMeterResponse = {
 
 /**
  * Monthly consumption and the final effective meter reading; the reading is null until an absolute baseline exists and
- * when the resource has entries of several meters.
+ * when several meters have entries in the year.
  */
 export type ConsumptionMonth = {
   /** Format: `int32` */

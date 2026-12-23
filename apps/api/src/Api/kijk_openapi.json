@@ -7931,7 +7931,7 @@
             "format": "double"
           }
         },
-        "description": "Monthly consumption and the final effective meter reading; the reading is null until an absolute baseline exists and when the resource has entries of several meters."
+        "description": "Monthly consumption and the final effective meter reading; the reading is null until an absolute baseline exists and when several meters have entries in the year."
       },
       "ConsumptionResourceResponse": {
         "required": [

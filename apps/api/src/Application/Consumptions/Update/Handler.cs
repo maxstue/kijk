@@ -52,13 +52,16 @@ public class UpdateHandler(
         Meter? destinationMeter = null;
         if (resourceId != originalResourceId || request.MeterId is { } meterId && meterId != originalMeterId)
         {
-            if (!await dbContext.GetUserAvailableResources(currentUser).AnyAsync(item => item.Id == resourceId, cancellationToken))
+            var resource = await dbContext.GetUserAvailableResources(currentUser)
+                .Include(item => item.Unit)
+                .FirstOrDefaultAsync(item => item.Id == resourceId, cancellationToken);
+            if (resource is null)
             {
                 logger.LogWarning("Resource with id '{ResourceId}' is not available to user '{UserId}'", resourceId, currentUser.Id);
                 return Error.NotFound("Resource is not available in the active space");
             }
 
-            var selection = await MeterSelection.SelectAsync(dbContext, space.Id, resourceId, request.MeterId, cancellationToken);
+            var selection = await MeterSelection.SelectAsync(dbContext, space, resource, request.MeterId, cancellationToken);
             if (selection.IsError)
             {
                 return selection.Error;

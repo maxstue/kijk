@@ -65,6 +65,10 @@ export function Consumptions({ spaceId, year, month, resourceId, view, onResourc
       <DashboardSectionContent pending={query.isPending} error={query.isError} retry={() => void query.refetch()}>
         {!selected ? (
           <p className='text-muted-foreground'>No consumption data for this year.</p>
+        ) : view === 'meter' && series[0].values.every((value) => value === null) ? (
+          <p className='text-muted-foreground'>
+            No meter reading for this year. Resources with several meters only show their consumption.
+          </p>
         ) : (
           <div className='flex min-w-0 flex-col gap-3'>
             <AnnualChart year={year} month={month} unit={selected.unit} series={series} />

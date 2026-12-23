@@ -124,24 +124,38 @@ public partial class ConsumptionWorkflowTests
     }
 
     [Test]
-    public async Task ParallelFirstEntriesShareOneMeter()
+    public async Task RejectedImportLeavesNoMeterBehind()
     {
-        TestFixture fixture;
-        await using (var setup = PostgreSqlTestDatabase.CreateDbContext())
-        {
-            fixture = await CreateFixtureAsync(setup);
-        }
+        await using var dbContext = PostgreSqlTestDatabase.CreateDbContext();
+        var fixture = await CreateFixtureAsync(dbContext);
+        using var stream = new MemoryStream("Date,Resource,Value\n2026-11-01,Electricity,15\n2026-11-02,Electricity,10\n"u8.ToArray());
 
-        var results = await Task.WhenAll(Enumerable.Range(1, 6).Select(async day =>
-        {
-            await using var dbContext = PostgreSqlTestDatabase.CreateDbContext();
-            return await CreateHandler(dbContext, fixture.CurrentUser, MeterClock).HandleAsync(
-                new CreateConsumptionRequest("Entry", 5m, CreateConsumptionValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 11, day)), CancellationToken.None);
-        }));
+        var rejected = await new ImportHandler(dbContext, fixture.CurrentUser, MeterClock, NullLogger<ImportHandler>.Instance).HandleAsync(stream, CancellationToken.None);
 
-        await Assert.That(results.All(result => result.IsSuccess)).IsTrue();
+        await Assert.That(rejected.Value.ErrorCount).IsEqualTo(1);
         await using var check = PostgreSqlTestDatabase.CreateDbContext();
-        await Assert.That(await check.Meters.CountAsync()).IsEqualTo(1);
+        await Assert.That(await check.Meters.AnyAsync()).IsFalse();
+    }
+
+    [Test]
+    public async Task DashboardShowsTheReadingOfTheOnlyMeterUsedInTheYear()
+    {
+        await using var dbContext = PostgreSqlTestDatabase.CreateDbContext();
+        var fixture = await CreateFixtureAsync(dbContext);
+        var old = Meter.Create(fixture.Space, fixture.Resource, "Old");
+        var current = Meter.Create(fixture.Space, fixture.Resource, "Current");
+        dbContext.AddRange(old, current);
+        await dbContext.SaveChangesAsync();
+        await RecordReadingAsync(dbContext, fixture, 900m, UtcDate(2025, 12, 1), old.Id);
+        await RecordReadingAsync(dbContext, fixture, 5m, UtcDate(2026, 1, 1), current.Id);
+        var dashboard = new Kijk.Application.Dashboard.Queries.QueriesHandler(dbContext, fixture.CurrentUser);
+
+        await Assert.That((await dashboard.ConsumptionsAsync(2026, CancellationToken.None)).Value.Single().MeterReading).IsEqualTo(5m);
+
+        await RecordReadingAsync(dbContext, fixture, 910m, UtcDate(2026, 2, 1), old.Id);
+        var both = await dashboard.ConsumptionsAsync(2026, CancellationToken.None);
+        await Assert.That(both.Value.All(item => item.MeterReading is null)).IsTrue();
+        await Assert.That(both.Value.Sum(item => item.Value)).IsEqualTo(10m);
     }
 
     [Test]

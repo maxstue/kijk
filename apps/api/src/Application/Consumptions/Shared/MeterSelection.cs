@@ -9,44 +9,38 @@ internal static class MeterSelection
 {
     /// <summary>
     /// Returns the requested active meter. Without a request it is the only active meter of the resource; the first
-    /// entry of a resource creates it. Nothing is guessed when there are several.
+    /// entry of a resource adds an unnamed one, which is saved together with the entry. Nothing is guessed when there
+    /// are several.
     /// </summary>
     /// <param name="dbContext">The database context.</param>
-    /// <param name="spaceId">The space.</param>
-    /// <param name="resourceId">A resource that is available in the space.</param>
+    /// <param name="space">The tracked space.</param>
+    /// <param name="resource">The tracked resource, which must be available in the space.</param>
     /// <param name="meterId">The requested meter, if any.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
-    /// <returns>The tracked meter with its space and resource, or the reason why there is none.</returns>
+    /// <returns>The meter, or the reason why there is none.</returns>
     internal static async Task<Result<Meter>> SelectAsync(
         IAppDbContext dbContext,
-        Guid spaceId,
-        Guid resourceId,
+        Space space,
+        Resource resource,
         Guid? meterId,
         CancellationToken cancellationToken)
     {
-        var meters = await LoadAsync(dbContext, spaceId, resourceId, cancellationToken);
+        var meters = await dbContext.Meters
+            .Where(item => item.SpaceId == space.Id && item.ResourceId == resource.Id)
+            .ToListAsync(cancellationToken);
         if (meterId is not null)
         {
-            var meter = meters.Find(item => item.Id == meterId);
-            return meter switch
+            return meters.Find(item => item.Id == meterId) switch
             {
                 null => Error.NotFound("Meter is not available for this resource"),
                 { IsArchived: true } => Error.Conflict("The meter is archived and takes no new entries"),
-                _ => meter
+                var meter => meter
             };
         }
 
         if (meters.Count == 0)
         {
-            // A parallel first entry may create the same meter; both then use it.
-            await dbContext.Database.ExecuteSqlInterpolatedAsync(
-                $"""
-                 INSERT INTO meters (id, space_id, resource_id, is_archived)
-                 VALUES ({Guid.CreateVersion7()}, {spaceId}, {resourceId}, false)
-                 ON CONFLICT (space_id, resource_id, room, name) DO NOTHING
-                 """,
-                cancellationToken);
-            meters = await LoadAsync(dbContext, spaceId, resourceId, cancellationToken);
+            return dbContext.Meters.Add(Meter.Create(space, resource)).Entity;
         }
 
         var active = meters.Where(item => !item.IsArchived).ToList();
@@ -57,11 +51,4 @@ internal static class MeterSelection
             _ => Error.Validation("The resource has several meters; choose one")
         };
     }
-
-    private static Task<List<Meter>> LoadAsync(IAppDbContext dbContext, Guid spaceId, Guid resourceId, CancellationToken cancellationToken) =>
-        dbContext.Meters
-            .Include(item => item.Space)
-            .Include(item => item.Resource.Unit)
-            .Where(item => item.SpaceId == spaceId && item.ResourceId == resourceId)
-            .ToListAsync(cancellationToken);
 }
