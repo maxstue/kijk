@@ -42,10 +42,16 @@ public class RecordHandler(IAppDbContext dbContext, CurrentUser currentUser, Tim
             return Error.NotFound("Resource is not available in the active space");
         }
 
+        var meter = await MeterSelection.SelectAsync(dbContext, space, resource, request.MeterId, cancellationToken);
+        if (meter.IsError)
+        {
+            logger.LogWarning("Could not add consumption for resource '{ResourceId}': {Reason}", resource.Id, meter.Error.Description);
+            return meter.Error;
+        }
+
         var consumption = Consumption.Create(
             request.Name,
-            resource,
-            space,
+            meter.Value,
             request.Date,
             new ConsumptionReading(
                 request.Value,
@@ -53,13 +59,16 @@ public class RecordHandler(IAppDbContext dbContext, CurrentUser currentUser, Tim
                 CalculatedConsumption: 0m,
                 request.StartsNewMeterSegment));
 
+        // Limits cover the resource; readings only compare within the meter.
         var existingConsumptions = await dbContext.Consumptions
             .Where(item => item.SpaceId == currentUser.ActiveSpaceId
                            && item.ResourceId == request.ResourceId)
             .ToListAsync(cancellationToken);
         var before = LimitOccurrence.Capture(existingConsumptions);
 
-        var calculation = ConsumptionTimelineCalculator.CalculateInsertion(consumption, existingConsumptions);
+        var calculation = ConsumptionTimelineCalculator.CalculateInsertion(
+            consumption,
+            existingConsumptions.Where(item => item.MeterId == consumption.MeterId));
         if (calculation.IsError)
         {
             logger.LogWarning(

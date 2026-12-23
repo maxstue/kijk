@@ -92,6 +92,21 @@ public sealed class ImportHandler(IAppDbContext dbContext, CurrentUser currentUs
         var existing = await dbContext.Consumptions
             .Where(item => item.SpaceId == space.Id && resourceIds.Contains(item.ResourceId))
             .ToListAsync(cancellationToken);
+
+        var meters = new Dictionary<Guid, Result<Meter>>();
+        foreach (var resource in rows.Select(item => item.Resource).DistinctBy(item => item.Id))
+        {
+            meters[resource.Id] = await MeterSelection.SelectAsync(dbContext, space, resource, meterId: null, cancellationToken);
+        }
+
+        errors.AddRange(rows
+            .Where(item => meters[item.Resource.Id].IsError)
+            .Select(item => new CsvRowErrorResponse(item.Row.RowNumber, meters[item.Resource.Id].Error.Description)));
+        if (errors.Count > 0)
+        {
+            return Rejected(errors);
+        }
+
         var before = LimitOccurrence.Capture(existing);
         var known = existing.Select(Key).ToHashSet();
         var imported = new List<(Consumption Consumption, int RowNumber)>();
@@ -99,12 +114,10 @@ public sealed class ImportHandler(IAppDbContext dbContext, CurrentUser currentUs
         {
             var consumption = Consumption.Create(
                 name,
-                resource,
-                space,
+                meters[resource.Id].Value,
                 row.Date,
                 new ConsumptionReading(row.Value, row.ValueType, CalculatedConsumption: 0m, row.StartsNewMeterSegment),
                 row.Description);
-            consumption.ResourceId = resource.Id;
             if (!known.Add(Key(consumption)))
             {
                 continue;
@@ -116,12 +129,12 @@ public sealed class ImportHandler(IAppDbContext dbContext, CurrentUser currentUs
             imported.Add((consumption, row.RowNumber));
         }
 
-        foreach (var group in imported.GroupBy(item => item.Consumption.ResourceId))
+        foreach (var group in imported.GroupBy(item => item.Consumption.MeterId))
         {
-            var timeline = existing.Where(item => item.ResourceId == group.Key).Concat(group.Select(item => item.Consumption));
+            var timeline = existing.Where(item => item.MeterId == group.Key).Concat(group.Select(item => item.Consumption));
             if (ConsumptionTimelineCalculator.RecalculateUntilInvalid(timeline) is { } invalid)
             {
-                // A decreasing existing reading has no row; its date is part of the message, the row is the resource's first.
+                // A decreasing existing reading has no row; its date is part of the message, the row is the meter's first.
                 var source = group.FirstOrDefault(item => item.Consumption == invalid.Consumption, group.First());
                 errors.Add(new CsvRowErrorResponse(source.RowNumber, invalid.Error.Description));
             }

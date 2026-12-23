@@ -23,6 +23,7 @@ public class ConsumptionCsvReaderTests
                 true,
                 12.34m,
                 new ConsumptionResourceResponse(Guid.NewGuid(), "Electricity", "kWh", "#fff", "zap"),
+                new ConsumptionMeterResponse(Guid.NewGuid(), null, null),
                 new DateTime(2026, 1, 31, 0, 0, 0, DateTimeKind.Utc))
         ]);
 

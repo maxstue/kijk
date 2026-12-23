@@ -13,8 +13,8 @@ public record GetStatsConsumptionsResponseWrapper(IList<ConsumptionStatsResponse
 /// <param name="YearMax">Highest monthly total of the selected year.</param>
 /// <param name="ComparisonYear">Total of the comparison year (previous year for the current year, otherwise the current year).</param>
 /// <param name="ComparisonYearDiff">Difference between the selected and the comparison year.</param>
-/// <param name="ComparisonMonth">Total of the comparison month (previous month for the current month, otherwise the current month).</param>
-/// <param name="ComparisonMonthDiff">Difference between the selected and the comparison month.</param>
+/// <param name="ComparisonMonth">Total of the month before the selected one.</param>
+/// <param name="ComparisonMonthDiff">Selected month minus the month before it.</param>
 public record ConsumptionStatsResponse(
     ConsumptionStatsResourceResponse Resource,
     decimal MonthTotal,

@@ -1,0 +1,85 @@
+import { Badge } from '@kijk/ui/components/badge';
+import { format, parseISO } from 'date-fns';
+import { RefreshCcw } from 'lucide-react';
+
+import type { Consumption } from '@/shared/types/domain';
+import { ValueTypes } from '@/shared/types/domain';
+
+import { ConsumptionDeleteButton } from './delete-button';
+import { ConsumptionEditButton } from './edit-button';
+import { ConsumptionExportButton } from './export-button';
+
+interface Props {
+  entries: Consumption[];
+}
+
+/** Entries of one resource in a month, grouped by the room of their meter. */
+export function MonthEntries({ entries }: Props) {
+  const sorted = entries.toSorted(
+    (left, right) =>
+      (left.meter.name ?? '').localeCompare(right.meter.name ?? '') || left.date.localeCompare(right.date),
+  );
+  const rooms = [...Map.groupBy(sorted, (entry) => entry.meter.room ?? '')].toSorted(([left], [right]) =>
+    left.localeCompare(right),
+  );
+
+  return (
+    <div className='space-y-3 py-3 pr-4 pl-4 sm:pl-12'>
+      {rooms.map(([room, roomEntries]) => (
+        <section key={room} aria-label={room || 'Without a room'}>
+          {/* The heading only helps when there are rooms to tell apart. */}
+          {room || rooms.length > 1 ? (
+            <h4 className='text-muted-foreground text-xs font-medium'>{room || 'Without a room'}</h4>
+          ) : null}
+          <ul className='divide-y'>
+            {roomEntries.map((entry) => (
+              <li key={entry.id}>
+                <MonthEntry entry={entry} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+interface MonthEntryProps {
+  entry: Consumption;
+}
+
+function MonthEntry({ entry }: MonthEntryProps) {
+  const { calculatedMeterReading, meter, name, resource } = entry;
+  const details = [
+    meter.name ? name : null,
+    format(parseISO(entry.date), 'dd.MM.yyyy'),
+    calculatedMeterReading == null
+      ? null
+      : `Meter reading ${Number(calculatedMeterReading).toLocaleString()} ${resource.unit}`,
+  ];
+
+  return (
+    <div className='flex flex-wrap items-center gap-x-4 gap-y-2 py-2'>
+      <div className='min-w-0 flex-1 basis-48'>
+        <div className='flex flex-wrap items-center gap-2'>
+          <span className='font-medium'>{meter.name ?? name}</span>
+          {entry.startsNewMeterSegment ? (
+            <Badge className='border-0' variant='secondary'>
+              <RefreshCcw className='size-3' /> Meter reset
+            </Badge>
+          ) : null}
+          {entry.valueType === ValueTypes.ABSOLUTE ? null : <Badge variant='outline'>Entered as consumption</Badge>}
+        </div>
+        <p className='text-muted-foreground text-xs'>{details.filter(Boolean).join(' · ')}</p>
+      </div>
+      <span className='tabular-nums'>
+        {Number(entry.calculatedConsumption).toLocaleString()} {resource.unit}
+      </span>
+      <div className='ml-auto flex gap-1 sm:ml-0'>
+        <ConsumptionExportButton consumptionId={entry.id} />
+        <ConsumptionEditButton id={entry.id} />
+        <ConsumptionDeleteButton date={entry.date} id={entry.id} />
+      </div>
+    </div>
+  );
+}

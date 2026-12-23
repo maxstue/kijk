@@ -39,6 +39,8 @@ export const apiOperations = {
   '/api/spaces/{spaceId}/imports/settings': ['get', 'put'],
   '/api/spaces/{spaceId}/limits': ['get', 'post'],
   '/api/spaces/{spaceId}/limits/{id}': ['get', 'put', 'delete'],
+  '/api/spaces/{spaceId}/meters': ['get', 'post'],
+  '/api/spaces/{spaceId}/meters/{id}': ['put'],
   '/api/spaces/{spaceId}/resources': ['get', 'post'],
   '/api/spaces/{spaceId}/resources/{id}': ['get', 'put', 'delete'],
   '/api/spaces/roles': ['get'],

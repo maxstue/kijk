@@ -80,10 +80,17 @@ public static class ExportArchiveWriter
                 ("Color", resource => Text(resource.Color)),
                 ("Icon", resource => Text(resource.Icon)),
                 ("CreatedBy", resource => resource.CreatorType.ToString())));
+            Add(zip, "meters.csv", SpaceCsv(archive, space => space.Meters,
+                ("Resource", meter => Text(meter.ResourceName)),
+                ("Name", meter => Text(meter.Name)),
+                ("Room", meter => Text(meter.Room)),
+                ("Archived", meter => Flag(meter.IsArchived))));
             Add(zip, "consumptions.csv", SpaceCsv(archive, space => space.Consumptions,
                 ("Date", item => Date(item.Date)),
                 ("Name", item => Text(item.Name)),
                 ("Resource", item => Text(item.ResourceName)),
+                ("Meter", item => Text(item.MeterName)),
+                ("Room", item => Text(item.MeterRoom)),
                 ("Unit", item => Text(item.Unit)),
                 ("ValueType", item => item.ValueType.ToString()),
                 ("Value", item => Number(item.Value)),

@@ -32,5 +32,11 @@ public class ConsumptionConfig : IEntityTypeConfiguration<Consumption>
             .WithMany()
             .HasForeignKey(x => x.ResourceId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(x => x.Meter)
+            .WithMany()
+            .HasForeignKey(x => new { x.MeterId, x.SpaceId, x.ResourceId })
+            .HasPrincipalKey(x => new { x.Id, x.SpaceId, x.ResourceId })
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

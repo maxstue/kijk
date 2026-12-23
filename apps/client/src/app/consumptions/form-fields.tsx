@@ -1,3 +1,4 @@
+import * as metersOptions from '@kijk/api/meters/options';
 import * as resourcesOptions from '@kijk/api/resources/options';
 import { Checkbox } from '@kijk/ui/components/checkbox';
 import { Input } from '@kijk/ui/components/input';
@@ -10,12 +11,14 @@ import { useFormContext, useWatch } from 'react-hook-form';
 import type { ControllerRenderProps, FieldPath } from 'react-hook-form';
 
 import { DatePicker } from '@/app/consumptions/date-picker';
+import { getSelectableMeters } from '@/app/consumptions/helpers';
 import { ResourceUnit } from '@/app/consumptions/resource-unit';
 import type { ConsumptionCreateFormSchema, ConsumptionUpdateFormSchema } from '@/app/consumptions/schemas';
 import { FormControl, FormItem, FormLabel, FormMessage } from '@/shared/components/form';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import type { Consumption } from '@/shared/types/domain';
 import { ValueTypes } from '@/shared/types/domain';
+import { getMeterLabel } from '@/shared/utils/meters';
 
 const valueTypeItems = [
   { label: 'Meter reading', value: ValueTypes.ABSOLUTE },
@@ -38,12 +41,13 @@ interface RunningTotalProps {
   excludeId?: string;
 }
 
-/** Shows the meter total the entered value results in, based on the previous reading of the resource. */
+/** Shows the meter total the entered value results in, based on the previous reading of the meter. */
 export function ConsumptionRunningTotal({ consumptions, excludeId }: RunningTotalProps) {
   const spaceId = useSpaceId();
   const { control } = useFormContext<ConsumptionFormValues>();
   const date = useWatch({ control, name: 'date' });
   const resourceId = useWatch({ control, name: 'resourceId' });
+  const meterId = useWatch({ control, name: 'meterId' });
   const value = useWatch({ control, name: 'value' });
   const valueType = useWatch({ control, name: 'valueType' });
   const {
@@ -54,7 +58,7 @@ export function ConsumptionRunningTotal({ consumptions, excludeId }: RunningTota
   const previousEntry = consumptions.find(
     (item) =>
       item.id !== excludeId &&
-      item.resource.id === resourceId &&
+      item.meter.id === meterId &&
       item.date.slice(0, 10) <= entryDate &&
       item.calculatedMeterReading != null,
   );
@@ -172,15 +176,17 @@ export function ConsumptionValueTypeField<TFormValues extends ConsumptionFormVal
   );
 }
 
-/** Resource select of the consumption forms. */
+/** Resource select of the consumption forms; preselects the meter unless there are several. */
 export function ConsumptionResourceField<TFormValues extends ConsumptionFormValues>({
   className,
   field,
 }: FieldProps<TFormValues, 'resourceId'>) {
   const spaceId = useSpaceId();
+  const { setValue } = useFormContext<ConsumptionFormValues>();
   const {
     data: { items: resources },
   } = useSuspenseQuery(resourcesOptions.listQueryOptions(spaceId));
+  const { data: meters } = useSuspenseQuery(metersOptions.listQueryOptions(spaceId));
 
   return (
     <FormItem className={className}>
@@ -188,7 +194,11 @@ export function ConsumptionResourceField<TFormValues extends ConsumptionFormValu
       <Select<string>
         value={field.value}
         items={resources.map((item) => ({ label: `${item.name} (${item.unit})`, value: item.id }))}
-        onValueChange={field.onChange}
+        onValueChange={(resourceId) => {
+          field.onChange(resourceId);
+          const selectable = getSelectableMeters(meters, resourceId ?? undefined);
+          setValue('meterId', selectable.length > 1 ? '' : selectable[0]?.id);
+        }}
       >
         <FormControl>
           <SelectTrigger>
@@ -202,6 +212,52 @@ export function ConsumptionResourceField<TFormValues extends ConsumptionFormValu
                 {item.name}
                 <span className='text-muted-foreground text-xs'> ({item.unit})</span>
               </span>
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <FormMessage />
+    </FormItem>
+  );
+}
+
+interface MeterFieldProps<TFormValues extends ConsumptionFormValues> extends FieldProps<TFormValues, 'meterId'> {
+  currentMeterId?: string;
+}
+
+/** Meter select of the consumption forms; only shown when the resource has several meters to choose from. */
+export function ConsumptionMeterField<TFormValues extends ConsumptionFormValues>({
+  className,
+  currentMeterId,
+  field,
+}: MeterFieldProps<TFormValues>) {
+  const spaceId = useSpaceId();
+  const { control } = useFormContext<ConsumptionFormValues>();
+  const resourceId = useWatch({ control, name: 'resourceId' });
+  const { data } = useSuspenseQuery(metersOptions.listQueryOptions(spaceId));
+  const meters = getSelectableMeters(data, resourceId, currentMeterId);
+
+  if (meters.length < 2) {
+    return null;
+  }
+
+  return (
+    <FormItem className={className}>
+      <FormLabel>Meter</FormLabel>
+      <Select<string>
+        value={field.value || null}
+        items={meters.map((meter) => ({ label: getMeterLabel(meter), value: meter.id }))}
+        onValueChange={field.onChange}
+      >
+        <FormControl>
+          <SelectTrigger>
+            <SelectValue placeholder='Select a meter' />
+          </SelectTrigger>
+        </FormControl>
+        <SelectContent>
+          {meters.map((meter) => (
+            <SelectItem key={meter.id} value={meter.id}>
+              {getMeterLabel(meter)}
             </SelectItem>
           ))}
         </SelectContent>

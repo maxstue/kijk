@@ -33,10 +33,11 @@ public class ListHandler(IAppDbContext dbContext, CurrentUser currentUser)
             .AsNoTracking()
             .Where(x => x.SpaceId == currentUser.ActiveSpaceId)
             .Include(x => x.Resource.Unit)
+            .Include(x => x.Meter)
             .ToListAsync(cancellationToken);
 
         var calculatedMeterReadings = consumptions
-            .GroupBy(item => item.ResourceId)
+            .GroupBy(item => item.MeterId)
             .SelectMany(group => ConsumptionTimelineCalculator.CalculateMeterReadings(group))
             .ToDictionary(item => item.Key, item => item.Value);
 

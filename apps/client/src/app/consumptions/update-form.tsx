@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 
 import {
   ConsumptionDateField,
+  ConsumptionMeterField,
   ConsumptionNameField,
   ConsumptionResetField,
   ConsumptionResourceField,
@@ -45,6 +46,7 @@ export function ConsumptionUpdateForm({ consumptions, onClose, initialData }: Pr
       name: initialData.name,
       date: initialDate,
       resourceId: initialData.resource.id,
+      meterId: initialData.meter.id,
       value: Number(initialData.value),
       valueType: initialData.valueType,
       startsNewMeterSegment: initialData.startsNewMeterSegment,
@@ -94,6 +96,11 @@ export function ConsumptionUpdateForm({ consumptions, onClose, initialData }: Pr
               control={form.control}
               name='resourceId'
               render={(props) => <ConsumptionResourceField {...props} />}
+            />
+            <FormField
+              control={form.control}
+              name='meterId'
+              render={(props) => <ConsumptionMeterField {...props} currentMeterId={initialData.meter.id} />}
             />
           </Suspense>
         </ErrorBoundary>

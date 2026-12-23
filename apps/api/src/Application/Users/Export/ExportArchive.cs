@@ -42,6 +42,7 @@ public sealed record ExportedSpaceData(
     ExportedSpace Space,
     IReadOnlyList<ExportedUnit> Units,
     IReadOnlyList<ExportedResource> Resources,
+    IReadOnlyList<ExportedMeter> Meters,
     IReadOnlyList<ExportedConsumption> Consumptions,
     IReadOnlyList<ExportedLimit> Limits,
     IReadOnlyList<ExportedCategory> Categories,
@@ -57,12 +58,18 @@ public sealed record ExportedUnit(Guid Id, string Name, string Symbol);
 /// <summary>A resource of the space or an enabled default resource.</summary>
 public sealed record ExportedResource(Guid Id, string Name, string Unit, string Color, string Icon, CreatorType CreatorType);
 
+/// <summary>A meter of a resource.</summary>
+public sealed record ExportedMeter(Guid Id, string ResourceName, string? Name, string? Room, bool IsArchived);
+
 /// <summary>A consumption.</summary>
 public sealed record ExportedConsumption(
     Guid Id,
     DateTime Date,
     string Name,
     string ResourceName,
+    Guid MeterId,
+    string? MeterName,
+    string? MeterRoom,
     string Unit,
     ConsumptionValueType ValueType,
     decimal Value,

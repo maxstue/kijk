@@ -39,6 +39,7 @@ public sealed class ImportTemplateHandler(IAppDbContext dbContext, CurrentUser c
             false,
             0m,
             resource,
+            new ConsumptionMeterResponse(Guid.Empty, null, null),
             today));
 
         return new ConsumptionCsvExport(ConsumptionCsvWriter.Write(examples), "consumptions-import-template.csv");

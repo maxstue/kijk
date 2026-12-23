@@ -34,7 +34,7 @@ public class DataExportHttpTests
 
     private static readonly string[] ExpectedFiles =
     [
-        "README.txt", "data.json", "account.csv", "spaces.csv", "units.csv", "resources.csv", "consumptions.csv", "limits.csv",
+        "README.txt", "data.json", "account.csv", "spaces.csv", "units.csv", "resources.csv", "meters.csv", "consumptions.csv", "limits.csv",
         "categories.csv", "budgets.csv", "accounts.csv", "transactions.csv", "category-rules.csv", "imports.csv"
     ];
 
@@ -74,6 +74,8 @@ public class DataExportHttpTests
         await Assert.That(shared.Resources.Select(item => item.Name)).Contains("Gas");
         await Assert.That(shared.Units).Count().IsGreaterThanOrEqualTo(1);
         await Assert.That(shared.Consumptions.Single().ResourceName).IsEqualTo("Gas");
+        await Assert.That(shared.Consumptions.Single() is { MeterName: "Boiler", MeterRoom: "Basement" }).IsTrue();
+        await Assert.That(shared.Meters.Single() is { ResourceName: "Gas", Name: "Boiler", IsArchived: false }).IsTrue();
         await Assert.That(shared.Limits.Single().Threshold).IsEqualTo(50m);
         await Assert.That(shared.Categories.Select(item => item.Name)).Contains("Hobby");
 
@@ -400,7 +402,7 @@ public class DataExportHttpTests
             CategoryRule.CreateFromCorrection(CategoryRuleScope.Counterparty, CounterpartyKey, "Shared rule", groceries, shared.Id),
             CategoryRule.CreateFromCorrection(CategoryRuleScope.Merchant, "viewer", "Viewer rule", groceries, shared.Id, viewer.Id),
             CategoryRule.CreateFromCorrection(CategoryRuleScope.Merchant, "private", "Owner rule", groceries, shared.Id, owner.Id),
-            Consumption.Create("October", gas, shared, October, new ConsumptionReading(5m, ConsumptionValueType.Relative, 5m)),
+            Consumption.Create("October", Meter.Create(shared, gas, "Boiler", "Basement"), October, new ConsumptionReading(5m, ConsumptionValueType.Relative, 5m)),
             Limit.Create(new LimitSettings("Gas limit", null, 50m, Period.Month, true), gas, owner, shared));
         await dbContext.SaveChangesAsync();
         return new Seed(viewer, owner, personal.Name);

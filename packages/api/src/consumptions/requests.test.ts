@@ -45,6 +45,7 @@ test('a name-only update does not send replacement values for the reading type o
   expect(await request.json()).toEqual({
     name: 'Renamed reading',
     date: null,
+    meterId: null,
     value: null,
     resourceId: null,
     valueType: null,

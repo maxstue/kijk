@@ -53,5 +53,10 @@ export const deleteMutationOptions = (spaceId: string) =>
   mutationOptions({
     mutationFn: (data: { id: string }) => remove(spaceId, data.id),
     onSuccess: (_data, _variables, _result, { client }) =>
-      invalidate(client, queryKeys.dashboard.all(spaceId), queryKeys.resources.all(spaceId)),
+      invalidate(
+        client,
+        queryKeys.dashboard.all(spaceId),
+        queryKeys.resources.all(spaceId),
+        queryKeys.meters.all(spaceId),
+      ),
   });

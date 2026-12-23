@@ -21,19 +21,17 @@ public class StatisticsHandler(IAppDbContext dbContext, CurrentUser currentUser,
 
         var now = timeProvider.GetUtcNow();
         var isCurrentYear = year == now.Year;
-        var isCurrentMonth = isCurrentYear && parsedMonth.Month == now.Month;
         var comparisonYear = year < now.Year ? now.Year : year;
         if (isCurrentYear)
         {
             comparisonYear = now.Year - 1;
         }
-        var comparisonMonth = isCurrentMonth ? now.AddMonths(-1) : now;
         var selectedStart = new DateTime(year, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         var selectedEnd = selectedStart.AddYears(1);
         var comparisonStart = new DateTime(comparisonYear, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         var comparisonEnd = comparisonStart.AddYears(1);
-        var comparisonMonthStart = new DateTime(comparisonMonth.Year, comparisonMonth.Month, 1, 0, 0, 0, DateTimeKind.Utc);
-        var comparisonMonthEnd = comparisonMonthStart.AddMonths(1);
+        var comparisonMonthEnd = new DateTime(year, parsedMonth.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+        var comparisonMonthStart = comparisonMonthEnd.AddMonths(-1);
 
         // Aggregate in PostgreSQL once; overlapping periods do not duplicate consumptions.
         var monthlyTotals = await dbContext.Consumptions
@@ -66,8 +64,8 @@ public class StatisticsHandler(IAppDbContext dbContext, CurrentUser currentUser,
             var yearTotal = selectedTotals.Values.Sum();
             var monthTotal = selectedTotals.GetValueOrDefault(parsedMonth.Month);
             var comparisonYearTotal = byYear[comparisonYear].Sum(total => total.Value);
-            var comparisonMonthTotal = byYear[comparisonMonth.Year]
-                .Where(total => total.Month == comparisonMonth.Month)
+            var comparisonMonthTotal = byYear[comparisonMonthStart.Year]
+                .Where(total => total.Month == comparisonMonthStart.Month)
                 .Sum(total => total.Value);
 
             return new ConsumptionStatsResponse(
@@ -80,7 +78,7 @@ public class StatisticsHandler(IAppDbContext dbContext, CurrentUser currentUser,
                 comparisonYearTotal,
                 isCurrentYear ? yearTotal - comparisonYearTotal : comparisonYearTotal - yearTotal,
                 comparisonMonthTotal,
-                isCurrentMonth ? monthTotal - comparisonMonthTotal : comparisonMonthTotal - monthTotal);
+                monthTotal - comparisonMonthTotal);
         }).ToList();
 
         return new GetStatsConsumptionsResponseWrapper(stats);

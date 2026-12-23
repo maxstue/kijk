@@ -47,6 +47,8 @@ export const importMutationOptions = (spaceId: string) =>
         queryKeys.consumptions.statsAll(spaceId),
         queryKeys.consumptions.years(spaceId),
         queryKeys.limits.all(spaceId),
+        // The first entry of a resource creates its meter.
+        queryKeys.meters.all(spaceId),
       );
     },
   });
@@ -107,6 +109,8 @@ export const recordMutationOptions = (spaceId: string) =>
         queryKeys.consumptions.statsAll(spaceId),
         queryKeys.consumptions.years(spaceId),
         queryKeys.limits.all(spaceId),
+        // The first entry of a resource creates its meter.
+        queryKeys.meters.all(spaceId),
       );
     },
   });
@@ -125,6 +129,8 @@ export const updateMutationOptions = (spaceId: string) =>
         queryKeys.consumptions.statsAll(spaceId),
         queryKeys.consumptions.years(spaceId),
         queryKeys.limits.all(spaceId),
+        // The first entry of a resource creates its meter.
+        queryKeys.meters.all(spaceId),
       );
 
       const date = variables.consumption.date;

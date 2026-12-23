@@ -19,6 +19,7 @@ public class ConsumptionCsvWriterTests
             false,
             12.34m,
             new ConsumptionResourceResponse(Guid.NewGuid(), "Electricity", "kWh", "#fff", "zap"),
+            new ConsumptionMeterResponse(Guid.NewGuid(), null, null),
             new DateTime(2026, 9, 11, 0, 0, 0, DateTimeKind.Utc));
 
         var content = ConsumptionCsvWriter.Write([consumption]);

@@ -1,4 +1,4 @@
-import type { Consumption } from '@/shared/types/domain';
+import type { Consumption, Meter } from '@/shared/types/domain';
 
 /** A resource's consumptions of a year with their total. */
 export interface AnnualResourceSummary {
@@ -10,6 +10,13 @@ export interface AnnualResourceSummary {
 
 interface PendingAnnualResourceSummary extends Omit<AnnualResourceSummary, 'totalValue'> {
   recordedConsumption: number;
+}
+
+/** Meters an entry of the resource can use: the active ones and the one it already belongs to. */
+export function getSelectableMeters(meters: Meter[], resourceId?: string, currentMeterId?: string) {
+  return meters.filter(
+    (meter) => meter.resourceId === resourceId && (!meter.isArchived || meter.id === currentMeterId),
+  );
 }
 
 /** Groups consumptions by resource, sorts each group newest first and sums the calculated consumption. */
@@ -38,7 +45,11 @@ export function createAnnualResourceSummaries(consumptions: Consumption[]): Annu
   return [...summaries.values()]
     .map((summary) => {
       const entries = summary.entries.toSorted((left, right) => right.date.localeCompare(left.date));
-      const latestReadingEntry = entries.find((entry) => entry.calculatedMeterReading != null);
+      // Readings of several meters have no common value; the total is their consumption then.
+      const hasOneMeter = entries.every((entry) => entry.meter.id === entries[0].meter.id);
+      const latestReadingEntry = hasOneMeter
+        ? entries.find((entry) => entry.calculatedMeterReading != null)
+        : undefined;
       const numericMeterReading = Number(latestReadingEntry?.calculatedMeterReading);
       const latestMeterReading = Number.isFinite(numericMeterReading) ? numericMeterReading : undefined;
 

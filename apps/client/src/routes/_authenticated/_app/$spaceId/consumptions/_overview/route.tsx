@@ -47,9 +47,6 @@ export const Route = createFileRoute('/_authenticated/_app/$spaceId/consumptions
   loaderDeps: ({ search: { month, view, year } }) => ({ month, view, year }),
   loader: async ({ params: { spaceId }, context: { queryClient }, deps }) => {
     void queryClient.prefetchQuery(consumptionsOptions.yearsQueryOptions(spaceId));
-    if (deps.view === 'month') {
-      void queryClient.prefetchQuery(consumptionsOptions.statisticsQueryOptions(spaceId, deps.year, deps.month));
-    }
     await Promise.all([
       queryClient.query({
         ...consumptionsOptions.listQueryOptions(spaceId, deps.year, deps.view === 'month' ? deps.month : undefined),
@@ -57,6 +54,11 @@ export const Route = createFileRoute('/_authenticated/_app/$spaceId/consumptions
       }),
       queryClient.query({ ...consumptionsOptions.listQueryOptions(spaceId, deps.year), staleTime: 'static' }),
       queryClient.query({ ...limitsOptions.listQueryOptions(spaceId), staleTime: 'static' }),
+      deps.view === 'month' &&
+        queryClient.query({
+          ...consumptionsOptions.statisticsQueryOptions(spaceId, deps.year, deps.month),
+          staleTime: 'static',
+        }),
     ]);
   },
   notFoundComponent: NotFound,

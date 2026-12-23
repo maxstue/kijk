@@ -89,12 +89,16 @@ public sealed class QueriesHandler(IAppDbContext dbContext, CurrentUser currentU
             .AsNoTracking().ToListAsync(cancellationToken);
         return timeline.GroupBy(item => item.ResourceId).SelectMany(resource =>
         {
-            var meterReadings = ConsumptionTimelineCalculator.CalculateMeterReadings(resource);
-            return resource.Where(item => item.Date >= start).GroupBy(item => item.Date.Month).Select(month =>
+            var entries = resource.Where(item => item.Date >= start).ToList();
+            // Readings of several meters have no common value; meters without an entry in this year do not matter.
+            var meterReadings = entries.DistinctBy(item => item.MeterId).Count() == 1
+                ? ConsumptionTimelineCalculator.CalculateMeterReadings(resource.Where(item => item.MeterId == entries[0].MeterId))
+                : null;
+            return entries.GroupBy(item => item.Date.Month).Select(month =>
             {
                 var last = month.OrderBy(item => item.Date).ThenBy(item => item.CreatedAt).ThenBy(item => item.Id).Last();
                 return new ConsumptionMonth(month.Key, last.ResourceId, last.Resource.Name, last.Resource.Unit.Symbol, last.Resource.Color,
-                    month.Sum(item => item.CalculatedConsumption), meterReadings[last.Id]);
+                    month.Sum(item => item.CalculatedConsumption), meterReadings?[last.Id]);
             });
         }).ToList();
     }
@@ -131,7 +135,7 @@ public sealed class QueriesHandler(IAppDbContext dbContext, CurrentUser currentU
 
 /// <summary>Monthly finance totals; HasData distinguishes a zero result from missing bookings.</summary>
 public sealed record FinanceMonth(int Month, string Currency, decimal Income, decimal Expenses, decimal Balance, bool HasData);
-/// <summary>Monthly consumption and the final effective meter reading; the reading is null until an absolute baseline exists.</summary>
+/// <summary>Monthly consumption and the final effective meter reading; the reading is null until an absolute baseline exists and when several meters have entries in the year.</summary>
 public sealed record ConsumptionMonth(int Month, Guid ResourceId, string Name, string Unit, string Color, decimal Value, decimal? MeterReading);
 /// <summary>A limit evaluated using its current definition; a zero threshold has no percentage.</summary>
 public sealed record DashboardLimit(Guid Id, string Name, string Unit, decimal Threshold, decimal ActualValue,

@@ -73,6 +73,11 @@ export function Consumptions({ spaceId, year, month, resourceId, view, onResourc
               <span>{selected.name}</span>
               <span>({selected.unit})</span>
             </div>
+            {view === 'meter' && series[0].values.every((value) => value === null) ? (
+              <p className='text-muted-foreground text-center text-xs'>
+                No meter reading for this year. Resources with several meters only show their consumption.
+              </p>
+            ) : null}
           </div>
         )}
       </DashboardSectionContent>

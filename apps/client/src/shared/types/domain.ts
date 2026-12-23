@@ -3,11 +3,17 @@ import type * as Api from '@kijk/api/generated/types';
 /** A consumption entry. */
 export type Consumption = Api.ConsumptionResponse;
 
+/** A meter that measures a resource. */
+export type Meter = Api.MeterResponse;
+
 /** How a consumption value is interpreted. */
 export const ValueTypes = {
   ABSOLUTE: 'Absolute',
   RELATIVE: 'Relative',
 } as const;
+
+/** Monthly and yearly totals of a resource. */
+export type ConsumptionStats = Api.ConsumptionStatsResponse;
 
 /** The resource of a statistic. */
 export type ResourceStats = Api.ConsumptionStatsResourceResponse;

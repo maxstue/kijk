@@ -37,6 +37,7 @@ function entry(id: string, resource: Consumption['resource'], date: string, valu
   return {
     id,
     resource,
+    meter: { id: resource.id, name: null, room: null },
     date,
     value,
     name: id,

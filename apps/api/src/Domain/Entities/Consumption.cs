@@ -67,18 +67,23 @@ public sealed class Consumption : BaseEntity
     /// </summary>
     public required Space Space { get; set; }
 
+    /// <summary>Gets or sets the id of <see cref="Meter" />.</summary>
+    public Guid MeterId { get; set; }
+    /// <summary>
+    /// The meter that the entry belongs to. It has the same space and resource as the entry.
+    /// </summary>
+    public required Meter Meter { get; set; }
+
     /// <summary>Creates a consumption; the date is normalized to the UTC calendar day.</summary>
     /// <param name="name">The display name.</param>
-    /// <param name="type">The consumed resource.</param>
-    /// <param name="space">The owning space.</param>
+    /// <param name="meter">The meter, which determines the space and the resource.</param>
     /// <param name="date">The consumption date.</param>
     /// <param name="reading">The entered value and how it is interpreted.</param>
     /// <param name="description">An optional description.</param>
     /// <returns>The new consumption.</returns>
     public static Consumption Create(
         string name,
-        Resource type,
-        Space space,
+        Meter meter,
         DateTime date,
         ConsumptionReading reading,
         string? description = null) =>
@@ -86,12 +91,26 @@ public sealed class Consumption : BaseEntity
         {
             Name = name,
             Description = description,
-            Resource = type,
+            Resource = meter.Resource,
+            ResourceId = meter.ResourceId,
+            Meter = meter,
+            MeterId = meter.Id,
             Value = reading.Value,
             ValueType = reading.ValueType,
             StartsNewMeterSegment = reading.StartsNewMeterSegment,
             CalculatedConsumption = reading.CalculatedConsumption,
             Date = new DateTime(date.Year, date.Month, date.Day, 0, 0, 0, DateTimeKind.Utc),
-            Space = space
+            Space = meter.Space,
+            SpaceId = meter.SpaceId
         };
+
+    /// <summary>Moves the entry to another meter of the same space and takes over its resource.</summary>
+    /// <param name="meter">The new meter.</param>
+    public void MoveTo(Meter meter)
+    {
+        Meter = meter;
+        MeterId = meter.Id;
+        Resource = meter.Resource;
+        ResourceId = meter.ResourceId;
+    }
 }

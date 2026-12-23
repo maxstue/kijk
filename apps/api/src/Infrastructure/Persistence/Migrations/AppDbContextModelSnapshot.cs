@@ -448,6 +448,10 @@ namespace Kijk.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(250)")
                         .HasColumnName("description");
 
+                    b.Property<Guid>("MeterId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("meter_id");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -492,6 +496,9 @@ namespace Kijk.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SpaceId")
                         .HasDatabaseName("ix_consumptions_space_id");
+
+                    b.HasIndex("MeterId", "SpaceId", "ResourceId")
+                        .HasDatabaseName("ix_consumptions_meter_id_space_id_resource_id");
 
                     b.ToTable("consumptions", (string)null);
                 });
@@ -992,6 +999,70 @@ namespace Kijk.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_limits_space_id_resource_id_period");
 
                     b.ToTable("limits", (string)null);
+                });
+
+            modelBuilder.Entity("Kijk.Domain.Entities.Meter", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_archived");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("name")
+                        .UseCollation("case_insensitive");
+
+                    b.Property<Guid>("ResourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("resource_id");
+
+                    b.Property<string>("Room")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("room")
+                        .UseCollation("case_insensitive");
+
+                    b.Property<Guid>("SpaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("space_id");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .ValueGeneratedOnUpdate()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_meters");
+
+                    b.HasAlternateKey("Id", "SpaceId", "ResourceId")
+                        .HasName("ak_meters_id_space_id_resource_id");
+
+                    b.HasIndex("ResourceId")
+                        .HasDatabaseName("ix_meters_resource_id");
+
+                    b.HasIndex("SpaceId", "ResourceId", "Room", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_meters_space_id_resource_id_room_name");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("SpaceId", "ResourceId", "Room", "Name"), false);
+
+                    b.ToTable("meters", (string)null);
                 });
 
             modelBuilder.Entity("Kijk.Domain.Entities.Permission", b =>
@@ -2244,6 +2315,16 @@ namespace Kijk.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_consumptions_spaces_space_id");
 
+                    b.HasOne("Kijk.Domain.Entities.Meter", "Meter")
+                        .WithMany()
+                        .HasForeignKey("MeterId", "SpaceId", "ResourceId")
+                        .HasPrincipalKey("Id", "SpaceId", "ResourceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_consumptions_meters_meter_id_space_id_resource_id");
+
+                    b.Navigation("Meter");
+
                     b.Navigation("Resource");
 
                     b.Navigation("Space");
@@ -2351,6 +2432,27 @@ namespace Kijk.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_limits_spaces_space_id");
 
                     b.Navigation("CreatedBy");
+
+                    b.Navigation("Resource");
+
+                    b.Navigation("Space");
+                });
+
+            modelBuilder.Entity("Kijk.Domain.Entities.Meter", b =>
+                {
+                    b.HasOne("Kijk.Domain.Entities.Resource", "Resource")
+                        .WithMany()
+                        .HasForeignKey("ResourceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_meters_resources_resource_id");
+
+                    b.HasOne("Kijk.Domain.Entities.Space", "Space")
+                        .WithMany()
+                        .HasForeignKey("SpaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_meters_spaces_space_id");
 
                     b.Navigation("Resource");
 

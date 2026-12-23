@@ -29,14 +29,14 @@ public class DeleteHandler(
             return Error.NotFound("Consumption not found");
         }
 
-        var remainingTimeline = await dbContext.Consumptions
+        var remainingConsumptions = await dbContext.Consumptions
             .Where(item => item.SpaceId == currentUser.ActiveSpaceId
                            && item.ResourceId == foundEntity.ResourceId
                            && item.Id != foundEntity.Id)
             .ToListAsync(cancellationToken);
-        var before = LimitOccurrence.Capture(remainingTimeline.Append(foundEntity));
+        var before = LimitOccurrence.Capture(remainingConsumptions.Append(foundEntity));
 
-        var calculation = ConsumptionTimelineCalculator.Recalculate(remainingTimeline);
+        var calculation = ConsumptionTimelineCalculator.Recalculate(remainingConsumptions.Where(item => item.MeterId == foundEntity.MeterId));
         if (calculation.IsError)
         {
             logger.LogWarning(
@@ -51,7 +51,7 @@ public class DeleteHandler(
             dbContext,
             foundEntity.SpaceId,
             before,
-            remainingTimeline,
+            remainingConsumptions,
             timeProvider.GetUtcNow().UtcDateTime,
             cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);

@@ -27,6 +27,14 @@ describe('createAnnualResourceSummaries', () => {
     ]);
   });
 
+  test('sums the consumption of several meters instead of showing one of their readings', () => {
+    const resource = { color: '#3b82f6', icon: 'droplets', id: 'water', name: 'Water', unit: 'l' };
+    const warm = createConsumption('1', 100, resource, '2026-02-01', 8_100, 'warm');
+    const cold = createConsumption('2', 60, resource, '2026-02-01', 660, 'cold');
+
+    expect(createAnnualResourceSummaries([warm, cold])[0].totalValue).toBe(160);
+  });
+
   test('sums direct consumption when no absolute meter baseline exists', () => {
     const resource = {
       color: '#3b82f6',
@@ -55,6 +63,7 @@ function createConsumption(
   resource: Consumption['resource'],
   date: string,
   calculatedMeterReading?: number,
+  meterId = 'meter',
 ): Consumption {
   return {
     calculatedConsumption,
@@ -62,6 +71,7 @@ function createConsumption(
     date: `${date}T00:00:00Z`,
     description: null,
     id,
+    meter: { id: meterId, name: null, room: null },
     name: 'Reading',
     resource,
     startsNewMeterSegment: false,
