@@ -142,7 +142,7 @@ public partial class ConsumptionWorkflowTests
 
         var export = await new Kijk.Application.Consumptions.Export.ExportHandler(verify, fixture.CurrentUser)
             .MonthAsync(2026, "February", CancellationToken.None);
-        await Assert.That(Encoding.UTF8.GetString(export.Value.Content)).Contains("2026-02-01,Electricity,Electricity,kWh,Absolute,5,true,0,");
+        await Assert.That(Encoding.UTF8.GetString(export.Value.Content)).Contains("2026-02-01,Electricity,Electricity,kWh,,,Absolute,5,true,0,");
     }
 
     [Test]
@@ -180,7 +180,7 @@ public partial class ConsumptionWorkflowTests
         var result = await ImportAsync(dbContext, fixture.CurrentUser, csv);
 
         await Assert.That(template.Value.FileName).IsEqualTo("consumptions-import-template.csv");
-        await Assert.That(csv).Contains("2026-09-08,Electricity reading,Electricity,kWh,Absolute,100,false,0,Example row: replace it with your readings");
+        await Assert.That(csv).Contains("2026-09-08,Electricity reading,Electricity,kWh,,,Absolute,100,false,0,Example row: replace it with your readings");
         await Assert.That(result.Value.ImportedCount).IsEqualTo(1);
     }
 

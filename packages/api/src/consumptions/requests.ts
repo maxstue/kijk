@@ -154,7 +154,7 @@ export async function importCsv(spaceId: string, file: File, signal?: AbortSigna
   return consumptionsImport({ client: apiClient(), path: { spaceId }, body: { file }, signal });
 }
 
-/** Downloads the CSV template of the import with an example row per resource of the space. */
+/** Downloads the CSV template of the import with an example row per meter of the space. */
 export async function getImportTemplate(spaceId: string, signal?: AbortSignal): Promise<FileDownload> {
   const result = await consumptionsImportTemplate({
     client: apiClient(),

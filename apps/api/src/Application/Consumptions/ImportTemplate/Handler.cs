@@ -16,8 +16,8 @@ public sealed class ImportTemplateHandler(IAppDbContext dbContext, CurrentUser c
     private const string ExampleDescription = "Example row: replace it with your readings";
 
     /// <summary>
-    /// Creates a template in the export format with one example meter reading per resource available in the active
-    /// space, so the file shows the exact resource names and units the import accepts.
+    /// Creates a template in the export format with one example reading per active meter, or per resource without
+    /// meters, so the file shows the exact names and units the import accepts.
     /// </summary>
     /// <param name="cancellationToken">The request cancellation token.</param>
     /// <returns>The CSV template.</returns>
@@ -30,17 +30,29 @@ public sealed class ImportTemplateHandler(IAppDbContext dbContext, CurrentUser c
             .Select(item => new ConsumptionResourceResponse(item.Id, item.Name, item.Unit.Symbol, item.Color, item.Icon))
             .ToListAsync(cancellationToken);
 
-        var examples = resources.Select(resource => new ConsumptionResponse(
-            Guid.Empty,
-            $"{resource.Name} reading",
-            ExampleDescription,
-            100m,
-            ConsumptionValueType.Absolute,
-            false,
-            0m,
-            resource,
-            new ConsumptionMeterResponse(Guid.Empty, null, null),
-            today));
+        var meters = await dbContext.Meters
+            .AsNoTracking()
+            .Where(item => item.SpaceId == currentUser.ActiveSpaceId)
+            .OrderBy(item => item.Room)
+            .ThenBy(item => item.Name)
+            .ToListAsync(cancellationToken);
+
+        var examples =
+            from resource in resources
+            join meter in meters on resource.Id equals meter.ResourceId into resourceMeters
+            from meter in resourceMeters.DefaultIfEmpty()
+            where meter is not { IsArchived: true }
+            select new ConsumptionResponse(
+                Guid.Empty,
+                $"{resource.Name} reading",
+                ExampleDescription,
+                100m,
+                ConsumptionValueType.Absolute,
+                false,
+                0m,
+                resource,
+                new ConsumptionMeterResponse(Guid.Empty, meter?.Name, meter?.Room),
+                today);
 
         return new ConsumptionCsvExport(ConsumptionCsvWriter.Write(examples), "consumptions-import-template.csv");
     }

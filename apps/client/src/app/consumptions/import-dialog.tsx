@@ -104,6 +104,10 @@ export function ConsumptionImportDialog({ onClose, open }: Props) {
             <li>Start with the template and replace its example rows with your readings, one row per reading.</li>
             <li>Dates as 2026-01-31 and values without thousands separators.</li>
             <li>
+              Several meters for a resource? Name them in <code>Meter</code> and <code>Room</code>. They must exist
+              under Resources first.
+            </li>
+            <li>
               Meter readings are <code>Absolute</code>, consumed amounts <code>Relative</code>. Mark the first reading
               of a new meter with <code>true</code> in <code>StartsNewMeterSegment</code>.
             </li>
@@ -112,7 +116,7 @@ export function ConsumptionImportDialog({ onClose, open }: Props) {
           <CsvFileField maxBytes={maxFileBytes} onFileChange={handleFileChange}>
             <CsvFileFieldLabel>CSV file</CsvFileFieldLabel>
             <CsvFileFieldDescription>
-              The template contains the exact resource names and units of this space.{' '}
+              The template contains the exact names of the resources and meters of this space.{' '}
               <ConsumptionImportTemplateButton />
             </CsvFileFieldDescription>
             <CsvFileFieldInput disabled={importMutation.isPending} />

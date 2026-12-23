@@ -124,6 +124,77 @@ public partial class ConsumptionWorkflowTests
     }
 
     [Test]
+    public async Task ExportedReadingsOfSeveralMetersCanBeImportedAgain()
+    {
+        await using var dbContext = PostgreSqlTestDatabase.CreateDbContext();
+        var fixture = await CreateFixtureAsync(dbContext);
+        var unnamed = Meter.Create(fixture.Space, fixture.Resource);
+        var warm = Meter.Create(fixture.Space, fixture.Resource, "Warm", "Bathroom");
+        var archived = Meter.Create(fixture.Space, fixture.Resource, "Warm", "Kitchen");
+        dbContext.AddRange(unnamed, warm, archived);
+        await dbContext.SaveChangesAsync();
+        // The same reading on the same day belongs to different meters.
+        await ImportAsync(dbContext, fixture.CurrentUser,
+            "Date,Resource,Meter,Room,Value\n" +
+            "2026-08-01,Electricity,,,10\n2026-08-01,Electricity,warm,bathroom,10\n2026-08-01,Electricity,Warm,Kitchen,10\n" +
+            "2026-08-31,Electricity,Warm,Bathroom,25\n");
+        archived.Update("Warm", "Kitchen", isArchived: true);
+        await dbContext.SaveChangesAsync();
+
+        var export = await new Kijk.Application.Consumptions.Export.ExportHandler(dbContext, fixture.CurrentUser)
+            .MonthAsync(2026, "August", CancellationToken.None);
+        var csv = System.Text.Encoding.UTF8.GetString(export.Value.Content);
+        var again = await ImportAsync(dbContext, fixture.CurrentUser, csv);
+        await Assert.That(again.Value.SkippedCount).IsEqualTo(4);
+
+        await dbContext.Consumptions.ExecuteDeleteAsync();
+        await using var restored = PostgreSqlTestDatabase.CreateDbContext();
+        var rejected = await ImportAsync(restored, fixture.CurrentUser, csv);
+        await Assert.That(rejected.Value.ErrorSamples.Single().Errors).IsEqualTo("The meter is archived and takes no new entries");
+
+        archived.Update("Warm", "Kitchen", isArchived: false);
+        await dbContext.SaveChangesAsync();
+        await using var verify = PostgreSqlTestDatabase.CreateDbContext();
+        await Assert.That((await ImportAsync(verify, fixture.CurrentUser, csv)).Value.ImportedCount).IsEqualTo(4);
+        var saved = await verify.Consumptions.AsNoTracking().Select(item => new { item.MeterId, item.CalculatedConsumption }).ToListAsync();
+        await Assert.That(saved.Select(item => (item.MeterId, item.CalculatedConsumption)))
+            .IsEquivalentTo([(unnamed.Id, 0m), (warm.Id, 0m), (warm.Id, 15m), (archived.Id, 0m)]);
+    }
+
+    [Test]
+    public async Task ImportDoesNotCreateUnknownMeters()
+    {
+        await using var dbContext = PostgreSqlTestDatabase.CreateDbContext();
+        var fixture = await CreateFixtureAsync(dbContext);
+
+        var result = await ImportAsync(dbContext, fixture.CurrentUser, "Date,Resource,Meter,Value\n2026-08-01,Electricity,Wram,10\n");
+
+        await Assert.That(result.Value.ErrorSamples.Single().Errors)
+            .IsEqualTo("Meter 'Wram' does not exist for resource 'Electricity'; add it to the resource first");
+        await Assert.That(await dbContext.Meters.AnyAsync()).IsFalse();
+    }
+
+    [Test]
+    public async Task ImportTemplateListsTheActiveMeters()
+    {
+        await using var dbContext = PostgreSqlTestDatabase.CreateDbContext();
+        var fixture = await CreateFixtureAsync(dbContext);
+        var old = Meter.Create(fixture.Space, fixture.Resource, "Old");
+        old.Update("Old", null, isArchived: true);
+        dbContext.AddRange(old, Meter.Create(fixture.Space, fixture.Resource, "Warm", "Bathroom"), Meter.Create(fixture.Space, fixture.Resource, "Cold", "Bathroom"));
+        await dbContext.SaveChangesAsync();
+
+        var template = await new Kijk.Application.Consumptions.ImportTemplate.ImportTemplateHandler(dbContext, fixture.CurrentUser, new MutableTimeProvider(ImportNow))
+            .HandleAsync(CancellationToken.None);
+        var csv = System.Text.Encoding.UTF8.GetString(template.Value.Content);
+
+        await Assert.That(csv).Contains("Electricity,kWh,Cold,Bathroom,");
+        await Assert.That(csv).Contains("Electricity,kWh,Warm,Bathroom,");
+        await Assert.That(csv).DoesNotContain("Old");
+        await Assert.That((await ImportAsync(dbContext, fixture.CurrentUser, csv)).Value.ImportedCount).IsEqualTo(2);
+    }
+
+    [Test]
     public async Task RejectedImportLeavesNoMeterBehind()
     {
         await using var dbContext = PostgreSqlTestDatabase.CreateDbContext();

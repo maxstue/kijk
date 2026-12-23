@@ -17,6 +17,12 @@ public static class ConsumptionCsvColumns
     /// <summary>The unit of the resource; distinguishes resources with the same name.</summary>
     public const string Unit = "Unit";
 
+    /// <summary>The name of the meter; blank when it has none.</summary>
+    public const string Meter = "Meter";
+
+    /// <summary>The room of the meter; distinguishes meters with the same name.</summary>
+    public const string Room = "Room";
+
     /// <summary>Whether the value is a meter reading (<c>Absolute</c>) or the consumed amount (<c>Relative</c>).</summary>
     public const string ValueType = "ValueType";
 
