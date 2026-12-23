@@ -12,12 +12,12 @@ test('restores the resource filter from URL and history', async () => {
     overviewRoute: appRoute,
     seedQueryClient,
   });
-  const filter = screen.getByRole('combobox', { name: 'Filter consumptions by type' });
+  const filter = screen.getByRole('combobox', { name: 'Resources' });
   await expect.element(filter).toHaveTextContent('Water');
   await expect.poll(() => screen.getByRole('button', { name: 'Expand entries' }).all().length).toBe(1);
 
   await filter.click();
-  await screen.getByRole('option', { name: 'All types' }).click();
+  await screen.getByRole('option', { name: 'All resources' }).click();
   await expect.poll(() => router.state.location.search.resourceId).toBeUndefined();
   await expect.poll(() => screen.getByRole('button', { name: 'Expand entries' }).all().length).toBe(2);
 
@@ -26,9 +26,7 @@ test('restores the resource filter from URL and history', async () => {
   const url = router.state.location.href;
   await cleanup();
   const restored = await renderRoute({ initialEntry: url, overviewRoute: appRoute, seedQueryClient });
-  await expect
-    .element(restored.screen.getByRole('combobox', { name: 'Filter consumptions by type' }))
-    .toHaveTextContent('Water');
+  await expect.element(restored.screen.getByRole('combobox', { name: 'Resources' })).toHaveTextContent('Water');
   expect(restored.router.state.location.search).toMatchObject({ resourceId: 'water' });
 });
 

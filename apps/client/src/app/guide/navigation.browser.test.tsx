@@ -89,7 +89,7 @@ test('the consumptions checkbox starts its real subtour and records only that co
     preserveAppLayout: true,
     seedQueryClient: seed,
   });
-  await expect.element(page.getByText('Switch between Monthly and Annual', { exact: false })).toBeVisible();
+  await expect.element(page.getByText('Switch between Month and Year', { exact: false })).toBeVisible();
   await expect.poll(() => router.state.location.pathname).toBe('/space/consumptions');
   await expect.element(page.getByRole('dialog', { name: 'Add Consumption' })).not.toBeInTheDocument();
   expect(writes).not.toHaveBeenCalled();

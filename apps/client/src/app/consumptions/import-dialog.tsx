@@ -11,7 +11,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@kijk/ui/components/dialog';
 import { SpinnerIcon } from '@kijk/ui/components/icons';
 import { useMutation } from '@tanstack/react-query';
@@ -33,6 +32,11 @@ import { ConsumptionImportTemplateButton } from './import-template-button';
 
 const maxFileBytes = 1024 * 1024;
 
+interface Props {
+  onClose: () => void;
+  open: boolean;
+}
+
 function notifyImported(result: ConsumptionImportResult) {
   const imported = Number(result.importedCount);
   const skipped = Number(result.skippedCount);
@@ -44,19 +48,18 @@ function notifyImported(result: ConsumptionImportResult) {
  * Imports consumptions from a CSV file. The file is imported completely or not at all; rows that already exist are
  * skipped, so the same file can be uploaded again after fixing it.
  */
-export function ConsumptionImportDialog() {
+export function ConsumptionImportDialog({ onClose, open }: Props) {
   const spaceId = useSpaceId();
   const canRecord = useSpacePermission(SpacePermissions.consumptions.record);
-  const [open, setOpen] = useState(false);
   const [file, setFile] = useState<File>();
   // Owned here and not by the dialog content, so a running import still reports its result after closing.
   const importMutation = useMutation(consumptionsOptions.importMutationOptions(spaceId));
   const rejected = importMutation.data && Number(importMutation.data.errorCount) > 0 ? importMutation.data : undefined;
 
-  const handleOpenChange = (nextOpen: boolean) => {
-    setOpen(nextOpen);
+  const handleClose = () => {
+    onClose();
     // Resetting a running mutation would drop its result toast.
-    if (!nextOpen && !importMutation.isPending) {
+    if (!importMutation.isPending) {
       setFile(undefined);
       importMutation.reset();
     }
@@ -82,25 +85,13 @@ export function ConsumptionImportDialog() {
           return;
         }
         notifyImported(result);
-        handleOpenChange(false);
+        handleClose();
       },
     });
   };
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger
-        render={
-          <Button
-            disabled={!canRecord}
-            title={canRecord ? undefined : 'Your role in this space does not allow recording consumptions'}
-            variant='outline'
-          />
-        }
-      >
-        <Upload />
-        Import CSV
-      </DialogTrigger>
+    <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Import consumptions</DialogTitle>
