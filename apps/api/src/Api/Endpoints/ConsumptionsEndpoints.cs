@@ -69,7 +69,7 @@ public class ConsumptionsEndpoints : IEndpointGroup
 
         group.MapGet("/", List).WithName("Consumptions.List")
             .RequireSpacePermission(SpacePermissions.Consumptions.View)
-            .WithSummary("Gets all consumptions for the current user by year, month and type");
+            .WithSummary("Gets all consumptions for the current user by year");
 
         group.MapGet("/statistics", Statistics).WithName("Consumptions.Statistics")
             .RequireSpacePermission(SpacePermissions.Consumptions.View)
@@ -174,24 +174,23 @@ public class ConsumptionsEndpoints : IEndpointGroup
     }
 
     /// <summary>
-    /// Gets all consumptions for the current user by year, month and type.
+    /// Gets all consumptions for the current user by year.
     /// </summary>
     /// <param name="year">The year, or all years when omitted.</param>
-    /// <param name="month">The English month name, or all months when omitted.</param>
     /// <param name="handler">The handler.</param>
     /// <param name="cancellationToken">The request cancellation token.</param>
     /// <returns>The result, or a problem response on failure.</returns>
-    private static async Task<Results<Ok<List<ConsumptionResponse>>, ProblemHttpResult>> List(int? year, string? month, ListHandler handler, CancellationToken cancellationToken)
+    private static async Task<Results<Ok<List<ConsumptionResponse>>, ProblemHttpResult>> List(int? year, ListHandler handler, CancellationToken cancellationToken)
     {
-        var result = await handler.HandleAsync(year, month, cancellationToken);
+        var result = await handler.HandleAsync(year, cancellationToken);
         return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
     }
 
     /// <summary>
-    /// Gets all consumption statistics.
+    /// Gets the consumption statistics of a month.
     /// </summary>
-    /// <param name="year">The year, or all years when omitted.</param>
-    /// <param name="month">The English month name, or all months when omitted.</param>
+    /// <param name="year">The year.</param>
+    /// <param name="month">The English month name.</param>
     /// <param name="handler">The handler.</param>
     /// <param name="cancellationToken">The request cancellation token.</param>
     /// <returns>The result, or a problem response on failure.</returns>

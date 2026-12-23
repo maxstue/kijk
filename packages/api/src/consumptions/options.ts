@@ -1,5 +1,4 @@
 import { invalidate } from '@kijk/api/cache';
-import { MONTHS } from '@kijk/api/months';
 import { queryKeys } from '@kijk/api/query-keys';
 import type { QueryClient } from '@tanstack/react-query';
 import { keepPreviousData, mutationOptions, queryOptions } from '@tanstack/react-query';
@@ -18,13 +17,7 @@ import {
   getYears,
   update,
 } from './requests';
-import type {
-  Consumption,
-  ConsumptionData,
-  DeleteConsumptionData,
-  RecordReadingsData,
-  UpdateConsumptionData,
-} from './types';
+import type { ConsumptionData, DeleteConsumptionData, RecordReadingsData, UpdateConsumptionData } from './types';
 
 /** Refreshes everything derived from the recorded entries. */
 const invalidateEntries = (client: QueryClient, spaceId: string) =>
@@ -72,15 +65,14 @@ export const yearsQueryOptions = (spaceId: string) =>
     queryKey: queryKeys.consumptions.years(spaceId),
   });
 
-/** Query for the consumptions of a year/month; omitted values mean all. */
-export const listQueryOptions = (spaceId: string, year?: number | string, month?: string) => {
+/** Query for the consumptions of a year, or of all years when omitted. */
+export const listQueryOptions = (spaceId: string, year?: number | string) => {
   const y = year ? year.toString() : undefined;
-  const m = month ?? undefined;
 
   return queryOptions({
     placeholderData: keepPreviousData,
-    queryFn: ({ signal }) => list(spaceId, y, m, signal),
-    queryKey: queryKeys.consumptions.by(spaceId, y, m),
+    queryFn: ({ signal }) => list(spaceId, y, signal),
+    queryKey: queryKeys.consumptions.by(spaceId, y),
   });
 };
 
@@ -103,19 +95,11 @@ export const statisticsQueryOptions = (spaceId: string, year?: number | string, 
   });
 };
 
-/** Mutation that records a consumption; adds it to the cached list of its month right away. */
+/** Mutation that records a consumption. */
 export const recordMutationOptions = (spaceId: string) =>
   mutationOptions({
     mutationFn: (data: ConsumptionData) => record(spaceId, data),
-    onSuccess: async (data, variables, _result, { client }) => {
-      const queryKey = consumptionsByKey(spaceId, variables.date);
-      const cached = client.getQueryData<Consumption[]>(queryKey);
-      if (cached) {
-        client.setQueryData(queryKey, [...cached, data]);
-      }
-
-      await invalidateEntries(client, spaceId);
-    },
+    onSuccess: (_data, _variables, _result, { client }) => invalidateEntries(client, spaceId),
   });
 
 /** Mutation that records the readings of several meters; all or none. */
@@ -125,28 +109,14 @@ export const recordReadingsMutationOptions = (spaceId: string) =>
     onSuccess: (_data, _variables, _result, { client }) => invalidateEntries(client, spaceId),
   });
 
-/** Mutation that updates a consumption; caches the result and patches the cached list of its month. */
+/** Mutation that updates a consumption; caches the result. */
 export const updateMutationOptions = (spaceId: string) =>
   mutationOptions({
     mutationFn: (data: UpdateConsumptionData) => update(spaceId, data.id, data.consumption),
-    onSuccess: async (data, variables, _result, { client }) => {
+    onSuccess: async (data, _variables, _result, { client }) => {
       client.setQueryData(queryKeys.consumptions.detail(spaceId, data.id), data);
 
       await invalidateEntries(client, spaceId);
-
-      const date = variables.consumption.date;
-      if (!date) {
-        return;
-      }
-
-      const queryKey = consumptionsByKey(spaceId, date);
-      const cached = client.getQueryData<Consumption[]>(queryKey);
-      if (cached) {
-        client.setQueryData(
-          queryKey,
-          cached.map((consumption) => (consumption.id === data.id ? { ...consumption, ...data } : consumption)),
-        );
-      }
     },
   });
 
@@ -165,6 +135,3 @@ export const deleteMutationOptions = (spaceId: string) =>
       );
     },
   });
-
-const consumptionsByKey = (spaceId: string, date: Date) =>
-  queryKeys.consumptions.by(spaceId, date.getFullYear().toString(), MONTHS[date.getMonth()]);

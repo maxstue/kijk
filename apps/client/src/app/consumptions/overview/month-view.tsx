@@ -4,12 +4,13 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { ChevronsDownUpIcon, ChevronsUpDownIcon } from 'lucide-react';
 import { useState } from 'react';
 
-import { MonthResourceRow } from '@/app/consumptions/month-resource-row';
+import { MonthResourceRow } from '@/app/consumptions/overview/month-resource-row';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import type { Consumption } from '@/shared/types/domain';
-import type { Months } from '@/shared/utils/months';
+import { formatMonthYear, getMonthNumber, type Months } from '@/shared/utils/months';
 
 interface Props {
+  /** Entries of the month. */
   consumptions: Consumption[];
   month: Months;
   /** Only shows this resource. */
@@ -59,6 +60,7 @@ export function ConsumptionMonthView({ consumptions, month, resourceId, year }: 
             <li key={item.resource.id}>
               <MonthResourceRow
                 entries={entriesByResource.get(item.resource.id) ?? []}
+                previousYearLabel={formatMonthYear(year - 1, getMonthNumber(month))}
                 open={openIds.has(item.resource.id)}
                 stats={item}
                 onOpenChange={(open) =>

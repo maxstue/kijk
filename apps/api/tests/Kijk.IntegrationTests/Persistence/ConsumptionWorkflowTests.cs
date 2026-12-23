@@ -49,17 +49,18 @@ public partial class ConsumptionWorkflowTests
     }
 
     [Test]
-    public async Task GetByYearMonthReturnsNewestConsumptionFirst()
+    public async Task ListReturnsTheYearWithTheNewestConsumptionFirst()
     {
         await using var dbContext = PostgreSqlTestDatabase.CreateDbContext();
         var fixture = await CreateFixtureAsync(dbContext);
         var create = CreateHandler(dbContext, fixture.CurrentUser, TimeProvider.System);
 
+        await CreateAsync(create, "Last year", 10m, CreateConsumptionValueTypes.Relative, fixture.Resource.Id, UtcDate(2025, 12, 31));
         await CreateAsync(create, "Earlier", 10m, CreateConsumptionValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 9, 1));
         await CreateAsync(create, "Later", 20m, CreateConsumptionValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 9, 20));
 
         var result = await new ListHandler(dbContext, fixture.CurrentUser)
-            .HandleAsync(2026, "September", CancellationToken.None);
+            .HandleAsync(2026, CancellationToken.None);
 
         await Assert.That(result.IsSuccess).IsTrue();
         await Assert.That(result.Value.Count).IsEqualTo(2);
@@ -111,36 +112,36 @@ public partial class ConsumptionWorkflowTests
         await CreateAsync(create, "January reading", 1_060m, CreateConsumptionValueTypes.Absolute, fixture.Resource.Id, UtcDate(2024, 1, 20));
         await CreateAsync(create, "February relative", 30m, CreateConsumptionValueTypes.Relative, fixture.Resource.Id, UtcDate(2024, 2, 10));
 
-        var result = await new StatisticsHandler(dbContext, fixture.CurrentUser, clock)
+        var result = await new StatisticsHandler(dbContext, fixture.CurrentUser)
             .HandleAsync(2024, "January", CancellationToken.None);
 
         await Assert.That(result.IsSuccess).IsTrue();
         var stats = result.Value.Stats.Single(item => item.Resource.Id == fixture.Resource.Id);
         await Assert.That(stats.MonthTotal).IsEqualTo(60m);
-        await Assert.That(stats.YearTotal).IsEqualTo(90m);
-        await Assert.That(stats.YearAverage).IsEqualTo(45m);
-        await Assert.That(stats.YearMin).IsEqualTo(30m);
-        await Assert.That(stats.YearMax).IsEqualTo(60m);
     }
 
     [Test]
-    [Arguments(2026, "March", 5)]
-    [Arguments(2026, "January", 20)]
-    [Arguments(2026, "September", 0)]
-    public async Task StatsCompareEveryMonthWithTheMonthBeforeIt(int year, string month, int difference)
+    [Arguments("March", 45, 40, 0)]
+    [Arguments("January", 30, 10, 25)]
+    [Arguments("December", 0, 0, 10)]
+    public async Task StatsCompareTheMonthWithTheOneBeforeAndThePreviousYear(string month, int total, int previousMonth, int previousYear)
     {
         await using var dbContext = PostgreSqlTestDatabase.CreateDbContext();
         var fixture = await CreateFixtureAsync(dbContext);
         var clock = new MutableTimeProvider(new DateTimeOffset(2026, 9, 8, 12, 0, 0, TimeSpan.Zero));
         var create = CreateHandler(dbContext, fixture.CurrentUser, clock);
+        await CreateAsync(create, "Last January", 25m, CreateConsumptionValueTypes.Relative, fixture.Resource.Id, UtcDate(2025, 1, 31));
         await CreateAsync(create, "December", 10m, CreateConsumptionValueTypes.Relative, fixture.Resource.Id, UtcDate(2025, 12, 1));
         await CreateAsync(create, "January", 30m, CreateConsumptionValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 1, 1));
         await CreateAsync(create, "February", 40m, CreateConsumptionValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 2, 1));
         await CreateAsync(create, "March", 45m, CreateConsumptionValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 3, 1));
 
-        var result = await new StatisticsHandler(dbContext, fixture.CurrentUser, clock).HandleAsync(year, month, CancellationToken.None);
+        var result = await new StatisticsHandler(dbContext, fixture.CurrentUser).HandleAsync(2026, month, CancellationToken.None);
 
-        await Assert.That(result.Value.Stats.Single().ComparisonMonthDiff).IsEqualTo(difference);
+        var stats = result.Value.Stats.Single();
+        await Assert.That(stats.MonthTotal).IsEqualTo(total);
+        await Assert.That(stats.PreviousMonthTotal).IsEqualTo(previousMonth);
+        await Assert.That(stats.PreviousYearMonthTotal).IsEqualTo(previousYear);
     }
 
     [Test]
@@ -168,16 +169,14 @@ public partial class ConsumptionWorkflowTests
         await CreateAsync(create, "February", 58_248m, CreateConsumptionValueTypes.Absolute, car.Id, UtcDate(2026, 2, 28));
         await CreateAsync(create, "March", 59_342m, CreateConsumptionValueTypes.Absolute, car.Id, UtcDate(2026, 3, 31));
 
-        var result = await new StatisticsHandler(dbContext, fixture.CurrentUser, clock)
+        var result = await new StatisticsHandler(dbContext, fixture.CurrentUser)
             .HandleAsync(2026, "March", CancellationToken.None);
 
         await Assert.That(result.IsSuccess).IsTrue();
         var stats = result.Value.Stats.Single(item => item.Resource.Id == car.Id);
         await Assert.That(stats.Resource.Unit).IsEqualTo("km");
         await Assert.That(stats.MonthTotal).IsEqualTo(1_094m);
-        await Assert.That(stats.YearTotal).IsEqualTo(3_511m);
-        await Assert.That(stats.YearMin).IsEqualTo(1_079m);
-        await Assert.That(stats.YearMax).IsEqualTo(1_338m);
+        await Assert.That(stats.PreviousMonthTotal).IsEqualTo(1_079m);
     }
 
     [Test]

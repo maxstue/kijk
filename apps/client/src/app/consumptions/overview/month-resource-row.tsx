@@ -1,22 +1,23 @@
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@kijk/ui/components/collapsible';
 import { ChevronDown } from 'lucide-react';
 
-import { MonthEntries } from '@/app/consumptions/month-entries';
+import { LimitWarning } from '@/app/consumptions/limit-warning';
+import { MonthEntries } from '@/app/consumptions/overview/month-entries';
 import { ResourceIcon } from '@/shared/components/resource-icon';
 import type { Consumption, ConsumptionStats } from '@/shared/types/domain';
-
-import { LimitWarning } from './limit-warning';
 
 interface Props {
   /** Entries of the resource in the month; without any the row cannot be opened. */
   entries: Consumption[];
   onOpenChange: (open: boolean) => void;
   open: boolean;
+  /** The same month of the previous year, e.g. "November 2025". */
+  previousYearLabel: string;
   stats: ConsumptionStats;
 }
 
-/** A resource with its month total and the change from the previous month; opens to its entries. */
-export function MonthResourceRow({ entries, onOpenChange, open, stats }: Props) {
+/** A resource with its month total and the changes from the previous month and year; opens to its entries. */
+export function MonthResourceRow({ entries, onOpenChange, open, previousYearLabel, stats }: Props) {
   const { resource } = stats;
   const hasEntries = entries.length > 0;
 
@@ -38,13 +39,12 @@ export function MonthResourceRow({ entries, onOpenChange, open, stats }: Props) 
             <span className='block font-medium'>
               {Number(stats.monthTotal).toLocaleString()} {resource.unit}
             </span>
-            {/* Without consumption in the previous month a difference would only repeat the total. */}
-            {Number(stats.comparisonMonth) === 0 ? null : (
-              <span className='text-muted-foreground block text-xs'>
-                {Number(stats.comparisonMonthDiff).toLocaleString(undefined, { signDisplay: 'exceptZero' })} from
-                previous month
-              </span>
-            )}
+            <MonthDifference label='previous month' reference={stats.previousMonthTotal} total={stats.monthTotal} />
+            <MonthDifference
+              label={previousYearLabel}
+              reference={stats.previousYearMonthTotal}
+              total={stats.monthTotal}
+            />
           </span>
         ) : null}
         <ChevronDown
@@ -55,5 +55,24 @@ export function MonthResourceRow({ entries, onOpenChange, open, stats }: Props) 
         <MonthEntries entries={entries} />
       </CollapsibleContent>
     </Collapsible>
+  );
+}
+
+interface MonthDifferenceProps {
+  label: string;
+  reference: number | string;
+  total: number | string;
+}
+
+/** Difference to a compared month; without consumption in it, the difference would only repeat the total. */
+function MonthDifference({ label, reference, total }: MonthDifferenceProps) {
+  if (Number(reference) === 0) {
+    return null;
+  }
+
+  return (
+    <span className='text-muted-foreground block text-xs'>
+      {(Number(total) - Number(reference)).toLocaleString(undefined, { signDisplay: 'exceptZero' })} vs. {label}
+    </span>
   );
 }

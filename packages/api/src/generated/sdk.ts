@@ -736,7 +736,7 @@ export function consumptionsImportTemplate<ThrowOnError extends boolean = true>(
 /**
  * `GET /api/spaces/{spaceId}/consumptions`
  *
- * @summary Gets all consumptions for the current user by year, month and type
+ * @summary Gets all consumptions for the current user by year
  */
 export function consumptionsList<ThrowOnError extends boolean = true>(
   options: Options<ConsumptionsListOptions, ThrowOnError>,

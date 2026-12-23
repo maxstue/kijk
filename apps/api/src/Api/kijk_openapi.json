@@ -1909,7 +1909,7 @@
         "tags": [
           "Consumptions"
         ],
-        "summary": "Gets all consumptions for the current user by year, month and type",
+        "summary": "Gets all consumptions for the current user by year",
         "operationId": "Consumptions.List",
         "parameters": [
           {
@@ -1932,13 +1932,6 @@
                 "string"
               ],
               "format": "int32"
-            }
-          },
-          {
-            "name": "month",
-            "in": "query",
-            "schema": {
-              "type": "string"
             }
           }
         ],
@@ -8171,14 +8164,8 @@
         "required": [
           "resource",
           "monthTotal",
-          "yearTotal",
-          "yearAverage",
-          "yearMin",
-          "yearMax",
-          "comparisonYear",
-          "comparisonYearDiff",
-          "comparisonMonth",
-          "comparisonMonthDiff"
+          "previousMonthTotal",
+          "previousYearMonthTotal"
         ],
         "type": "object",
         "properties": {
@@ -8195,61 +8182,7 @@
             "description": "Total of the selected month.",
             "format": "double"
           },
-          "yearTotal": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
-            "type": [
-              "number",
-              "string"
-            ],
-            "description": "Total of the selected year.",
-            "format": "double"
-          },
-          "yearAverage": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
-            "type": [
-              "number",
-              "string"
-            ],
-            "description": "Average monthly total of the selected year (months with entries only).",
-            "format": "double"
-          },
-          "yearMin": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
-            "type": [
-              "number",
-              "string"
-            ],
-            "description": "Lowest monthly total of the selected year.",
-            "format": "double"
-          },
-          "yearMax": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
-            "type": [
-              "number",
-              "string"
-            ],
-            "description": "Highest monthly total of the selected year.",
-            "format": "double"
-          },
-          "comparisonYear": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
-            "type": [
-              "number",
-              "string"
-            ],
-            "description": "Total of the comparison year (previous year for the current year, otherwise the current year).",
-            "format": "double"
-          },
-          "comparisonYearDiff": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
-            "type": [
-              "number",
-              "string"
-            ],
-            "description": "Difference between the selected and the comparison year.",
-            "format": "double"
-          },
-          "comparisonMonth": {
+          "previousMonthTotal": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
               "number",
@@ -8258,17 +8191,17 @@
             "description": "Total of the month before the selected one.",
             "format": "double"
           },
-          "comparisonMonthDiff": {
+          "previousYearMonthTotal": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
               "number",
               "string"
             ],
-            "description": "Selected month minus the month before it.",
+            "description": "Total of the same month of the previous year.",
             "format": "double"
           }
         },
-        "description": "Consumption statistics of one resource for the selected year and month."
+        "description": "Consumption of one resource in the selected month and in the months to compare it with."
       },
       "ConsumptionValueType": {
         "enum": [

@@ -79,7 +79,7 @@ public partial class ConsumptionWorkflowTests
         await Assert.That(result.Value.Count).IsEqualTo(expectedEntries);
         await Assert.That(result.Value.Sum(item => item.CalculatedConsumption)).IsEqualTo(50m + current - 2m);
         dbContext.ChangeTracker.Clear();
-        var list = await new ListHandler(dbContext, fixture.CurrentUser).HandleAsync(2026, "November", CancellationToken.None);
+        var list = await new ListHandler(dbContext, fixture.CurrentUser).HandleAsync(2026, CancellationToken.None);
         await Assert.That(list.Value[0].CalculatedMeterReading).IsEqualTo(current);
         await Assert.That(list.Value.Single(item => item.StartsNewMeterSegment).Value).IsEqualTo(2m);
     }

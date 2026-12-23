@@ -30,20 +30,9 @@ export async function getYears(spaceId: string, signal?: AbortSignal) {
   return consumptionsYears({ client: apiClient(), path: { spaceId }, signal });
 }
 
-/**
- * Get the list of resource usage.
- *
- * If the year and month are provided, only the resource for that month and year will be returned. If they are not
- * provided, all resources will be returned. If only the year is provided, only the resources for that year will be
- * returned.
- *
- * @param year The year of the resource
- * @param month The month of the resource
- * @param signal The signal
- * @returns The list of resources
- */
-export async function list(spaceId: string, year?: string, month?: string, signal?: AbortSignal) {
-  return consumptionsList({ client: apiClient(), path: { spaceId }, query: { month, year }, signal });
+/** Loads the consumptions of a year, or of all years when omitted. */
+export async function list(spaceId: string, year?: string, signal?: AbortSignal) {
+  return consumptionsList({ client: apiClient(), path: { spaceId }, query: { year }, signal });
 }
 
 /** Loads a single consumption. */

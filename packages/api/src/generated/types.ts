@@ -633,7 +633,7 @@ export type ConsumptionStatsResourceResponse = {
   icon: string;
 };
 
-/** Consumption statistics of one resource for the selected year and month. */
+/** Consumption of one resource in the selected month and in the months to compare it with. */
 export type ConsumptionStatsResponse = {
   /** The resource. */
   resource: ConsumptionStatsResourceResponse;
@@ -644,53 +644,17 @@ export type ConsumptionStatsResponse = {
    */
   monthTotal: number | string;
   /**
-   * Total of the selected year.
-   *
-   * Format: `double`
-   */
-  yearTotal: number | string;
-  /**
-   * Average monthly total of the selected year (months with entries only).
-   *
-   * Format: `double`
-   */
-  yearAverage: number | string;
-  /**
-   * Lowest monthly total of the selected year.
-   *
-   * Format: `double`
-   */
-  yearMin: number | string;
-  /**
-   * Highest monthly total of the selected year.
-   *
-   * Format: `double`
-   */
-  yearMax: number | string;
-  /**
-   * Total of the comparison year (previous year for the current year, otherwise the current year).
-   *
-   * Format: `double`
-   */
-  comparisonYear: number | string;
-  /**
-   * Difference between the selected and the comparison year.
-   *
-   * Format: `double`
-   */
-  comparisonYearDiff: number | string;
-  /**
    * Total of the month before the selected one.
    *
    * Format: `double`
    */
-  comparisonMonth: number | string;
+  previousMonthTotal: number | string;
   /**
-   * Selected month minus the month before it.
+   * Total of the same month of the previous year.
    *
    * Format: `double`
    */
-  comparisonMonthDiff: number | string;
+  previousYearMonthTotal: number | string;
 };
 
 /** Request for creating an account. */
@@ -3433,7 +3397,6 @@ export type ConsumptionsListPath = {
 export type ConsumptionsListQuery = {
   /** Format: `int32` */
   year?: number | string;
-  month?: string;
 };
 
 export type ConsumptionsListStatus200 = ConsumptionResponse[];
