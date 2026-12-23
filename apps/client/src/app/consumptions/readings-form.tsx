@@ -7,7 +7,7 @@ import { Button } from '@kijk/ui/components/button';
 import { SpinnerIcon } from '@kijk/ui/components/icons';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import type { ReactNode } from 'react';
+import type { PropsWithChildren } from 'react';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -160,8 +160,7 @@ export function ReadingsForm({ initialDate, onSaved }: Props) {
   );
 }
 
-interface ReadingSectionProps {
-  children: ReactNode;
+interface ReadingSectionProps extends Required<PropsWithChildren> {
   title: string;
 }
 
@@ -174,9 +173,7 @@ function ReadingSection({ children, title }: ReadingSectionProps) {
   );
 }
 
-interface ResourcesLinkProps {
-  children: ReactNode;
-}
+interface ResourcesLinkProps extends Required<PropsWithChildren> {}
 
 function ResourcesLink({ children }: ResourcesLinkProps) {
   const spaceId = useSpaceId();
