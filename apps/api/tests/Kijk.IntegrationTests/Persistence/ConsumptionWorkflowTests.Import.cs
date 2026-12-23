@@ -1,4 +1,5 @@
 using System.Text;
+using Kijk.Application.Consumptions.Export;
 using Kijk.Application.Consumptions.Import;
 using Kijk.Application.Consumptions.ImportTemplate;
 using Kijk.Application.Consumptions.Record;
@@ -140,9 +141,29 @@ public partial class ConsumptionWorkflowTests
         await Assert.That(saved.Select(item => item.CalculatedConsumption)).IsEquivalentTo([0m, 60m, 0m, 40m]);
         await Assert.That(saved.Select(item => item.StartsNewMeterSegment)).IsEquivalentTo([false, false, true, false]);
 
-        var export = await new Kijk.Application.Consumptions.Export.ExportHandler(verify, fixture.CurrentUser)
+        var export = await new ExportHandler(verify, fixture.CurrentUser)
             .MonthAsync(2026, "February", CancellationToken.None);
         await Assert.That(Encoding.UTF8.GetString(export.Value.Content)).Contains("2026-02-01,Electricity,Electricity,kWh,,,Absolute,5,true,0,");
+    }
+
+    [Test]
+    public async Task ExportKeepsTheOrderOfReadingsOnTheDayOfAMeterReplacement()
+    {
+        await using var dbContext = PostgreSqlTestDatabase.CreateDbContext();
+        var fixture = await CreateFixtureAsync(dbContext);
+        // Ids are random, so a few replacements on one day make a wrong order practically certain to show up.
+        var csv = new StringBuilder("Date,Resource,Value,StartsNewMeterSegment\n");
+        for (var index = 1; index <= 6; index++)
+        {
+            csv.Append(System.Globalization.CultureInfo.InvariantCulture, $"2026-08-15,Electricity,{1000 + index},false\n2026-08-15,Electricity,{index},true\n");
+        }
+
+        await ImportAsync(dbContext, fixture.CurrentUser, csv.ToString());
+
+        var export = await new ExportHandler(dbContext, fixture.CurrentUser).MonthAsync(2026, "August", CancellationToken.None);
+
+        await Assert.That(ConsumptionCsvReader.Read(export.Value.Content).Value.Rows.Select(row => row.Value))
+            .IsEquivalentTo(Enumerable.Range(1, 6).SelectMany(index => new decimal[] { 1000 + index, index }), TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }
 
     [Test]
