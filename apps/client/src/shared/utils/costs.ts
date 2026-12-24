@@ -53,15 +53,12 @@ export function getCostChange(current?: YearCost, previous?: YearCost) {
   return current?.months === 12 && previous?.months === 12 ? current.amount / previous.amount - 1 : undefined;
 }
 
-const changeFormatter = new Intl.NumberFormat(undefined, {
-  maximumFractionDigits: 0,
-  signDisplay: 'exceptZero',
-  style: 'percent',
-});
-
-/** Formats a relative change, e.g. "+5%". */
-export function formatCostChange(change: number) {
-  return changeFormatter.format(change);
+/** Names the months the costs of a year cover, e.g. "9 of 12 months"; `undefined` for a complete year. */
+export function formatCoveredMonths({ months }: YearCost) {
+  if (months === 12) {
+    return undefined;
+  }
+  return months < 12 ? `${months} of 12 months` : `${months} months`;
 }
 
 /** Average price per unit; `undefined` without or with an incomplete consumption. */

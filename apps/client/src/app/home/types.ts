@@ -6,7 +6,7 @@ export interface AnnualSeries {
   label: string;
   color: string;
   values: Array<number | null>;
-  /** Drawn as a pale dashed line to compare the other series with. */
+  /** Drawn as a dashed line to compare the other series with. */
   isReference?: boolean;
 }
 

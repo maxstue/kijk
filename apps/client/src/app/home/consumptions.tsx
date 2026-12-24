@@ -1,5 +1,6 @@
 import * as dashboardOptions from '@kijk/api/dashboard/options';
 import type { ConsumptionMonth } from '@kijk/api/generated/types';
+import { Button } from '@kijk/ui/components/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardAction } from '@kijk/ui/components/card';
 import { useQuery } from '@tanstack/react-query';
 
@@ -27,14 +28,7 @@ export function Consumptions({ spaceId, year, month, resourceId, view, onResourc
     ...dashboardOptions.consumptionsQueryOptions(spaceId, year - 1),
     enabled: view === 'consumption',
   });
-  const resources = [
-    ...new Map(
-      query.data?.map((item) => [
-        item.resourceId,
-        { id: item.resourceId, name: item.name ?? '', unit: item.unit ?? '', color: item.color ?? 'var(--primary)' },
-      ]) ?? [],
-    ).values(),
-  ].sort((left, right) => left.name.localeCompare(right.name) || String(left.id).localeCompare(String(right.id)));
+  const resources = getResources(query.data);
   const selected = resources.find((resource) => resource.id === resourceId) ?? resources[0];
   const isEmpty = query.isSuccess && !selected;
   const series: AnnualSeries[] = selected
@@ -43,7 +37,12 @@ export function Consumptions({ spaceId, year, month, resourceId, view, onResourc
   const previousValues = getMonthlyValues(previousYear.data, selected?.id, view);
   const hasPreviousYear = view === 'consumption' && previousValues.some((value) => value !== null);
   if (selected && hasPreviousYear) {
-    series.push({ label: String(year - 1), color: selected.color, values: previousValues, isReference: true });
+    series.push({
+      label: String(year - 1),
+      color: 'var(--muted-foreground)',
+      values: previousValues,
+      isReference: true,
+    });
   }
   return (
     <Card
@@ -80,6 +79,9 @@ export function Consumptions({ spaceId, year, month, resourceId, view, onResourc
           <ConsumptionsEmpty month={month} spaceId={spaceId} year={year} />
         ) : (
           <div className='flex min-w-0 flex-col gap-3'>
+            {view === 'consumption' && previousYear.isError ? (
+              <ComparisonError year={year - 1} onRetry={() => void previousYear.refetch()} />
+            ) : null}
             <AnnualChart year={year} month={month} unit={selected.unit} series={series} />
             {view === 'meter' && series[0].values.every((value) => value === null) ? (
               <p className='text-muted-foreground text-center text-xs'>
@@ -91,6 +93,35 @@ export function Consumptions({ spaceId, year, month, resourceId, view, onResourc
       </DashboardSectionContent>
     </Card>
   );
+}
+
+interface ComparisonErrorProps {
+  year: number;
+  onRetry: () => void;
+}
+
+/** Offers to load the previous year again; the chart of the selected year stays usable. */
+function ComparisonError({ year, onRetry }: ComparisonErrorProps) {
+  return (
+    <p className='flex flex-wrap items-center gap-2 text-sm' role='status'>
+      <span className='text-muted-foreground'>Could not load {year} for comparison.</span>
+      <Button size='sm' variant='outline' onClick={onRetry}>
+        Try again
+      </Button>
+    </p>
+  );
+}
+
+/** Resources with consumptions, sorted by name. */
+function getResources(rows: ConsumptionMonth[] = []) {
+  return [
+    ...new Map(
+      rows.map((item) => [
+        item.resourceId,
+        { id: item.resourceId, name: item.name ?? '', unit: item.unit ?? '', color: item.color ?? 'var(--primary)' },
+      ]),
+    ).values(),
+  ].sort((left, right) => left.name.localeCompare(right.name) || String(left.id).localeCompare(String(right.id)));
 }
 
 /** Values of a resource from January to December; `null` for months without one. */

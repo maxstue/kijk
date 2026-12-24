@@ -60,7 +60,7 @@ export function createAnnualChartDefinition({ series, year, month, unit, now }: 
           color: 'series',
           stroke: group.color,
           strokeWidth: group.isReference ? 1.5 : 2,
-          ...(group.isReference && { strokeDasharray: '4 4', strokeOpacity: 0.5 }),
+          ...(group.isReference && { strokeDasharray: '4 4' }),
           curve,
         });
         const dots = dot(isolated, { x: 'month', y: 'value', color: 'series', r: 3 });

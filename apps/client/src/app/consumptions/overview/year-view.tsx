@@ -13,17 +13,13 @@ import { ReadingsDialogButton } from '@/app/consumptions/readings/dialog-button'
 import { ResourceIcon } from '@/shared/components/resource-icon';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import type { Consumption } from '@/shared/types/domain';
+import { formatChange } from '@/shared/utils/format';
 import { getMonthFromIndex } from '@/shared/utils/months';
 
 import { createYearTable } from './year-table';
 
 const monthFormatter = new Intl.DateTimeFormat(undefined, { month: 'long' });
 const monthLabels = Array.from({ length: 12 }, (_, index) => monthFormatter.format(new Date(2000, index)));
-const changeFormatter = new Intl.NumberFormat(undefined, {
-  maximumFractionDigits: 0,
-  signDisplay: 'exceptZero',
-  style: 'percent',
-});
 
 interface Props {
   /** Entries of the year, optionally of a single resource. */
@@ -129,7 +125,7 @@ function YearTable({ consumptions, costs, year }: YearTableProps) {
                 </TableHead>
                 {columns.map(({ change, id }) => (
                   <TableCell key={id} className='px-4 text-right font-normal'>
-                    {change === undefined ? '–' : changeFormatter.format(change)}
+                    {change === undefined ? '–' : formatChange(change)}
                   </TableCell>
                 ))}
               </TableRow>
