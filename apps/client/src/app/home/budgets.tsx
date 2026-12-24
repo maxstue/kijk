@@ -19,7 +19,7 @@ export function Budgets({ spaceId, year, month }: Props) {
   const canView = useSpacePermission('finances:view');
   return (
     <Card role='region' aria-label='Budgets' aria-busy={query.isPlaceholderData} className='min-w-0 gap-4 shadow-xs'>
-      <CardHeader className='min-h-16 has-data-[slot=card-action]:grid-cols-1 @3xl/home:has-data-[slot=card-action]:grid-cols-[1fr_auto]'>
+      <CardHeader className='min-h-16'>
         <CardTitle>Budgets</CardTitle>
         <CardDescription>Top 3 shared monthly budgets by utilization.</CardDescription>
       </CardHeader>
@@ -45,7 +45,7 @@ export function Budgets({ spaceId, year, month }: Props) {
               />
             ))
         ) : (
-          <p>No shared budgets for this month.</p>
+          <p className='text-muted-foreground'>No shared budgets for this month.</p>
         )}
         {canView && (
           <Link

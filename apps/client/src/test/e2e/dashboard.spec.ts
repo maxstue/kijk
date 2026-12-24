@@ -30,7 +30,7 @@ test('shows annual area series with selected month highlighting and limit bounda
   const plotBox = await consumptions.getByRole('img').boundingBox();
   const sectionBox = await consumptions.boundingBox();
   expect(plotBox!.width).toBeGreaterThan(sectionBox!.width * 0.8);
-  await expect(consumptions.getByRole('button', { name: 'Consumption (diff)', exact: true })).toHaveAttribute(
+  await expect(consumptions.getByRole('button', { name: 'Consumption', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
@@ -99,18 +99,14 @@ test('changes month and year consistently and restores the period after reload',
 
 test('switches spaces without displaying the previous space data', async ({ page, upstreamRequests }) => {
   await page.goto(`/${sharedId}?year=2025&month=9`);
-  await expect(
-    page.getByRole('region', { name: 'Consumptions', exact: true }).getByText('Shared electricity', { exact: true }),
-  ).toBeVisible();
+  const consumptions = page.getByRole('region', { name: 'Consumptions', exact: true });
+  const resource = consumptions.getByRole('combobox', { name: 'Resource', exact: true });
+  await expect(resource).toContainText('Shared electricity (kWh)');
   await page.getByRole('button', { name: 'E2E Space', exact: true }).click();
   await page.getByRole('menuitem', { name: /Personal/ }).click();
   await expect(page).toHaveURL(new RegExp(`/${personalId}`));
-  await expect(
-    page.getByRole('region', { name: 'Consumptions', exact: true }).getByText('Personal electricity', { exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('region', { name: 'Consumptions', exact: true }).getByText('Shared electricity', { exact: true }),
-  ).toHaveCount(0);
+  await expect(resource).toContainText('Personal electricity (kWh)');
+  await expect(consumptions.getByText('Shared electricity')).toHaveCount(0);
   expect(
     (await upstreamRequests()).some((item) => item.path === `/api/spaces/${personalId}/dashboard/consumptions`),
   ).toBe(true);
@@ -219,7 +215,7 @@ test('selects each resource in a full-width chart using its own color and unit w
   }
   const calls = (await upstreamRequests()).filter((item) => item.path.endsWith('/dashboard/consumptions'));
   expect(calls).toHaveLength(1);
-  await section.getByRole('button', { name: 'Consumption (diff)', exact: true }).click();
+  await section.getByRole('button', { name: 'Consumption', exact: true }).click();
   await expect(section.getByRole('cell', { name: '7', exact: true })).toHaveCount(1);
 });
 
@@ -400,7 +396,7 @@ test('switches between monthly consumption and meter readings without fetching a
   await expect(section.getByRole('img', { name: 'January to December 2025, kWh' })).toBeVisible();
   const september = section.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Sep', exact: true }) });
   const january = section.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Jan', exact: true }) });
-  await expect(section.getByRole('button', { name: 'Consumption (diff)', exact: true })).toHaveAttribute(
+  await expect(section.getByRole('button', { name: 'Consumption', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
@@ -414,11 +410,11 @@ test('switches between monthly consumption and meter readings without fetching a
   expect(requests).toHaveLength(1);
   expect(new URLSearchParams(requests[0]!.search).get('year')).toBe('2025');
   await page.setViewportSize({ width: 390, height: 844 });
-  const difference = section.getByRole('button', { name: 'Consumption (diff)', exact: true });
+  const difference = section.getByRole('button', { name: 'Consumption', exact: true });
   await difference.click();
   await expect(september.getByRole('cell')).toHaveText('18');
   const bounds = (await section.boundingBox())!;
-  for (const name of ['Meter reading', 'Consumption (diff)']) {
+  for (const name of ['Meter reading', 'Consumption']) {
     const control = (await section.getByRole('button', { name, exact: true }).boundingBox())!;
     expect(control.x).toBeGreaterThanOrEqual(bounds.x + 16);
     expect(control.x + control.width).toBeLessThanOrEqual(bounds.x + bounds.width - 16);
@@ -438,7 +434,7 @@ test('keeps January through December visible when readings exist only from Augus
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 1000 });
-    for (const name of ['Consumption (diff)', 'Meter reading']) {
+    for (const name of ['Consumption', 'Meter reading']) {
       await section.getByRole('button', { name, exact: true }).click();
       for (const month of months) {
         await expect(chart.getByText(month, { exact: true })).toBeVisible();
@@ -472,7 +468,7 @@ test('never displays another year while loading an empty selected year', async (
   await expect(section.getByRole('img', { name: 'January to December 2025, kWh' })).toHaveCount(0);
   await expect(section.getByText('No consumption data for this year.', { exact: true })).toBeVisible();
   await expect(section.getByRole('img')).toHaveCount(0);
-  await expect(section.getByRole('combobox', { name: 'Resource', exact: true })).toBeDisabled();
+  await expect(section.getByRole('combobox', { name: 'Resource', exact: true })).toHaveCount(0);
   await expect(section.getByText(/January–December 2024/)).toBeVisible();
   await page.getByRole('button', { name: 'Next month', exact: true }).click();
   await expect(section.getByRole('img', { name: 'January to December 2025, kWh' })).toBeVisible();
@@ -495,7 +491,7 @@ test('stores resource and view in the URL and restores all filters on reload and
   const section = page.getByRole('region', { name: 'Consumptions', exact: true });
   const resource = section.getByRole('combobox', { name: 'Resource', exact: true });
   await expect(resource).toContainText('Water (m³)');
-  await expect(section.getByRole('button', { name: 'Consumption (diff)', exact: true })).toHaveAttribute(
+  await expect(section.getByRole('button', { name: 'Consumption', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
@@ -519,7 +515,7 @@ test('stores resource and view in the URL and restores all filters on reload and
   await page.goBack();
   await expect(page).toHaveURL(/month=9/);
   await page.goBack();
-  await expect(section.getByRole('button', { name: 'Consumption (diff)', exact: true })).toHaveAttribute(
+  await expect(section.getByRole('button', { name: 'Consumption', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
   );

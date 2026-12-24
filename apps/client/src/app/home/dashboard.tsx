@@ -1,15 +1,18 @@
 import * as usersOptions from '@kijk/api/users/options';
-import { Card, CardHeader, CardTitle, CardDescription } from '@kijk/ui/components/card';
 import { useQuery } from '@tanstack/react-query';
+import { cn } from 'cn';
 
 import { MonthSwitcher } from '@/shared/components/month-switcher';
 
 import { Budgets } from './budgets';
+import { consumptionSections, dashboardSections } from './constants';
 import { Consumptions } from './consumptions';
+import { CustomizeMenu } from './customize-menu';
+import { FeaturesPlaceholder } from './features-placeholder';
 import { Finances } from './finances';
 import { Limits } from './limits';
-import { DashboardSectionContent } from './section-content';
 import type { ConsumptionView } from './types';
+import { useVisibleSections } from './use-visible-sections';
 
 interface Props {
   spaceId: string;
@@ -24,47 +27,46 @@ interface Props {
 
 /** Common space overview with independent loading and failure states. */
 export function Dashboard({ spaceId, year, month, resourceId, view, onResourceChange, onViewChange, onChange }: Props) {
-  const features = useQuery(usersOptions.featuresQueryOptions());
-  let financeSection = null;
-  if (features.isPending || features.isError) {
-    financeSection = (
-      <Card role='region' aria-label='Finances' aria-busy={false} className='min-w-0 gap-4 shadow-xs'>
-        <CardHeader className='min-h-16 has-data-[slot=card-action]:grid-cols-1 @3xl/home:has-data-[slot=card-action]:grid-cols-[1fr_auto]'>
-          <CardTitle>Finances</CardTitle>
-          <CardDescription>Shared income and spending.</CardDescription>
-        </CardHeader>
-        <DashboardSectionContent
-          size='finance'
-          pending={features.isPending}
-          error={features.isError}
-          retry={() => void features.refetch()}
-        >
-          {null}
-        </DashboardSectionContent>
-      </Card>
-    );
-  } else if (features.data?.finances) {
-    financeSection = <Finances spaceId={spaceId} year={year} month={month} />;
-  }
+  const { data: features } = useQuery(usersOptions.featuresQueryOptions());
+  // Until the features are known, the finance sections count as available.
+  const available = features?.finances === false ? consumptionSections : dashboardSections;
+  const { isDefault, reset, setVisible, visible } = useVisibleSections(spaceId, available);
+  const shown = new Set(visible);
+  const period = { month, spaceId, year };
   return (
     <div className='@container/home mx-auto flex w-full max-w-7xl flex-col gap-8 pb-6'>
-      <div data-guide='dashboard' className='flex justify-start'>
+      <div data-guide='dashboard' className='flex items-center justify-between gap-2'>
         <MonthSwitcher year={year} month={month} onChange={onChange} />
+        <CustomizeMenu
+          available={available}
+          isDefault={isDefault}
+          visible={visible}
+          onReset={reset}
+          onVisibleChange={setVisible}
+        />
       </div>
-      <Consumptions
-        spaceId={spaceId}
-        year={year}
-        month={month}
-        resourceId={resourceId}
-        view={view}
-        onResourceChange={onResourceChange}
-        onViewChange={onViewChange}
-      />
-      <div className='grid min-w-0 items-stretch gap-5 @3xl/home:grid-cols-2'>
-        <Limits spaceId={spaceId} year={year} month={month} />
-        {features.data?.finances && <Budgets spaceId={spaceId} year={year} month={month} />}
+      {shown.has('consumptions') && (
+        <Consumptions
+          {...period}
+          resourceId={resourceId}
+          view={view}
+          onResourceChange={onResourceChange}
+          onViewChange={onViewChange}
+        />
+      )}
+      <div
+        className={cn(
+          'grid min-w-0 items-stretch gap-5 empty:hidden',
+          shown.has('limits') && shown.has('budgets') && '@3xl/home:grid-cols-2',
+        )}
+      >
+        {shown.has('limits') && <Limits {...period} />}
+        {shown.has('budgets') && features && <Budgets {...period} />}
       </div>
-      {financeSection}
+      {shown.has('finances') && features && <Finances {...period} />}
+      {!features && (shown.has('finances') || shown.has('budgets')) && (
+        <FeaturesPlaceholder title={shown.has('finances') ? 'Finances' : 'Budgets'} />
+      )}
     </div>
   );
 }
