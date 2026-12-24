@@ -45,7 +45,7 @@ export function Finances({ spaceId, year, month }: Props) {
                       { label: 'Expenses', value: selected.expenses },
                       { label: 'Balance', value: selected.balance },
                     ].map((metric) => (
-                      <div key={metric.label} className='flex min-w-0 flex-col gap-2 px-3 first:pl-0'>
+                      <div key={metric.label} className='flex min-w-0 flex-col gap-2 @sm/home:px-3 @sm/home:first:pl-0'>
                         <dt className='text-muted-foreground text-xs'>{metric.label}</dt>
                         <dd className='text-base font-semibold tracking-tight tabular-nums @xl/home:text-2xl'>
                           {metric.value?.toLocaleString()} {currency}

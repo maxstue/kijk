@@ -65,6 +65,39 @@ test('explains a missing meter reading below the chart instead of replacing it',
   client.clear();
 });
 
+test('an empty year offers recording instead of chart controls', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+  client.setQueryData(queryKeys.users.me, {
+    user: { spaces: [{ id: 'space', role: { permissions: ['consumptions:record'] } }] },
+  });
+  client.setQueryData(queryKeys.users.features, { finances: false });
+  client.setQueryData(queryKeys.dashboard.consumptions('space', 2026), []);
+  client.setQueryData(queryKeys.dashboard.limits('space', 2026, 9), []);
+  const screen = await render(
+    <QueryClientProvider client={client}>
+      <Dashboard
+        view='consumption'
+        onResourceChange={() => undefined}
+        onViewChange={() => undefined}
+        spaceId='space'
+        year={2026}
+        month={9}
+        onChange={() => undefined}
+      />
+    </QueryClientProvider>,
+  );
+  await expect
+    .element(screen.getByRole('button', { name: 'Add consumption' }))
+    .toHaveAttribute('href', '/space/consumptions/readings?month=september&year=2026');
+  await expect.element(screen.getByRole('combobox', { name: 'Resource' })).not.toBeInTheDocument();
+
+  client.setQueryData(queryKeys.users.me, { user: { spaces: [{ id: 'space', role: { permissions: [] } }] } });
+  await expect.element(screen.getByRole('button', { name: 'Add consumption' })).not.toBeInTheDocument();
+  await expect.element(screen.getByText('No consumption data for this year.')).toBeVisible();
+  await screen.unmount();
+  client.clear();
+});
+
 test('a failed section leaves other sections usable and does not appear empty', async () => {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
   client.setQueryData(queryKeys.users.me, { user: { spaces: [{ id: 'space', role: { permissions: [] } }] } });
