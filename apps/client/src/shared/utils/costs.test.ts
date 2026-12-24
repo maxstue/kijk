@@ -1,7 +1,7 @@
 import type { Cost } from '@kijk/api/costs/types';
 import { expect, test } from 'vite-plus/test';
 
-import { findMonthCost, formatPeriod, getCostChange, getUnitPrice, sumYearCosts } from './helpers';
+import { findMonthCost, formatPeriod, getCostChange, getUnitPrice, sumYearCosts } from './costs';
 
 function cost(firstMonth: string, lastMonth: string, amount: number, resourceId = 'power'): Cost {
   return {

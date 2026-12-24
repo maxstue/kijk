@@ -16,10 +16,10 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 
 import { CostDialog } from '@/app/consumptions/costs/dialog';
-import { formatCostUnitPrice, formatPeriod } from '@/app/consumptions/costs/helpers';
 import { DeleteConfirmation } from '@/shared/components/delete-confirmation';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
+import { formatCostUnitPrice, formatPeriod } from '@/shared/utils/costs';
 import { formatStringToCurrency } from '@/shared/utils/format';
 
 interface Props {

@@ -2,13 +2,13 @@ import type { Cost } from '@kijk/api/costs/types';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@kijk/ui/components/collapsible';
 import { ChevronDown } from 'lucide-react';
 
-import { formatCostUnitPrice } from '@/app/consumptions/costs/helpers';
 import { MonthCost } from '@/app/consumptions/costs/month-cost';
 import { LimitWarning } from '@/app/consumptions/limit-warning';
 import { MonthEntries } from '@/app/consumptions/overview/month-entries';
 import { ReadingsDialogButton } from '@/app/consumptions/readings/dialog-button';
 import { ResourceIcon } from '@/shared/components/resource-icon';
 import type { Consumption, ConsumptionStats } from '@/shared/types/domain';
+import { formatCostUnitPrice } from '@/shared/utils/costs';
 import { formatStringToCurrency } from '@/shared/utils/format';
 
 interface Props {

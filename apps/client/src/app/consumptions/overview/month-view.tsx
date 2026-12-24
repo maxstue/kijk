@@ -5,11 +5,11 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { ChevronsDownUpIcon, ChevronsUpDownIcon } from 'lucide-react';
 import { useState } from 'react';
 
-import { findMonthCost } from '@/app/consumptions/costs/helpers';
 import { getEntryDate } from '@/app/consumptions/helpers';
 import { MonthResourceRow } from '@/app/consumptions/overview/month-resource-row';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import type { Consumption } from '@/shared/types/domain';
+import { findMonthCost } from '@/shared/utils/costs';
 import { formatMonthYear, getMonthNumber, toMonthStart, type Months } from '@/shared/utils/months';
 
 interface Props {

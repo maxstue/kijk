@@ -1,14 +1,8 @@
 import type { Cost } from '@kijk/api/costs/types';
 import { TableCell, TableHead, TableRow } from '@kijk/ui/components/table';
 
-import { getCostChange, getUnitPrice, sumYearCosts } from '@/app/consumptions/costs/helpers';
+import { formatCostChange, getCostChange, getUnitPrice, sumYearCosts } from '@/shared/utils/costs';
 import { formatStringToCurrency, formatUnitPrice } from '@/shared/utils/format';
-
-const changeFormatter = new Intl.NumberFormat(undefined, {
-  maximumFractionDigits: 0,
-  signDisplay: 'exceptZero',
-  style: 'percent',
-});
 
 interface Props {
   /** Ids of the table columns; those that are no resource, e.g. meters, stay empty. */
@@ -66,7 +60,7 @@ export function YearCostRows({ columnIds, costs, year }: Props) {
           const change = getCostChange(current, previous);
           return (
             <TableCell key={id} className='px-4 text-right font-normal'>
-              {change === undefined ? current && '–' : changeFormatter.format(change)}
+              {change === undefined ? current && '–' : formatCostChange(change)}
             </TableCell>
           );
         })}

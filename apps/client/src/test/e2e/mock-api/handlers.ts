@@ -108,7 +108,8 @@ export interface DashboardScenario {
 let dashboardScenario: DashboardScenario = {
   finances: true,
   empty: false,
-  emptyConsumptionYears: [],
+  // Without a previous year the charts show a single line.
+  emptyConsumptionYears: [2024],
   consumptionError: false,
   consumptionDelayMs: 0,
   periodDelayMs: 0,
@@ -142,7 +143,7 @@ export function resetMockApi() {
   dashboardScenario = {
     finances: true,
     empty: false,
-    emptyConsumptionYears: [],
+    emptyConsumptionYears: [2024],
     consumptionError: false,
     consumptionDelayMs: 0,
     periodDelayMs: 0,

@@ -1,12 +1,15 @@
+import { SpacePermissions } from '@kijk/api/spaces/permissions';
 import * as usersOptions from '@kijk/api/users/options';
 import { useQuery } from '@tanstack/react-query';
 import { cn } from 'cn';
 
 import { MonthSwitcher } from '@/shared/components/month-switcher';
+import { useSpacePermission } from '@/shared/hooks/use-space-permission';
 
 import { Budgets } from './budgets';
-import { consumptionSections, dashboardSections } from './constants';
+import { dashboardSections } from './constants';
 import { Consumptions } from './consumptions';
+import { Costs } from './costs';
 import { CustomizeMenu } from './customize-menu';
 import { FeaturesPlaceholder } from './features-placeholder';
 import { Finances } from './finances';
@@ -28,8 +31,15 @@ interface Props {
 /** Common space overview with independent loading and failure states. */
 export function Dashboard({ spaceId, year, month, resourceId, view, onResourceChange, onViewChange, onChange }: Props) {
   const { data: features } = useQuery(usersOptions.featuresQueryOptions());
+  const canViewCosts = useSpacePermission(SpacePermissions.consumptions.view);
   // Until the features are known, the finance sections count as available.
-  const available = features?.finances === false ? consumptionSections : dashboardSections;
+  const hasFinances = features?.finances !== false;
+  const available = dashboardSections.filter((section) => {
+    if (section === 'costs') {
+      return canViewCosts;
+    }
+    return hasFinances || (section !== 'budgets' && section !== 'finances');
+  });
   const { isDefault, reset, setVisible, visible } = useVisibleSections(spaceId, available);
   const shown = new Set(visible);
   const period = { month, spaceId, year };
@@ -54,6 +64,7 @@ export function Dashboard({ spaceId, year, month, resourceId, view, onResourceCh
           onViewChange={onViewChange}
         />
       )}
+      {shown.has('costs') && <Costs {...period} />}
       <div
         className={cn(
           'grid min-w-0 items-stretch gap-5 empty:hidden',
