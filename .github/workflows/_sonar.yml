@@ -81,19 +81,12 @@ jobs:
             coverage_args+=("/d:sonar.javascript.lcov.reportPaths=$lcov_paths")
           fi
 
-          # False positives: the React Compiler already memoizes context values (S6481), and MSW generates its worker
-          # with a blanket eslint-disable (S7724).
           "${{ runner.temp }}/scanner/dotnet-sonarscanner" begin \
             /k:"maxstue_kijk" \
             /o:"maxstue" \
             /d:sonar.token="$SONAR_TOKEN" \
             /d:sonar.cs.vscoveragexml.reportsPaths="apps/api/TestResults/*.xml" \
             "${coverage_args[@]}" \
-            /d:sonar.issue.ignore.multicriteria="compiler,msw" \
-            /d:sonar.issue.ignore.multicriteria.compiler.ruleKey="typescript:S6481" \
-            /d:sonar.issue.ignore.multicriteria.compiler.resourceKey="**/*.tsx" \
-            /d:sonar.issue.ignore.multicriteria.msw.ruleKey="javascript:S7724" \
-            /d:sonar.issue.ignore.multicriteria.msw.resourceKey="apps/client/public/mockServiceWorker.js" \
             /d:sonar.plsql.file.suffixes="tab,pkb" \
             /d:sonar.postgres.file.suffixes="sql,pgsql,psql"
 
