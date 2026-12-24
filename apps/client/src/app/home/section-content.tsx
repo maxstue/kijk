@@ -19,7 +19,7 @@ export function DashboardSectionContent({
   children,
   size = 'overview',
 }: DashboardSectionContentProps) {
-  const contentHeights = { finance: 'min-h-28', list: 'min-h-0', overview: 'min-h-[360px]' };
+  const contentHeights = { finance: 'min-h-28', list: 'min-h-0', overview: 'min-h-[300px]' };
   let content: ReactNode = children;
   if (pending) {
     content = (
@@ -33,7 +33,7 @@ export function DashboardSectionContent({
             </div>
           ))}
         </div>
-        {size !== 'finance' && <Skeleton className={size === 'list' ? 'h-48 w-full' : 'h-[280px] w-full'} />}
+        {size !== 'finance' && <Skeleton className={size === 'list' ? 'h-48 w-full' : 'h-56 w-full'} />}
       </div>
     );
   } else if (error) {

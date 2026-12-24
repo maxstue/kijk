@@ -101,11 +101,6 @@ export function Consumptions({ spaceId, year, month, resourceId, view, onResourc
         ) : (
           <div className='flex min-w-0 flex-col gap-3'>
             <AnnualChart year={year} month={month} unit={selected.unit} series={series} />
-            <div className='text-muted-foreground flex justify-center gap-1.5 text-xs'>
-              <span className='mt-1 size-2 rounded-sm' style={{ backgroundColor: selected.color }} />
-              <span>{selected.name}</span>
-              <span>({selected.unit})</span>
-            </div>
             {view === 'meter' && series[0].values.every((value) => value === null) ? (
               <p className='text-muted-foreground text-center text-xs'>
                 No meter reading for this year. Resources with several meters only show their consumption.

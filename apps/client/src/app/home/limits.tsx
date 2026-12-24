@@ -46,7 +46,7 @@ export function Limits({ spaceId, year, month }: Props) {
 
   return (
     <Card role='region' aria-label='Limits' aria-busy={query.isPlaceholderData} className='min-w-0 gap-4 shadow-xs'>
-      <CardHeader className='min-h-16 has-data-[slot=card-action]:grid-cols-1 @3xl/home:has-data-[slot=card-action]:grid-cols-[1fr_auto]'>
+      <CardHeader className='min-h-16'>
         <CardTitle>Limits</CardTitle>
         <CardDescription>Top 3 monthly consumption limits at 80% or above.</CardDescription>
       </CardHeader>
@@ -57,7 +57,7 @@ export function Limits({ spaceId, year, month }: Props) {
         retry={() => void query.refetch()}
       >
         {critical.length === 0 ? (
-          <p>No monthly limits close to their threshold.</p>
+          <p className='text-muted-foreground'>No monthly limits close to their threshold.</p>
         ) : (
           critical.map((item) => (
             <ThresholdItem

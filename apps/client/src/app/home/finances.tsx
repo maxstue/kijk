@@ -19,7 +19,7 @@ export function Finances({ spaceId, year, month }: Props) {
   const currencies = [...new Set(query.data?.map((item) => item.currency) ?? [])];
   return (
     <Card role='region' aria-label='Finances' aria-busy={query.isPlaceholderData} className='min-w-0 gap-4 shadow-xs'>
-      <CardHeader className='min-h-16 has-data-[slot=card-action]:grid-cols-1 @3xl/home:has-data-[slot=card-action]:grid-cols-[1fr_auto]'>
+      <CardHeader className='min-h-16'>
         <CardTitle>Finances</CardTitle>
         <CardDescription>Shared income and spending. Balance = income − expenses.</CardDescription>
       </CardHeader>
@@ -30,7 +30,7 @@ export function Finances({ spaceId, year, month }: Props) {
         retry={() => void query.refetch()}
       >
         {currencies.length === 0 ? (
-          <p>No shared financial data for this year.</p>
+          <p className='text-muted-foreground'>No shared financial data for this year.</p>
         ) : (
           currencies.map((currency) => {
             const rows = query.data?.filter((item) => item.currency === currency) ?? [];
