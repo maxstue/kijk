@@ -1,3 +1,5 @@
+import type { dashboardSections } from './constants';
+
 export type ConsumptionView = 'meter' | 'consumption';
 
 export interface AnnualSeries {
@@ -13,3 +15,5 @@ export interface AnnualChartProps {
   month: number;
   unit: string;
 }
+
+export type DashboardSection = (typeof dashboardSections)[number];

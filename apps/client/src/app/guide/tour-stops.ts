@@ -44,7 +44,7 @@ export function getTourStops(
           destination: 'dashboard',
           title: 'Your dashboard',
           description:
-            'This is your space overview. Choose a month, year and resource to explore readings and consumption. The lower sections compare usage with limits and, when enabled, summarize your finances.',
+            'This is your space overview. Choose a month, year and resource to explore readings and consumption. The lower sections compare usage with limits and, when enabled, summarize your finances. Customize hides sections you do not need.',
         });
         break;
       case 'consumptions':
