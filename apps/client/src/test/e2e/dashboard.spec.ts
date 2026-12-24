@@ -99,18 +99,14 @@ test('changes month and year consistently and restores the period after reload',
 
 test('switches spaces without displaying the previous space data', async ({ page, upstreamRequests }) => {
   await page.goto(`/${sharedId}?year=2025&month=9`);
-  await expect(
-    page.getByRole('region', { name: 'Consumptions', exact: true }).getByText('Shared electricity', { exact: true }),
-  ).toBeVisible();
+  const consumptions = page.getByRole('region', { name: 'Consumptions', exact: true });
+  const resource = consumptions.getByRole('combobox', { name: 'Resource', exact: true });
+  await expect(resource).toContainText('Shared electricity (kWh)');
   await page.getByRole('button', { name: 'E2E Space', exact: true }).click();
   await page.getByRole('menuitem', { name: /Personal/ }).click();
   await expect(page).toHaveURL(new RegExp(`/${personalId}`));
-  await expect(
-    page.getByRole('region', { name: 'Consumptions', exact: true }).getByText('Personal electricity', { exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('region', { name: 'Consumptions', exact: true }).getByText('Shared electricity', { exact: true }),
-  ).toHaveCount(0);
+  await expect(resource).toContainText('Personal electricity (kWh)');
+  await expect(consumptions.getByText('Shared electricity')).toHaveCount(0);
   expect(
     (await upstreamRequests()).some((item) => item.path === `/api/spaces/${personalId}/dashboard/consumptions`),
   ).toBe(true);
