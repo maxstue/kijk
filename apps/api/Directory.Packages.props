@@ -45,12 +45,12 @@
     <PackageVersion Include="Sentry.AspNetCore" Version="6.13.0" />
     <PackageVersion Include="Sentry.Serilog" Version="6.13.0" />
     <PackageVersion Include="Sentry.OpenTelemetry.Exporter" Version="6.13.0" />
-    <PackageVersion Include="PostHog" Version="2.33.1" />
+    <PackageVersion Include="PostHog" Version="2.34.1" />
     <PackageVersion Include="OpenTelemetry" Version="1.22.0" />
     <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.22.0" />
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.22.0" />
-    <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.21.0" />
-    <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.21.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.22.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.22.0" />
     <!-- Linting -->
     <PackageVersion Include="SonarAnalyzer.CSharp" Version="10.38.0.16364">
       <PrivateAssets>all</PrivateAssets>
@@ -61,7 +61,7 @@
     <PackageVersion Include="Respawn" Version="7.0.0" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
     <PackageVersion Include="TngTech.ArchUnitNET.TUnit" Version="0.13.5" />
-    <PackageVersion Include="TUnit" Version="1.95.3" />
+    <PackageVersion Include="TUnit" Version="1.95.10" />
     <!-- AI -->
     <PackageVersion Include="Microsoft.Extensions.AI.Abstractions" Version="10.11.1" />
     <PackageVersion Include="Microsoft.Extensions.AI.OpenAI" Version="10.11.1" />
