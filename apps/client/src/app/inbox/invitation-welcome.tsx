@@ -38,13 +38,7 @@ export function InvitationWelcome({ onJoined, onLater }: Props) {
   return (
     <main className='mx-auto flex min-h-full w-full max-w-xl flex-col justify-center gap-5 px-4 py-8'>
       <AppBrand className='justify-center' logoClassName='size-8' nameClassName='text-xl' />
-      <h1 className='text-center text-2xl font-semibold tracking-tight'>
-        {invitations.length === 0
-          ? 'Your invitations are no longer available'
-          : invitations.length === 1
-            ? 'You have an invitation'
-            : 'You have invitations'}
-      </h1>
+      <h1 className='text-center text-2xl font-semibold tracking-tight'>{getTitle(invitations.length)}</h1>
       <ul aria-label='Invitations' className='space-y-3'>
         {invitations.map((invitation) => (
           <WelcomeInvitation
@@ -80,6 +74,13 @@ export function InvitationWelcome({ onJoined, onLater }: Props) {
       )}
     </main>
   );
+}
+
+function getTitle(invitationCount: number) {
+  if (invitationCount === 0) {
+    return 'Your invitations are no longer available';
+  }
+  return invitationCount === 1 ? 'You have an invitation' : 'You have invitations';
 }
 
 interface WelcomeInvitationProps {

@@ -82,19 +82,13 @@ public class UpdateHandler(
             return changeError;
         }
 
-        var calculation = ConsumptionTimelineCalculator.Recalculate(affected.Where(item => item.MeterId == originalMeterId));
-        if (calculation.IsSuccess && destinationMeter is not null)
-        {
-            calculation = ConsumptionTimelineCalculator.Recalculate(affected.Where(item => item.MeterId == destinationMeter.Id));
-        }
-
-        if (calculation.IsError)
+        if (RecalculateMeters(affected, originalMeterId, destinationMeter?.Id) is { } calculationError)
         {
             logger.LogWarning(
                 "Could not update consumption '{ConsumptionId}': {Reason}",
                 id,
-                calculation.Error.Description);
-            return calculation.Error;
+                calculationError.Description);
+            return calculationError;
         }
 
         await LimitOccurrence.RecordAsync(
@@ -107,6 +101,18 @@ public class UpdateHandler(
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return existingResourceUsage.ToResponse();
+    }
+
+    /// <summary>Recalculates the original meter and, when the consumption moved, its new meter.</summary>
+    private static Error? RecalculateMeters(List<Consumption> consumptions, Guid originalMeterId, Guid? destinationMeterId)
+    {
+        var calculation = ConsumptionTimelineCalculator.Recalculate(consumptions.Where(item => item.MeterId == originalMeterId));
+        if (calculation.IsSuccess && destinationMeterId is not null)
+        {
+            calculation = ConsumptionTimelineCalculator.Recalculate(consumptions.Where(item => item.MeterId == destinationMeterId));
+        }
+
+        return calculation.IsError ? calculation.Error : null;
     }
 
     /// <summary>

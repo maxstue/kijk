@@ -14,8 +14,6 @@ interface Props {
 
 /** Pending invitations of a space with their role, inviter and expiry; each one can be revoked. */
 export function PendingInvitations({ spaceId }: Props) {
-  const { data: invitations, isPending, isError, refetch } = useQuery(spacesOptions.invitationsQueryOptions(spaceId));
-
   return (
     <section aria-labelledby='pending-invitations' className='space-y-3'>
       <div>
@@ -24,29 +22,45 @@ export function PendingInvitations({ spaceId }: Props) {
         </h3>
         <p className='text-muted-foreground text-sm'>Invitations expire after 7 days.</p>
       </div>
-      {isPending ? (
-        <Skeleton className='h-16 w-full' />
-      ) : isError ? (
-        <Card>
-          <CardContent className='flex flex-wrap items-center justify-between gap-4'>
-            <p className='text-sm'>The invitations could not be loaded.</p>
-            <Button size='sm' variant='outline' onClick={() => void refetch()}>
-              Try again
-            </Button>
-          </CardContent>
-        </Card>
-      ) : invitations.length === 0 ? (
-        <p className='text-muted-foreground text-sm'>No pending invitations.</p>
-      ) : (
-        <Card className='gap-0 py-0'>
-          <ul>
-            {invitations.map((invitation) => (
-              <InvitationRow key={invitation.id} spaceId={spaceId} invitation={invitation} />
-            ))}
-          </ul>
-        </Card>
-      )}
+      <InvitationList spaceId={spaceId} />
     </section>
+  );
+}
+
+interface InvitationListProps extends Props {}
+
+function InvitationList({ spaceId }: InvitationListProps) {
+  const { data: invitations, isPending, isError, refetch } = useQuery(spacesOptions.invitationsQueryOptions(spaceId));
+
+  if (isPending) {
+    return <Skeleton className='h-16 w-full' />;
+  }
+
+  if (isError) {
+    return (
+      <Card>
+        <CardContent className='flex flex-wrap items-center justify-between gap-4'>
+          <p className='text-sm'>The invitations could not be loaded.</p>
+          <Button size='sm' variant='outline' onClick={() => void refetch()}>
+            Try again
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (invitations.length === 0) {
+    return <p className='text-muted-foreground text-sm'>No pending invitations.</p>;
+  }
+
+  return (
+    <Card className='gap-0 py-0'>
+      <ul>
+        {invitations.map((invitation) => (
+          <InvitationRow key={invitation.id} spaceId={spaceId} invitation={invitation} />
+        ))}
+      </ul>
+    </Card>
   );
 }
 

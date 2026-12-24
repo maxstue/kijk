@@ -53,9 +53,7 @@ export function MonthResourceRow({
               <span className='truncate font-medium'>{resource.name}</span>
               <LimitWarning resourceId={resource.id} />
             </span>
-            <span className='text-muted-foreground block text-xs'>
-              {hasEntries ? `${entries.length} ${entries.length === 1 ? 'entry' : 'entries'}` : 'No entries this month'}
-            </span>
+            <span className='text-muted-foreground block text-xs'>{formatEntryCount(entries.length)}</span>
           </span>
           {hasEntries || monthCost ? (
             <span className='text-right tabular-nums'>
@@ -91,6 +89,13 @@ export function MonthResourceRow({
       </CollapsibleContent>
     </Collapsible>
   );
+}
+
+function formatEntryCount(count: number) {
+  if (count === 0) {
+    return 'No entries this month';
+  }
+  return count === 1 ? '1 entry' : `${count} entries`;
 }
 
 interface MonthDifferenceProps {

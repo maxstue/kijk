@@ -40,11 +40,11 @@ export function ExportData() {
           or when you leave a shared space.
         </p>
       </div>
-      <p className='text-sm' role='status'>
+      <output className='block text-sm'>
         {isRunning && 'Your export is being created. You can leave this page and come back later.'}
         {isReady && `Your export is ready. You can download it until ${formatDateTime(dataExport.expiresAt)}.`}
         {!isRunning && dataExport?.status === 'Failed' && 'The export could not be created. Please try again.'}
-      </p>
+      </output>
       {isError ? (
         <div className='flex flex-wrap items-center gap-3'>
           <p className='text-destructive text-sm' role='alert'>

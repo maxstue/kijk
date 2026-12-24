@@ -16,7 +16,7 @@ export interface ConsumptionData {
   /** Only needed when the resource has several active meters. */
   meterId?: string;
   value: number | string;
-  valueType?: Api.MeterReadingRequest['valueType'];
+  valueType?: Api.MeterReadingValueTypes;
   startsNewMeterSegment?: boolean;
 }
 

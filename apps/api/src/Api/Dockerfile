@@ -30,7 +30,7 @@ WORKDIR "/src/src/Api"
 FROM build AS publish
 ARG BUILD_CONFIGURATION=Release
 # The OpenAPI document is only needed for client generation and would require the .NET 10 runtime in the SDK 11 image.
-RUN dotnet publish "Api.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false -p:TieredPGO=true \
+RUN dotnet publish "Api.csproj" -c "$BUILD_CONFIGURATION" -o /app/publish /p:UseAppHost=false -p:TieredPGO=true \
     -p:OpenApiGenerateDocuments=false -p:OpenApiGenerateDocumentsOnBuild=false
 
 FROM base AS final
