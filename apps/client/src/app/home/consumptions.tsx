@@ -32,18 +32,12 @@ export function Consumptions({ spaceId, year, month, resourceId, view, onResourc
   const selected = resources.find((resource) => resource.id === resourceId) ?? resources[0];
   const isEmpty = query.isSuccess && !selected;
   const series: AnnualSeries[] = selected
-    ? [{ label: selected.name, color: selected.color, values: getMonthlyValues(query.data, selected.id, view) }]
+    ? [
+        { label: selected.name, color: selected.color, values: getMonthlyValues(query.data, selected.id, view) },
+        ...getPreviousYearSeries(previousYear.data, selected.id, view, year - 1),
+      ]
     : [];
-  const previousValues = getMonthlyValues(previousYear.data, selected?.id, view);
-  const hasPreviousYear = view === 'consumption' && previousValues.some((value) => value !== null);
-  if (selected && hasPreviousYear) {
-    series.push({
-      label: String(year - 1),
-      color: 'var(--muted-foreground)',
-      values: previousValues,
-      isReference: true,
-    });
-  }
+  const hasPreviousYear = series.some((item) => item.isReference);
   return (
     <Card
       role='region'
@@ -103,12 +97,12 @@ interface ComparisonErrorProps {
 /** Offers to load the previous year again; the chart of the selected year stays usable. */
 function ComparisonError({ year, onRetry }: ComparisonErrorProps) {
   return (
-    <p className='flex flex-wrap items-center gap-2 text-sm' role='status'>
+    <output className='flex flex-wrap items-center gap-2 text-sm'>
       <span className='text-muted-foreground'>Could not load {year} for comparison.</span>
       <Button size='sm' variant='outline' onClick={onRetry}>
         Try again
       </Button>
-    </p>
+    </output>
   );
 }
 
@@ -124,8 +118,22 @@ function getResources(rows: ConsumptionMonth[] = []) {
   ].sort((left, right) => left.name.localeCompare(right.name) || String(left.id).localeCompare(String(right.id)));
 }
 
+/** The dashed comparison line; empty for meter readings and for a previous year without consumption. */
+function getPreviousYearSeries(
+  rows: ConsumptionMonth[] | undefined,
+  resourceId: string,
+  view: ConsumptionView,
+  year: number,
+): AnnualSeries[] {
+  const values = getMonthlyValues(rows, resourceId, view);
+  if (view !== 'consumption' || values.every((value) => value === null)) {
+    return [];
+  }
+  return [{ label: String(year), color: 'var(--muted-foreground)', values, isReference: true }];
+}
+
 /** Values of a resource from January to December; `null` for months without one. */
-function getMonthlyValues(rows: ConsumptionMonth[] | undefined, resourceId: string | undefined, view: ConsumptionView) {
+function getMonthlyValues(rows: ConsumptionMonth[] | undefined, resourceId: string, view: ConsumptionView) {
   return months.map((_, monthIndex) => {
     const row = rows?.find((item) => item.resourceId === resourceId && item.month === monthIndex + 1);
     const value = view === 'meter' ? row?.meterReading : row?.value;

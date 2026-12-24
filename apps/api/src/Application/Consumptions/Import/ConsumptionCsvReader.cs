@@ -121,11 +121,7 @@ public static class ConsumptionCsvReader
             errors.Add($"{ConsumptionCsvColumns.StartsNewMeterSegment} requires an {nameof(ConsumptionValueType.Absolute)} meter reading");
         }
 
-        var resource = GetText(ConsumptionCsvColumns.Resource);
-        if (resource is null)
-        {
-            errors.Add($"{ConsumptionCsvColumns.Resource} is missing");
-        }
+        var resource = ParseResource(GetText(ConsumptionCsvColumns.Resource), errors);
 
         var description = GetText(ConsumptionCsvColumns.Description);
         if (description?.Length > ConsumptionValidationRules.DescriptionMaximumLength)
@@ -150,6 +146,16 @@ public static class ConsumptionCsvReader
             value.Value,
             startsNewMeterSegment.Value,
             description);
+    }
+
+    private static string? ParseResource(string? value, List<string> errors)
+    {
+        if (value is null)
+        {
+            errors.Add($"{ConsumptionCsvColumns.Resource} is missing");
+        }
+
+        return value;
     }
 
     private static DateTime? ParseDate(string? value, List<string> errors)

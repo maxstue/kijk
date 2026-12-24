@@ -64,7 +64,8 @@ public class ResourcesEndpoints : IEndpointGroup
     /// </summary>
     /// <param name="handler">The handler.</param>
     /// <param name="cancellationToken">The request cancellation token.</param>
-    /// <param name="query">Search, sorting and paging.</param>
+    /// <param name="query">Search and sorting.</param>
+    /// <param name="paging">The requested page.</param>
     /// <returns>The result, or a problem response on failure.</returns>
     private static async Task<Results<Ok<PageResponse<ResourceResponse>>, ProblemHttpResult>> List(
         ListHandler handler,

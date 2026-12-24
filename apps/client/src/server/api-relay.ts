@@ -57,12 +57,7 @@ export async function forwardApiRequest(request: Request, options: RelayOptions)
   }
 
   const headers = new Headers({ Authorization: `Bearer ${options.token}` });
-  for (const name of forwardedRequestHeaders) {
-    const value = request.headers.get(name);
-    if (value) {
-      headers.set(name, value);
-    }
-  }
+  copyHeaders(request.headers, headers, forwardedRequestHeaders);
 
   let tooLarge = false;
   let body: ReadableStream<Uint8Array> | undefined;
@@ -70,20 +65,9 @@ export async function forwardApiRequest(request: Request, options: RelayOptions)
     if (Number(request.headers.get('content-length')) > maxUploadBytes) {
       return apiProblem(request, 413, 'The upload exceeds the 16 MiB request limit. Please choose a smaller file.');
     }
-    let length = 0;
-    body = request.body.pipeThrough(
-      new TransformStream<Uint8Array, Uint8Array>({
-        transform(chunk, controller) {
-          length += chunk.byteLength;
-          if (length > maxUploadBytes) {
-            tooLarge = true;
-            controller.error(new RangeError('Upload too large'));
-            return;
-          }
-          controller.enqueue(chunk);
-        },
-      }),
-    );
+    body = limitBody(request.body, () => {
+      tooLarge = true;
+    });
   }
 
   const signal = AbortSignal.any([request.signal, AbortSignal.timeout(60_000)]);
@@ -97,12 +81,7 @@ export async function forwardApiRequest(request: Request, options: RelayOptions)
       signal,
     } as RequestInit);
     const responseHeaders = new Headers({ 'Cache-Control': 'no-store' });
-    for (const name of forwardedResponseHeaders) {
-      const value = response.headers.get(name);
-      if (value) {
-        responseHeaders.set(name, value);
-      }
-    }
+    copyHeaders(response.headers, responseHeaders, forwardedResponseHeaders);
     return new Response(response.body, { status: response.status, headers: responseHeaders });
   } catch {
     if (tooLarge) {
@@ -113,6 +92,34 @@ export async function forwardApiRequest(request: Request, options: RelayOptions)
     }
     return apiProblem(request, 502, 'We could not reach the service. Please try again shortly.');
   }
+}
+
+/** Copies only the allowlisted headers. */
+function copyHeaders(source: Headers, target: Headers, names: readonly string[]) {
+  for (const name of names) {
+    const value = source.get(name);
+    if (value) {
+      target.set(name, value);
+    }
+  }
+}
+
+/** Aborts the stream above the upload limit, also when the content length is missing or wrong. */
+function limitBody(body: ReadableStream<Uint8Array>, onTooLarge: () => void) {
+  let length = 0;
+  return body.pipeThrough(
+    new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, controller) {
+        length += chunk.byteLength;
+        if (length > maxUploadBytes) {
+          onTooLarge();
+          controller.error(new RangeError('Upload too large'));
+          return;
+        }
+        controller.enqueue(chunk);
+      },
+    }),
+  );
 }
 
 function createApiTarget(apiUrl: string, requestUrl: URL) {

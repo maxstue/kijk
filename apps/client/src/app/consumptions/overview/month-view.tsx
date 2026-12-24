@@ -35,6 +35,18 @@ export function ConsumptionMonthView({ consumptions, month, resourceId, year }: 
     .toSorted((left, right) => left.resource.name.localeCompare(right.resource.name));
   const allOpen = stats.length > 0 && stats.every((item) => openIds.has(item.resource.id));
 
+  function setOpen(id: string, open: boolean) {
+    setOpenIds((ids) => {
+      const next = new Set(ids);
+      if (open) {
+        next.add(id);
+      } else {
+        next.delete(id);
+      }
+      return next;
+    });
+  }
+
   return (
     <section aria-label='Monthly overview' className='space-y-2'>
       <div className='flex justify-end'>
@@ -65,13 +77,7 @@ export function ConsumptionMonthView({ consumptions, month, resourceId, year }: 
                 previousYearLabel={formatMonthYear(year - 1, monthNumber)}
                 open={openIds.has(item.resource.id)}
                 stats={item}
-                onOpenChange={(open) =>
-                  setOpenIds((ids) =>
-                    open
-                      ? new Set([...ids, item.resource.id])
-                      : new Set([...ids].filter((id) => id !== item.resource.id)),
-                  )
-                }
+                onOpenChange={(open) => setOpen(item.resource.id, open)}
               />
             </li>
           ))}
