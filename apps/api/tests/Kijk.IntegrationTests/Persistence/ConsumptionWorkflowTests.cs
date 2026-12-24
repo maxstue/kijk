@@ -1,7 +1,7 @@
 using Kijk.Application.Consumptions.Delete;
 using Kijk.Application.Consumptions.Export;
 using Kijk.Application.Consumptions.List;
-using Kijk.Application.Consumptions.Record;
+using Kijk.Application.Consumptions.RecordReadings;
 using Kijk.Application.Consumptions.Statistics;
 using Kijk.Application.Consumptions.Update;
 using Kijk.Domain.Entities;
@@ -32,9 +32,9 @@ public partial class ConsumptionWorkflowTests
         var fixture = await CreateFixtureAsync(dbContext);
         var create = CreateHandler(dbContext, fixture.CurrentUser, TimeProvider.System);
 
-        await CreateAsync(create, "Earlier", 10m, CreateConsumptionValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 9, 1));
-        await CreateAsync(create, "Later", 20m, CreateConsumptionValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 9, 20));
-        await CreateAsync(create, "Other month", 30m, CreateConsumptionValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 10, 1));
+        await CreateAsync(create, "Earlier", 10m, MeterReadingValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 9, 1));
+        await CreateAsync(create, "Later", 20m, MeterReadingValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 9, 20));
+        await CreateAsync(create, "Other month", 30m, MeterReadingValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 10, 1));
 
         var result = await new ExportHandler(dbContext, fixture.CurrentUser)
             .MonthAsync(2026, "september", CancellationToken.None);
@@ -55,9 +55,9 @@ public partial class ConsumptionWorkflowTests
         var fixture = await CreateFixtureAsync(dbContext);
         var create = CreateHandler(dbContext, fixture.CurrentUser, TimeProvider.System);
 
-        await CreateAsync(create, "Last year", 10m, CreateConsumptionValueTypes.Relative, fixture.Resource.Id, UtcDate(2025, 12, 31));
-        await CreateAsync(create, "Earlier", 10m, CreateConsumptionValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 9, 1));
-        await CreateAsync(create, "Later", 20m, CreateConsumptionValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 9, 20));
+        await CreateAsync(create, "Last year", 10m, MeterReadingValueTypes.Relative, fixture.Resource.Id, UtcDate(2025, 12, 31));
+        await CreateAsync(create, "Earlier", 10m, MeterReadingValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 9, 1));
+        await CreateAsync(create, "Later", 20m, MeterReadingValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 9, 20));
 
         var result = await new ListHandler(dbContext, fixture.CurrentUser)
             .HandleAsync(2026, CancellationToken.None);
@@ -107,10 +107,10 @@ public partial class ConsumptionWorkflowTests
         var clock = new MutableTimeProvider(new DateTimeOffset(2026, 9, 8, 12, 0, 0, TimeSpan.Zero));
         var create = CreateHandler(dbContext, fixture.CurrentUser, clock);
 
-        await CreateAsync(create, "January baseline", 1_000m, CreateConsumptionValueTypes.Absolute, fixture.Resource.Id, UtcDate(2024, 1, 1));
-        await CreateAsync(create, "January relative", 20m, CreateConsumptionValueTypes.Relative, fixture.Resource.Id, UtcDate(2024, 1, 10));
-        await CreateAsync(create, "January reading", 1_060m, CreateConsumptionValueTypes.Absolute, fixture.Resource.Id, UtcDate(2024, 1, 20));
-        await CreateAsync(create, "February relative", 30m, CreateConsumptionValueTypes.Relative, fixture.Resource.Id, UtcDate(2024, 2, 10));
+        await CreateAsync(create, "January baseline", 1_000m, MeterReadingValueTypes.Absolute, fixture.Resource.Id, UtcDate(2024, 1, 1));
+        await CreateAsync(create, "January relative", 20m, MeterReadingValueTypes.Relative, fixture.Resource.Id, UtcDate(2024, 1, 10));
+        await CreateAsync(create, "January reading", 1_060m, MeterReadingValueTypes.Absolute, fixture.Resource.Id, UtcDate(2024, 1, 20));
+        await CreateAsync(create, "February relative", 30m, MeterReadingValueTypes.Relative, fixture.Resource.Id, UtcDate(2024, 2, 10));
 
         var result = await new StatisticsHandler(dbContext, fixture.CurrentUser)
             .HandleAsync(2024, "January", CancellationToken.None);
@@ -130,11 +130,11 @@ public partial class ConsumptionWorkflowTests
         var fixture = await CreateFixtureAsync(dbContext);
         var clock = new MutableTimeProvider(new DateTimeOffset(2026, 9, 8, 12, 0, 0, TimeSpan.Zero));
         var create = CreateHandler(dbContext, fixture.CurrentUser, clock);
-        await CreateAsync(create, "Last January", 25m, CreateConsumptionValueTypes.Relative, fixture.Resource.Id, UtcDate(2025, 1, 31));
-        await CreateAsync(create, "December", 10m, CreateConsumptionValueTypes.Relative, fixture.Resource.Id, UtcDate(2025, 12, 1));
-        await CreateAsync(create, "January", 30m, CreateConsumptionValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 1, 1));
-        await CreateAsync(create, "February", 40m, CreateConsumptionValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 2, 1));
-        await CreateAsync(create, "March", 45m, CreateConsumptionValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 3, 1));
+        await CreateAsync(create, "Last January", 25m, MeterReadingValueTypes.Relative, fixture.Resource.Id, UtcDate(2025, 1, 31));
+        await CreateAsync(create, "December", 10m, MeterReadingValueTypes.Relative, fixture.Resource.Id, UtcDate(2025, 12, 1));
+        await CreateAsync(create, "January", 30m, MeterReadingValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 1, 1));
+        await CreateAsync(create, "February", 40m, MeterReadingValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 2, 1));
+        await CreateAsync(create, "March", 45m, MeterReadingValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 3, 1));
 
         var result = await new StatisticsHandler(dbContext, fixture.CurrentUser).HandleAsync(2026, month, CancellationToken.None);
 
@@ -164,10 +164,10 @@ public partial class ConsumptionWorkflowTests
         var clock = new MutableTimeProvider(new DateTimeOffset(2026, 9, 8, 12, 0, 0, TimeSpan.Zero));
         var create = CreateHandler(dbContext, fixture.CurrentUser, clock);
 
-        await CreateAsync(create, "Start", 55_831m, CreateConsumptionValueTypes.Absolute, car.Id, UtcDate(2026, 1, 1));
-        await CreateAsync(create, "January", 57_169m, CreateConsumptionValueTypes.Absolute, car.Id, UtcDate(2026, 1, 31));
-        await CreateAsync(create, "February", 58_248m, CreateConsumptionValueTypes.Absolute, car.Id, UtcDate(2026, 2, 28));
-        await CreateAsync(create, "March", 59_342m, CreateConsumptionValueTypes.Absolute, car.Id, UtcDate(2026, 3, 31));
+        await CreateAsync(create, "Start", 55_831m, MeterReadingValueTypes.Absolute, car.Id, UtcDate(2026, 1, 1));
+        await CreateAsync(create, "January", 57_169m, MeterReadingValueTypes.Absolute, car.Id, UtcDate(2026, 1, 31));
+        await CreateAsync(create, "February", 58_248m, MeterReadingValueTypes.Absolute, car.Id, UtcDate(2026, 2, 28));
+        await CreateAsync(create, "March", 59_342m, MeterReadingValueTypes.Absolute, car.Id, UtcDate(2026, 3, 31));
 
         var result = await new StatisticsHandler(dbContext, fixture.CurrentUser)
             .HandleAsync(2026, "March", CancellationToken.None);
@@ -195,14 +195,14 @@ public partial class ConsumptionWorkflowTests
         var firstOccurrence = new DateTimeOffset(2026, 9, 8, 12, 0, 0, TimeSpan.Zero);
         var clock = new MutableTimeProvider(firstOccurrence);
         var create = CreateHandler(dbContext, fixture.CurrentUser, clock);
-        await CreateAsync(create, "Below limit", 30m, CreateConsumptionValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 9, 1));
+        await CreateAsync(create, "Below limit", 30m, MeterReadingValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 9, 1));
         await Assert.That(limit.LastOccurrence).IsNull();
 
-        await CreateAsync(create, "Cross limit", 25m, CreateConsumptionValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 9, 2));
+        await CreateAsync(create, "Cross limit", 25m, MeterReadingValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 9, 2));
         await Assert.That(limit.LastOccurrence).IsEqualTo(firstOccurrence.UtcDateTime);
 
         clock.UtcNow = firstOccurrence.AddHours(1);
-        await CreateAsync(create, "Remain above", 10m, CreateConsumptionValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 9, 3));
+        await CreateAsync(create, "Remain above", 10m, MeterReadingValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 9, 3));
         await Assert.That(limit.LastOccurrence).IsEqualTo(firstOccurrence.UtcDateTime);
 
         var crossingEntry = await dbContext.Consumptions.SingleAsync(item => item.Name == "Cross limit");
@@ -211,7 +211,7 @@ public partial class ConsumptionWorkflowTests
 
         var secondOccurrence = firstOccurrence.AddHours(2);
         clock.UtcNow = secondOccurrence;
-        await CreateAsync(create, "Cross again", 15m, CreateConsumptionValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 9, 4));
+        await CreateAsync(create, "Cross again", 15m, MeterReadingValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 9, 4));
         await Assert.That(limit.LastOccurrence).IsEqualTo(secondOccurrence.UtcDateTime);
     }
 
@@ -222,10 +222,10 @@ public partial class ConsumptionWorkflowTests
         var fixture = await CreateFixtureAsync(dbContext);
         var clock = new MutableTimeProvider(new DateTimeOffset(2026, 9, 8, 12, 0, 0, TimeSpan.Zero));
         var create = CreateHandler(dbContext, fixture.CurrentUser, clock);
-        await CreateAsync(create, "Old baseline", 1_000m, CreateConsumptionValueTypes.Absolute, fixture.Resource.Id, UtcDate(2025, 12, 1));
-        await CreateAsync(create, "Old usage", 1_060m, CreateConsumptionValueTypes.Absolute, fixture.Resource.Id, UtcDate(2025, 12, 20));
-        await CreateAsync(create, "Current usage", 1_080m, CreateConsumptionValueTypes.Absolute, fixture.Resource.Id, UtcDate(2026, 9, 1));
-        await CreateAsync(create, "Future usage", 500m, CreateConsumptionValueTypes.Relative, fixture.Resource.Id, UtcDate(2027, 1, 1));
+        await CreateAsync(create, "Old baseline", 1_000m, MeterReadingValueTypes.Absolute, fixture.Resource.Id, UtcDate(2025, 12, 1));
+        await CreateAsync(create, "Old usage", 1_060m, MeterReadingValueTypes.Absolute, fixture.Resource.Id, UtcDate(2025, 12, 20));
+        await CreateAsync(create, "Current usage", 1_080m, MeterReadingValueTypes.Absolute, fixture.Resource.Id, UtcDate(2026, 9, 1));
+        await CreateAsync(create, "Future usage", 500m, MeterReadingValueTypes.Relative, fixture.Resource.Id, UtcDate(2027, 1, 1));
 
         var result = await new Kijk.Application.Limits.Create.CreateHandler(
                 dbContext, fixture.CurrentUser, clock,
@@ -278,11 +278,11 @@ public partial class ConsumptionWorkflowTests
         var clock = new MutableTimeProvider(DateTimeOffset.UtcNow);
         var create = CreateHandler(dbContext, fixture.CurrentUser, clock);
 
-        await CreateAsync(create, "Baseline", 1_000m, CreateConsumptionValueTypes.Absolute, fixture.Resource.Id, UtcDate(2026, 9, 1));
-        await CreateAsync(create, "Later reading", 1_100m, CreateConsumptionValueTypes.Absolute, fixture.Resource.Id, UtcDate(2026, 9, 20));
+        await CreateAsync(create, "Baseline", 1_000m, MeterReadingValueTypes.Absolute, fixture.Resource.Id, UtcDate(2026, 9, 1));
+        await CreateAsync(create, "Later reading", 1_100m, MeterReadingValueTypes.Absolute, fixture.Resource.Id, UtcDate(2026, 9, 20));
         await AssertCalculatedAsync(dbContext, "Later reading", 100m);
 
-        await CreateAsync(create, "Intervening usage", 30m, CreateConsumptionValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 9, 10));
+        await CreateAsync(create, "Intervening usage", 30m, MeterReadingValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 9, 10));
         await AssertCalculatedAsync(dbContext, "Later reading", 70m);
 
         var relative = await dbContext.Consumptions.SingleAsync(item => item.Name == "Intervening usage");
@@ -298,24 +298,31 @@ public partial class ConsumptionWorkflowTests
         await AssertCalculatedAsync(dbContext, "Later reading", 100m);
     }
 
-    private static RecordHandler CreateHandler(AppDbContext dbContext, CurrentUser currentUser, TimeProvider timeProvider) =>
-        new(dbContext, currentUser, timeProvider, NullLogger<RecordHandler>.Instance);
+    private static EntryRecorder CreateHandler(AppDbContext dbContext, CurrentUser currentUser, TimeProvider timeProvider) =>
+        new(dbContext, new RecordReadingsHandler(dbContext, currentUser, timeProvider, NullLogger<RecordReadingsHandler>.Instance));
 
     private static DateTime UtcDate(int year, int month, int day) => new(year, month, day, 0, 0, 0, DateTimeKind.Utc);
 
     private static async Task CreateAsync(
-        RecordHandler handler,
+        EntryRecorder recorder,
         string name,
         decimal value,
-        CreateConsumptionValueTypes valueType,
+        MeterReadingValueTypes valueType,
         Guid resourceId,
         DateTime date)
     {
-        var result = await handler.HandleAsync(
-            new CreateConsumptionRequest(name, value, valueType, resourceId, date),
+        var result = await recorder.Handler.HandleAsync(
+            new RecordReadingsRequest(date, [new MeterReadingRequest(resourceId, value, ValueType: valueType)]),
             CancellationToken.None);
         await Assert.That(result.IsSuccess).IsTrue();
+
+        // New entries carry the name of their resource; the tests tell them apart by an own one.
+        var entry = await recorder.DbContext.Consumptions.SingleAsync(item => item.Id == result.Value.Single().Id);
+        entry.Name = name;
+        await recorder.DbContext.SaveChangesAsync();
     }
+
+    private sealed record EntryRecorder(AppDbContext DbContext, RecordReadingsHandler Handler);
 
     private static async Task AssertCalculatedAsync(AppDbContext dbContext, string name, decimal expected)
     {

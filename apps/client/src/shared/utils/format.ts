@@ -11,6 +11,17 @@ export function formatStringToCurrency(value: string | number) {
   return currencyFormatter.format(amount);
 }
 
+const unitPriceFormatter = new Intl.NumberFormat('de-DE', {
+  currency: 'EUR',
+  maximumFractionDigits: 4,
+  style: 'currency',
+});
+
+/** Formats a price per unit; small prices, e.g. of a liter of water, keep up to four decimal places. */
+export function formatUnitPrice(value: number) {
+  return unitPriceFormatter.format(value);
+}
+
 /** Name of an account with the last four characters of its IBAN, e.g. "Checking (…1234)". */
 export function accountLabel(account: { name: string; ibanLast4?: string | null }) {
   return account.ibanLast4 ? `${account.name} (…${account.ibanLast4})` : account.name;
@@ -23,6 +34,11 @@ const shortMonthFormatter = new Intl.DateTimeFormat(undefined, { month: 'short',
 /** Formats a date-only API value in local calendar time without shifting its calendar day. */
 export function formatCalendarDate(value: string) {
   return calendarDateFormatter.format(new Date(`${value}T00:00:00`));
+}
+
+/** Formats the day of an entry; the API stores it as midnight UTC, which must not shift it. */
+export function formatEntryDate(value: string) {
+  return formatCalendarDate(value.slice(0, 10));
 }
 
 /** Formats an API timestamp in the browser's locale and timezone. */

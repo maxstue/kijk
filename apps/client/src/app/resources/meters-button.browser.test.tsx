@@ -39,8 +39,7 @@ test('adds, renames and archives the meters of one resource', async () => {
     </QueryClientProvider>,
   );
 
-  const openButton = screen.getByRole('button', { name: 'Meters of Water' });
-  await expect.element(openButton).toHaveTextContent('1');
+  const openButton = screen.getByRole('button', { name: '1 meter, Water' });
   await openButton.click();
   await expect.element(screen.getByText('Unnamed meter')).toBeVisible();
   await expect.element(screen.getByText('Boiler')).not.toBeInTheDocument();
@@ -80,7 +79,20 @@ test('shows the number of meters without the permission to manage them', async (
     </QueryClientProvider>,
   );
 
-  const button = screen.getByRole('button', { name: 'Meters of Water' });
-  await expect.element(button).toHaveTextContent('1');
+  const button = screen.getByRole('button', { name: '1 meter, Water' });
+  await expect.element(button).toBeVisible();
   await expect.element(button).toBeDisabled();
+});
+
+test('offers to add a meter when the resource has none', async () => {
+  worker.use(http.get(url, () => HttpResponse.json([])));
+  const screen = await render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ResourceMetersButton canManage resource={water} />
+    </QueryClientProvider>,
+  );
+
+  await screen.getByRole('button', { name: 'Add meter, Water' }).click();
+
+  await expect.element(screen.getByRole('heading', { name: 'Water meters' })).toBeVisible();
 });

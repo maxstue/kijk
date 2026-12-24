@@ -30,11 +30,10 @@ test('shows annual area series with selected month highlighting and limit bounda
   const plotBox = await consumptions.getByRole('img').boundingBox();
   const sectionBox = await consumptions.boundingBox();
   expect(plotBox!.width).toBeGreaterThan(sectionBox!.width * 0.8);
-  await expect(consumptions.getByRole('button', { name: 'Meter reading', exact: true })).toHaveAttribute(
+  await expect(consumptions.getByRole('button', { name: 'Consumption (diff)', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
-  await consumptions.getByRole('button', { name: 'Consumption (diff)', exact: true }).click();
   const table = consumptions.getByRole('table');
   await expect(table.getByRole('row')).toHaveCount(13);
   await expect(
@@ -392,7 +391,7 @@ test('keeps month navigation free of skeleton flashes and aligns the lower cards
   await page.evaluate(() => (Reflect.get(window, 'skeletonObserver') as MutationObserver).disconnect());
 });
 
-test('switches between meter readings and monthly consumption without fetching again', async ({
+test('switches between monthly consumption and meter readings without fetching again', async ({
   page,
   upstreamRequests,
 }) => {
@@ -401,16 +400,16 @@ test('switches between meter readings and monthly consumption without fetching a
   await expect(section.getByRole('img', { name: 'January to December 2025, kWh' })).toBeVisible();
   const september = section.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Sep', exact: true }) });
   const january = section.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Jan', exact: true }) });
-  await expect(section.getByRole('button', { name: 'Meter reading', exact: true })).toHaveAttribute(
+  await expect(section.getByRole('button', { name: 'Consumption (diff)', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
-  await expect(september.getByRole('cell')).toHaveText('1,080');
-  await expect(january.getByRole('cell')).toHaveText('1,000');
-  await expect(section.getByRole('status')).toHaveCount(0);
-  await section.getByRole('button', { name: 'Consumption (diff)', exact: true }).click();
   await expect(september.getByRole('cell')).toHaveText('18');
   await expect(january.getByRole('cell')).toHaveText('0');
+  await expect(section.getByRole('status')).toHaveCount(0);
+  await section.getByRole('button', { name: 'Meter reading', exact: true }).click();
+  await expect(september.getByRole('cell')).toHaveText('1,080');
+  await expect(january.getByRole('cell')).toHaveText('1,000');
   const requests = (await upstreamRequests()).filter((item) => item.path.endsWith('/dashboard/consumptions'));
   expect(requests).toHaveLength(1);
   expect(new URLSearchParams(requests[0]!.search).get('year')).toBe('2025');

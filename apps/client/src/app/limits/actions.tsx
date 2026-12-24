@@ -2,7 +2,14 @@ import type { Limit } from '@kijk/api/limits/types';
 import { AlertDialog } from '@kijk/ui/components/alert-dialog';
 import { Button } from '@kijk/ui/components/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@kijk/ui/components/dialog';
-import { EditIcon, History, Trash2 } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@kijk/ui/components/dropdown-menu';
+import { History, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 
 import { LimitDeleteContent } from './delete-content';
 import { LimitForm } from './form';
@@ -14,38 +21,42 @@ export function LimitActions({ limit, canPlan, onAction }: LimitActionsProps) {
   const permissionHint = canPlan ? undefined : 'Your role in this space does not allow planning limits';
 
   return (
-    <div className='flex flex-wrap items-center gap-2 sm:flex-nowrap'>
-      <Button
-        variant='outline'
-        size='sm'
-        aria-haspopup='dialog'
-        onClick={() => onAction({ id: limit.id, action: 'history' })}
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            aria-label={`Actions for ${limit.name}`}
+            className='text-muted-foreground'
+            size='icon-sm'
+            title='Actions'
+            variant='ghost'
+          />
+        }
       >
-        <History data-icon='inline-start' /> History
-      </Button>
-      <Button
-        disabled={!canPlan}
-        title={permissionHint}
-        aria-label='Edit limit'
-        aria-haspopup='dialog'
-        size='icon-sm'
-        variant='outline'
-        onClick={() => onAction({ id: limit.id, action: 'edit' })}
-      >
-        <EditIcon />
-      </Button>
-      <Button
-        disabled={!canPlan}
-        title={permissionHint}
-        aria-label='Delete limit'
-        aria-haspopup='dialog'
-        size='icon-sm'
-        variant='destructive'
-        onClick={() => onAction({ id: limit.id, action: 'delete' })}
-      >
-        <Trash2 />
-      </Button>
-    </div>
+        <MoreHorizontal />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align='end' className='w-44'>
+        <DropdownMenuItem onClick={() => onAction({ id: limit.id, action: 'history' })}>
+          <History /> History
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          disabled={!canPlan}
+          title={permissionHint}
+          onClick={() => onAction({ id: limit.id, action: 'edit' })}
+        >
+          <Pencil /> Edit
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          disabled={!canPlan}
+          title={permissionHint}
+          variant='destructive'
+          onClick={() => onAction({ id: limit.id, action: 'delete' })}
+        >
+          <Trash2 /> Delete
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 

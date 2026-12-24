@@ -1977,84 +1977,6 @@
             "Bearer": [ ]
           }
         ]
-      },
-      "post": {
-        "tags": [
-          "Consumptions"
-        ],
-        "summary": "Creates a new consumption",
-        "operationId": "Consumptions.Record",
-        "parameters": [
-          {
-            "name": "spaceId",
-            "in": "path",
-            "description": "The space the request works on.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateConsumptionRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ConsumptionResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
-                }
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/401"
-          },
-          "403": {
-            "$ref": "#/components/responses/403"
-          },
-          "429": {
-            "$ref": "#/components/responses/429"
-          },
-          "500": {
-            "$ref": "#/components/responses/500"
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
       }
     },
     "/api/spaces/{spaceId}/consumptions/statistics": {
@@ -2260,6 +2182,316 @@
                 }
               }
             }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/spaces/{spaceId}/costs": {
+      "get": {
+        "tags": [
+          "Costs"
+        ],
+        "summary": "Gets the costs of all resources with the consumption of their months",
+        "operationId": "Costs.List",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "in": "path",
+            "description": "The space the request works on.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CostResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Costs"
+        ],
+        "summary": "Adds the cost of a resource for one or more months",
+        "operationId": "Costs.Create",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "in": "path",
+            "description": "The space the request works on.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCostRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/spaces/{spaceId}/costs/{id}": {
+      "put": {
+        "tags": [
+          "Costs"
+        ],
+        "summary": "Changes period, amount and note of a cost",
+        "operationId": "Costs.Update",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "in": "path",
+            "description": "The space the request works on.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCostRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Costs"
+        ],
+        "summary": "Deletes a cost",
+        "operationId": "Costs.Delete",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "in": "path",
+            "description": "The space the request works on.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
           },
           "401": {
             "$ref": "#/components/responses/401"
@@ -8210,6 +8442,66 @@
         ],
         "description": "Describes how a consumption value was entered."
       },
+      "CostResponse": {
+        "required": [
+          "id",
+          "resource",
+          "firstMonth",
+          "lastMonth",
+          "amount",
+          "note",
+          "consumption"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The cost id.",
+            "format": "uuid"
+          },
+          "resource": {
+            "description": "The paid resource.",
+            "$ref": "#/components/schemas/ConsumptionResourceResponse"
+          },
+          "firstMonth": {
+            "type": "string",
+            "description": "The first day of the first month.",
+            "format": "date"
+          },
+          "lastMonth": {
+            "type": "string",
+            "description": "The first day of the last month.",
+            "format": "date"
+          },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The paid amount in EUR.",
+            "format": "double"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "An optional note."
+          },
+          "consumption": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "The consumption of the resource in these months, in its unit; `null` until the entries cover the whole\nperiod, because an average price of the bill would be too high.",
+            "format": "double"
+          }
+        },
+        "description": "What the space paid for a resource in one or more whole months."
+      },
       "CreateAccountRequest": {
         "required": [
           "name",
@@ -8256,68 +8548,49 @@
         },
         "description": "Request for creating a custom category."
       },
-      "CreateConsumptionRequest": {
+      "CreateCostRequest": {
         "required": [
-          "name",
-          "value",
-          "valueType",
           "resourceId",
-          "date"
+          "firstMonth",
+          "lastMonth",
+          "amount",
+          "note"
         ],
         "type": "object",
         "properties": {
-          "name": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "description": "The display name; the name of the resource when omitted."
+          "resourceId": {
+            "type": "string",
+            "description": "The paid resource.",
+            "format": "uuid"
           },
-          "value": {
+          "firstMonth": {
+            "type": "string",
+            "description": "A day in the first month.",
+            "format": "date"
+          },
+          "lastMonth": {
+            "type": "string",
+            "description": "A day in the last month; the same month as FirstMonth for a monthly bill.",
+            "format": "date"
+          },
+          "amount": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
               "number",
               "string"
             ],
-            "description": "The entered value.",
+            "description": "The paid amount in EUR.",
             "format": "double"
           },
-          "valueType": {
-            "description": "Whether Value is a meter reading or the consumed amount.",
-            "$ref": "#/components/schemas/CreateConsumptionValueTypes"
-          },
-          "resourceId": {
-            "type": "string",
-            "description": "The consumed resource.",
-            "format": "uuid"
-          },
-          "date": {
-            "type": "string",
-            "description": "The consumption date.",
-            "format": "date-time"
-          },
-          "startsNewMeterSegment": {
-            "type": "boolean",
-            "description": "Whether a meter reading starts a new segment, e.g. after a meter replacement.",
-            "default": false
-          },
-          "meterId": {
+          "note": {
             "type": [
               "null",
               "string"
             ],
-            "description": "The meter; optional while the resource has at most one active meter.",
-            "format": "uuid"
+            "description": "An optional note."
           }
         },
-        "description": "The data of a new consumption."
-      },
-      "CreateConsumptionValueTypes": {
-        "enum": [
-          "Absolute",
-          "Relative"
-        ],
-        "description": "How the entered value of a consumption is interpreted."
+        "description": "The data of a new cost."
       },
       "CreateLimitRequest": {
         "required": [
@@ -10084,7 +10357,7 @@
               "number",
               "string"
             ],
-            "description": "The current reading; after a replacement the one of the new meter.",
+            "description": "The current reading, after a replacement the one of the new meter; or the consumed amount.",
             "format": "double"
           },
           "meterId": {
@@ -10105,9 +10378,21 @@
                 "$ref": "#/components/schemas/MeterReplacementRequest"
               }
             ]
+          },
+          "valueType": {
+            "description": "Whether Value is a meter reading or the consumed amount.",
+            "$ref": "#/components/schemas/MeterReadingValueTypes"
           }
         },
-        "description": "The reading of one meter."
+        "description": "The reading or consumed amount of one meter."
+      },
+      "MeterReadingValueTypes": {
+        "enum": [
+          "Absolute",
+          "Relative"
+        ],
+        "description": "How the entered value of a meter is interpreted.",
+        "default": "Absolute"
       },
       "MeterReplacementRequest": {
         "required": [
@@ -10638,7 +10923,7 @@
             "description": "One reading per meter."
           }
         },
-        "description": "The readings of several meters on one day."
+        "description": "The readings or consumed amounts of several meters on one day."
       },
       "ResourceResponse": {
         "required": [
@@ -11246,6 +11531,44 @@
           "Relative",
           null
         ]
+      },
+      "UpdateCostRequest": {
+        "required": [
+          "firstMonth",
+          "lastMonth",
+          "amount",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "firstMonth": {
+            "type": "string",
+            "description": "A day in the first month.",
+            "format": "date"
+          },
+          "lastMonth": {
+            "type": "string",
+            "description": "A day in the last month.",
+            "format": "date"
+          },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The paid amount in EUR.",
+            "format": "double"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "An optional note."
+          }
+        },
+        "description": "The new values of a cost. Its resource never changes."
       },
       "UpdateGuideRequest": {
         "type": "object",
@@ -11913,6 +12236,9 @@
     },
     {
       "name": "Consumptions"
+    },
+    {
+      "name": "Costs"
     },
     {
       "name": "Dashboard"

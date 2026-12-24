@@ -16,9 +16,9 @@ export function PrivacyDataProcessing() {
       <section className='space-y-3'>
         <h3 className='font-semibold'>Consumption, finances and bank imports</h3>
         <p>
-          We store the resources, meter readings, limits, categories, budgets, accounts and transactions you enter or
-          import. Transactions include dates, amounts, currency, counterparties, cleaned payment descriptions, status
-          and categories. For bank accounts we keep the account name and at most the last four IBAN characters.
+          We store the resources, meter readings, costs, limits, categories, budgets, accounts and transactions you
+          enter or import. Transactions include dates, amounts, currency, counterparties, cleaned payment descriptions,
+          status and categories. For bank accounts we keep the account name and at most the last four IBAN characters.
           Transactions can reveal information about health, religion, politics or union membership. We ask for explicit
           consent before the first bank import, use the data for your budgets and statistics, and stop bank imports if
           you withdraw consent. Previously imported transactions remain until you delete them or your account.

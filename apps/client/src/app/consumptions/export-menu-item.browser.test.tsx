@@ -1,5 +1,4 @@
 import * as consumptionsApi from '@kijk/api/consumptions/requests';
-import { type FileDownload } from '@kijk/api/consumptions/requests';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { toast } from 'sonner';
@@ -8,7 +7,6 @@ import { beforeEach, expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
 import { render as renderInSpace } from '@/test/render-space';
 
-import { ConsumptionExportButton } from './export-button';
 import { ConsumptionExportMenuItem } from './export-menu-item';
 import { ConsumptionMoreActions } from './more-actions';
 
@@ -44,16 +42,17 @@ beforeEach(() => {
 
 test('downloads a single consumption through the API', async () => {
   exportSingle.mockResolvedValue({ blob: new Blob(['csv']), fileName: 'consumption.csv' });
-  const screen = await render(<ConsumptionExportButton consumptionId='consumption-42' />);
+  const screen = await render(<Menu />);
 
-  await screen.getByRole('button', { name: 'Export consumption' }).click();
+  await screen.getByRole('button', { name: 'More actions' }).click();
+  await screen.getByRole('menuitem', { name: 'Export entry' }).click();
 
   expect(exportSingle).toHaveBeenCalledWith('space', 'consumption-42');
 });
 
 test('downloads the selected month through the API', async () => {
   exportMonth.mockResolvedValue({ blob: new Blob(['csv']), fileName: 'consumptions-2026-09.csv' });
-  const screen = await render(<MonthMenu />);
+  const screen = await render(<Menu />);
 
   await screen.getByRole('button', { name: 'More actions' }).click();
   await screen.getByRole('menuitem', { name: 'Export month as CSV' }).click();
@@ -61,46 +60,37 @@ test('downloads the selected month through the API', async () => {
   expect(exportMonth).toHaveBeenCalledWith('space', 2026, 'september');
 });
 
-test('disables the actions of the menu and the single export without permission', async () => {
+test('disables the actions of the menu without permission', async () => {
   vi.mocked(useSpacePermission).mockReturnValue(false);
-  const screen = await render(
-    <>
-      <ConsumptionExportButton consumptionId='consumption-42' />
-      <MonthMenu />
-    </>,
-  );
-  await expect.element(screen.getByRole('button', { name: 'Export consumption', exact: true })).toBeDisabled();
+  const screen = await render(<Menu />);
   await screen.getByRole('button', { name: 'More actions' }).click();
-  for (const name of ['Add consumption', 'Import CSV', 'Export month as CSV']) {
+  for (const name of ['Import CSV', 'Export entry', 'Export month as CSV']) {
     await expect.element(screen.getByRole('menuitem', { name })).toHaveAttribute('aria-disabled', 'true');
   }
   expect(exportSingle).not.toHaveBeenCalled();
   expect(exportMonth).not.toHaveBeenCalled();
 });
 
-test('blocks duplicate exports while pending and allows retry after an error', async () => {
-  const pending = Promise.withResolvers<FileDownload>();
-  exportSingle.mockReturnValueOnce(pending.promise);
-  const screen = await render(<ConsumptionExportButton consumptionId='consumption-42' />);
-  const button = screen.getByRole('button', { name: 'Export consumption' });
-  await button.click();
-  await expect.element(button).toBeDisabled();
-  expect(exportSingle).toHaveBeenCalledTimes(1);
+test('reports a failed export after the menu closed', async () => {
+  exportSingle.mockRejectedValueOnce(new Error('Download unavailable'));
+  const screen = await render(<Menu />);
 
-  pending.reject(new Error('Download unavailable'));
-  await expect.element(button).toBeEnabled();
-  expect(toast.error).toHaveBeenCalledWith('Export failed', { description: 'Download unavailable' });
+  await screen.getByRole('button', { name: 'More actions' }).click();
+  await screen.getByRole('menuitem', { name: 'Export entry' }).click();
 
-  exportSingle.mockResolvedValueOnce({ blob: new Blob(['csv']), fileName: 'consumption.csv' });
-  await button.click();
-  await vi.waitFor(() => expect(downloadClick).toHaveBeenCalledTimes(1));
-  await expect.element(button).toBeEnabled();
+  await vi.waitFor(() =>
+    expect(toast.error).toHaveBeenCalledWith('Export failed', { description: 'Download unavailable' }),
+  );
+  expect(downloadClick).not.toHaveBeenCalled();
 });
 
-function MonthMenu() {
+function Menu() {
   return (
-    <ConsumptionMoreActions consumptions={[]}>
-      <ConsumptionExportMenuItem month='september' year={2026} />
+    <ConsumptionMoreActions>
+      <ConsumptionExportMenuItem target={{ consumptionId: 'consumption-42' }}>Export entry</ConsumptionExportMenuItem>
+      <ConsumptionExportMenuItem target={{ month: 'september', year: 2026 }}>
+        Export month as CSV
+      </ConsumptionExportMenuItem>
     </ConsumptionMoreActions>
   );
 }

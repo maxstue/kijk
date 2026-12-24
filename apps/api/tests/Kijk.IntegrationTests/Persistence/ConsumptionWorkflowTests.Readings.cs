@@ -1,5 +1,4 @@
 using Kijk.Application.Consumptions.List;
-using Kijk.Application.Consumptions.Record;
 using Kijk.Application.Consumptions.RecordReadings;
 using Kijk.Application.Consumptions.Shared;
 using Kijk.Domain.Entities;
@@ -85,16 +84,38 @@ public partial class ConsumptionWorkflowTests
     }
 
     [Test]
+    public async Task AnAmountCountsWithoutAReadingAndAddsToTheLastOne()
+    {
+        await using var dbContext = PostgreSqlTestDatabase.CreateDbContext();
+        var fixture = await CreateFixtureAsync(dbContext);
+        var read = Meter.Create(fixture.Space, fixture.Resource, "Read");
+        var unread = Meter.Create(fixture.Space, fixture.Resource, "Unread");
+        dbContext.AddRange(read, unread);
+        await dbContext.SaveChangesAsync();
+        await RecordReadingAsync(dbContext, fixture, 600m, UtcDate(2026, 10, 31), read.Id);
+
+        var result = await RecordReadingsAsync(
+            dbContext,
+            fixture,
+            new MeterReadingRequest(fixture.Resource.Id, 20m, read.Id, ValueType: MeterReadingValueTypes.Relative),
+            new MeterReadingRequest(fixture.Resource.Id, 5m, unread.Id, ValueType: MeterReadingValueTypes.Relative));
+
+        await Assert.That(result.Value.Select(item => (item.Meter.Name, item.CalculatedConsumption)))
+            .IsEquivalentTo(new (string?, decimal)[] { ("Read", 20m), ("Unread", 5m) });
+        dbContext.ChangeTracker.Clear();
+        var list = await new ListHandler(dbContext, fixture.CurrentUser).HandleAsync(2026, CancellationToken.None);
+        await Assert.That(list.Value.First(item => item.Meter.Id == read.Id).CalculatedMeterReading).IsEqualTo(620m);
+    }
+
+    [Test]
     public async Task EntriesWithoutANameUseTheOneOfTheResource()
     {
         await using var dbContext = PostgreSqlTestDatabase.CreateDbContext();
         var fixture = await CreateFixtureAsync(dbContext);
 
-        var result = await CreateHandler(dbContext, fixture.CurrentUser, MeterClock).HandleAsync(
-            new CreateConsumptionRequest(null, 5m, CreateConsumptionValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 11, 1)),
-            CancellationToken.None);
+        var result = await RecordReadingsAsync(dbContext, fixture, new MeterReadingRequest(fixture.Resource.Id, 5m));
 
-        await Assert.That(result.Value.Name).IsEqualTo(fixture.Resource.Name);
+        await Assert.That(result.Value.Single().Name).IsEqualTo(fixture.Resource.Name);
     }
 
     private static Task<Result<List<ConsumptionResponse>>> RecordReadingsAsync(

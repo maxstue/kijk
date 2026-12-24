@@ -1,58 +1,65 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as consumptionsOptions from '@kijk/api/consumptions/options';
+import * as metersOptions from '@kijk/api/meters/options';
+import * as resourcesOptions from '@kijk/api/resources/options';
 import { SpacePermissions } from '@kijk/api/spaces/permissions';
 import { Button } from '@kijk/ui/components/button';
+import { Checkbox } from '@kijk/ui/components/checkbox';
+import { DialogFooter } from '@kijk/ui/components/dialog';
 import { SpinnerIcon } from '@kijk/ui/components/icons';
-import { useMutation } from '@tanstack/react-query';
-import { Suspense, useState } from 'react';
-import { ErrorBoundary } from 'react-error-boundary';
-import { useForm } from 'react-hook-form';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@kijk/ui/components/select';
+import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useForm, useFormContext, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
-import {
-  ConsumptionDateField,
-  ConsumptionMeterField,
-  ConsumptionResetField,
-  ConsumptionResourceField,
-  ConsumptionRunningTotal,
-  ConsumptionValueField,
-  ConsumptionValueTypeField,
-} from '@/app/consumptions/form-fields';
+import { DatePicker } from '@/app/consumptions/date-picker';
+import { getSelectableMeters } from '@/app/consumptions/helpers';
 import type { ConsumptionUpdateFormSchema } from '@/app/consumptions/schemas';
-import { consumptionUpdateSchema } from '@/app/consumptions/schemas';
-import { Form, FormField } from '@/shared/components/form';
-import { Loader } from '@/shared/components/ui/loaders/loader';
+import { createUpdateSchema } from '@/app/consumptions/schemas';
+import { ValueField } from '@/app/consumptions/value-field';
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/shared/components/form';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
 import type { Consumption } from '@/shared/types/domain';
 import { ValueTypes } from '@/shared/types/domain';
+import { getMeterLabel } from '@/shared/utils/meters';
+
 interface Props {
-  consumptions: Consumption[];
   initialData: Consumption;
   onClose: () => void;
 }
 
 /** Form to edit a consumption, prefilled with `initialData`. */
-export function ConsumptionUpdateForm({ consumptions, onClose, initialData }: Props) {
+export function ConsumptionUpdateForm({ initialData, onClose }: Props) {
   const spaceId = useSpaceId();
   const canRecord = useSpacePermission(SpacePermissions.consumptions.record);
+  // The previous reading can be from any year.
+  const { data: consumptions } = useSuspenseQuery(consumptionsOptions.listQueryOptions(spaceId));
   const { isPending, mutate } = useMutation(consumptionsOptions.updateMutationOptions(spaceId));
 
   const [initialDate] = useState(() => (initialData.date ? new Date(initialData.date) : new Date()));
-  const form = useForm({
+  const form = useForm<ConsumptionUpdateFormSchema>({
     defaultValues: {
       id: initialData.id,
       date: initialDate,
       resourceId: initialData.resource.id,
       meterId: initialData.meter.id,
       value: Number(initialData.value),
-      valueType: initialData.valueType,
+      valueType: initialData.valueType ?? ValueTypes.ABSOLUTE,
       startsNewMeterSegment: initialData.startsNewMeterSegment,
     },
-    resolver: zodResolver(consumptionUpdateSchema),
+    resolver: zodResolver(createUpdateSchema(initialData, consumptions)),
   });
-
-  const handleError = () => toast('Error updating');
+  const valueType = useWatch({ control: form.control, name: 'valueType' });
 
   function onSubmit(data: ConsumptionUpdateFormSchema) {
     if (!canRecord) {
@@ -67,11 +74,9 @@ export function ConsumptionUpdateForm({ consumptions, onClose, initialData }: Pr
         id: data.id,
       },
       {
-        onError(error) {
-          toast.error(error.name, { description: error.message });
-        },
-        onSuccess() {
-          toast.success('Successfully updated');
+        onError: (error) => toast.error(error.name, { description: error.message }),
+        onSuccess: () => {
+          toast.success('Entry saved');
           onClose();
         },
       },
@@ -80,43 +85,146 @@ export function ConsumptionUpdateForm({ consumptions, onClose, initialData }: Pr
 
   return (
     <Form {...form}>
-      <form className='flex flex-col gap-4' onSubmit={form.handleSubmit(onSubmit, handleError)} noValidate>
-        <ErrorBoundary fallback={<div className='text-destructive-foreground'>Error loading resources</div>}>
-          <FormField
-            control={form.control}
-            name='valueType'
-            render={(props) => <ConsumptionValueTypeField {...props} />}
-          />
-          <FormField control={form.control} name='value' render={(props) => <ConsumptionValueField {...props} />} />
-          <Suspense fallback={<Loader className='size-6' />}>
-            <FormField
-              control={form.control}
-              name='resourceId'
-              render={(props) => <ConsumptionResourceField {...props} />}
-            />
-            <FormField
-              control={form.control}
-              name='meterId'
-              render={(props) => <ConsumptionMeterField {...props} currentMeterId={initialData.meter.id} />}
-            />
-          </Suspense>
-        </ErrorBoundary>
-        <FormField control={form.control} name='date' render={(props) => <ConsumptionDateField {...props} />} />
+      <form className='space-y-5' onSubmit={form.handleSubmit(onSubmit)} noValidate>
+        <div className='grid gap-x-4 gap-y-5 sm:grid-cols-2'>
+          <ResourceField />
+          <MeterField currentMeterId={initialData.meter.id} />
+        </div>
         <FormField
           control={form.control}
-          name='startsNewMeterSegment'
-          render={(props) => <ConsumptionResetField {...props} />}
+          name='date'
+          render={({ field, fieldState }) => (
+            <FormItem>
+              <FormLabel>Date</FormLabel>
+              <FormControl>
+                <DatePicker date={field.value} setDate={field.onChange} />
+              </FormControl>
+              {fieldState.error ? <FormMessage /> : null}
+            </FormItem>
+          )}
         />
-        <ConsumptionRunningTotal consumptions={consumptions} excludeId={initialData.id} />
-        <Button
-          className='mt-6'
-          disabled={!canRecord || isPending}
-          title={canRecord ? undefined : 'Your role in this space does not allow recording consumptions'}
-          type='submit'
-        >
-          {isPending ? <SpinnerIcon className='size-5 animate-spin' /> : 'Update'}
-        </Button>
+        <ValueField consumptions={consumptions} entry={initialData} />
+        {valueType === ValueTypes.ABSOLUTE ? (
+          <FormField
+            control={form.control}
+            name='startsNewMeterSegment'
+            render={({ field }) => (
+              <FormItem className='grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1'>
+                <FormControl>
+                  <Checkbox checked={field.value} onCheckedChange={(checked) => field.onChange(checked === true)} />
+                </FormControl>
+                <FormLabel>First reading of a new or reset meter</FormLabel>
+                <FormDescription className='col-start-2'>
+                  The calculation starts again from this reading. Earlier entries stay unchanged.
+                </FormDescription>
+              </FormItem>
+            )}
+          />
+        ) : null}
+        <DialogFooter>
+          <Button type='button' variant='outline' onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            disabled={!canRecord || isPending}
+            title={canRecord ? undefined : 'Your role in this space does not allow recording consumptions'}
+            type='submit'
+          >
+            {isPending ? <SpinnerIcon className='size-5 animate-spin' /> : null}
+            Save changes
+          </Button>
+        </DialogFooter>
       </form>
     </Form>
+  );
+}
+
+function ResourceField() {
+  const spaceId = useSpaceId();
+  const { control, setValue } = useFormContext<ConsumptionUpdateFormSchema>();
+  const { data: resources } = useSuspenseQuery(resourcesOptions.listQueryOptions(spaceId));
+  const { data: meters } = useSuspenseQuery(metersOptions.listQueryOptions(spaceId));
+  const items = resources.items.map((resource) => ({ label: resource.name, value: resource.id }));
+
+  return (
+    <FormField
+      control={control}
+      name='resourceId'
+      render={({ field, fieldState }) => (
+        <FormItem className='content-start'>
+          <FormLabel>Resource</FormLabel>
+          <Select<string>
+            items={items}
+            value={field.value}
+            onValueChange={(resourceId) => {
+              field.onChange(resourceId);
+              const selectable = getSelectableMeters(meters, resourceId ?? undefined);
+              setValue('meterId', selectable.length > 1 ? '' : selectable[0]?.id);
+            }}
+          >
+            <FormControl>
+              <SelectTrigger className='w-full'>
+                <SelectValue placeholder='Select a resource' />
+              </SelectTrigger>
+            </FormControl>
+            <SelectContent>
+              {items.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {fieldState.error ? <FormMessage /> : null}
+        </FormItem>
+      )}
+    />
+  );
+}
+
+interface MeterFieldProps {
+  currentMeterId: string;
+}
+
+/** Only shown when the resource has several meters to choose from. */
+function MeterField({ currentMeterId }: MeterFieldProps) {
+  const spaceId = useSpaceId();
+  const { control } = useFormContext<ConsumptionUpdateFormSchema>();
+  const resourceId = useWatch({ control, name: 'resourceId' });
+  const { data } = useSuspenseQuery(metersOptions.listQueryOptions(spaceId));
+  const meters = getSelectableMeters(data, resourceId, currentMeterId);
+  if (meters.length < 2) {
+    return null;
+  }
+
+  return (
+    <FormField
+      control={control}
+      name='meterId'
+      render={({ field, fieldState }) => (
+        <FormItem className='content-start'>
+          <FormLabel>Meter</FormLabel>
+          <Select<string>
+            items={meters.map((meter) => ({ label: getMeterLabel(meter), value: meter.id }))}
+            value={field.value || null}
+            onValueChange={field.onChange}
+          >
+            <FormControl>
+              <SelectTrigger className='w-full'>
+                <SelectValue placeholder='Select a meter' />
+              </SelectTrigger>
+            </FormControl>
+            <SelectContent>
+              {meters.map((meter) => (
+                <SelectItem key={meter.id} value={meter.id}>
+                  {getMeterLabel(meter)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {fieldState.error ? <FormMessage /> : null}
+        </FormItem>
+      )}
+    />
   );
 }

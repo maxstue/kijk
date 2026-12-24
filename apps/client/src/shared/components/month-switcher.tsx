@@ -7,20 +7,24 @@ import { useState } from 'react';
 
 import { formatMonthYear, shiftMonth } from '@/shared/utils/months';
 
-interface Props {
+interface MonthPickerProps {
   /** The selected month (1-12). */
   month: number;
   onChange: (value: { month: number; year: number }) => void;
   year: number;
 }
 
+interface Props extends MonthPickerProps {
+  /** Accessible name, for forms with several months. */
+  label?: string;
+}
+
 /** Month navigation: arrows for the neighbouring months, the label opens a picker for any other one. */
-export function MonthSwitcher({ month, onChange, year }: Props) {
+export function MonthSwitcher({ label = 'Month', month, onChange, year }: Props) {
   const [open, setOpen] = useState(false);
-  const label = formatMonthYear(year, month);
 
   return (
-    <ButtonGroup aria-label='Month'>
+    <ButtonGroup aria-label={label}>
       <Button
         aria-label='Previous month'
         size='icon'
@@ -31,7 +35,7 @@ export function MonthSwitcher({ month, onChange, year }: Props) {
       </Button>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger render={<Button className='min-w-32' title='Choose a month' variant='outline' />}>
-          <span aria-live='polite'>{label}</span>
+          <span aria-live='polite'>{formatMonthYear(year, month)}</span>
         </PopoverTrigger>
         <PopoverContent align='center' className='w-64 gap-2 p-2'>
           <MonthPicker
@@ -63,7 +67,7 @@ const months = Array.from({ length: 12 }, (_, index) => ({
 }));
 
 /** Months of one year; mounted per opening, so it always starts with the selected year. */
-function MonthPicker({ month, onChange, year }: Props) {
+function MonthPicker({ month, onChange, year }: MonthPickerProps) {
   const [yearOffset, setYearOffset] = useState(0);
   const shownYear = year + yearOffset;
 

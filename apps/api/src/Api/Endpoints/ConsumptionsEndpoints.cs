@@ -7,7 +7,6 @@ using Kijk.Application.Consumptions.Export;
 using Kijk.Application.Consumptions.Import;
 using Kijk.Application.Consumptions.ImportTemplate;
 using Kijk.Application.Consumptions.List;
-using Kijk.Application.Consumptions.Record;
 using Kijk.Application.Consumptions.RecordReadings;
 using Kijk.Application.Consumptions.Shared;
 using Kijk.Application.Consumptions.Statistics;
@@ -78,11 +77,6 @@ public class ConsumptionsEndpoints : IEndpointGroup
         group.MapGet("/years", Years).WithName("Consumptions.Years")
             .RequireSpacePermission(SpacePermissions.Consumptions.View)
             .WithSummary("Gets all years");
-
-        group.MapPost("/", Record).WithName("Consumptions.Record")
-            .RequireSpacePermission(SpacePermissions.Consumptions.Record)
-            .WithRequestValidation<CreateConsumptionRequest>()
-            .WithSummary("Creates a new consumption");
 
         group.MapPost("/readings", RecordReadings).WithName("Consumptions.RecordReadings")
             .RequireSpacePermission(SpacePermissions.Consumptions.Record)
@@ -211,24 +205,6 @@ public class ConsumptionsEndpoints : IEndpointGroup
     {
         var result = await handler.HandleAsync(cancellationToken);
         return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
-    }
-
-    /// <summary>
-    /// Creates a new consumption usage.
-    /// The value can be an absolute value or a relative value.
-    /// If the value type is relative, the value will be calculated based on the last consumption
-    /// </summary>
-    /// <param name="request">The request body.</param>
-    /// <param name="handler">The handler.</param>
-    /// <param name="cancellationToken">The request cancellation token.</param>
-    /// <returns>The result, or a problem response on failure.</returns>
-    private static async Task<Results<CreatedAtRoute<ConsumptionResponse>, ProblemHttpResult>> Record(CreateConsumptionRequest request,
-        RecordHandler handler, CancellationToken cancellationToken)
-    {
-        var result = await handler.HandleAsync(request, cancellationToken);
-        return result.IsError
-            ? TypedResults.Problem(result.Error.ToProblemDetails())
-            : TypedResults.CreatedAtRoute(result.Value, "Consumptions.Details", new { id = result.Value.Id });
     }
 
     /// <summary>

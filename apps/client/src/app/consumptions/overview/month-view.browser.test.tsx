@@ -1,10 +1,13 @@
 import { queryKeys } from '@kijk/api/query-keys';
+import { SpacePermissions } from '@kijk/api/spaces/permissions';
 import type { QueryClient } from '@tanstack/react-query';
+import { http, HttpResponse } from 'msw';
 import { expect, test } from 'vite-plus/test';
 
 import { Route as appRoute } from '@/routes/_authenticated/_app/route';
 import type { Consumption, ConsumptionStats } from '@/shared/types/domain';
 import { listPage } from '@/test/list-page';
+import { worker } from '@/test/mocks/browser';
 import { renderRoute } from '@/test/render-route';
 
 const water = { id: 'water', name: 'Water', unit: 'm³', icon: 'droplets', color: '#3b82f6' };
@@ -31,7 +34,6 @@ test('shows one row per resource and opens the entries of its meters by room', a
 test('expands and collapses all resources and marks those without entries or a previous month', async () => {
   const { screen } = await renderMonth();
   const rowOfGas = screen.getByRole('button', { name: /^Gas/ });
-  await expect.element(rowOfGas).toBeDisabled();
   await expect.element(rowOfGas).toMatchTextContent(/No entries this month/);
   await expect.element(screen.getByRole('button', { name: /^Electricity/ })).not.toMatchTextContent(/vs\./);
 
@@ -42,11 +44,51 @@ test('expands and collapses all resources and marks those without entries or a p
   await expect.element(screen.getByRole('region', { name: 'Kitchen' })).not.toBeInTheDocument();
 });
 
-function renderMonth() {
+test('offers edit, export and delete for an entry and adds one per resource', async () => {
+  const deleted: unknown[] = [];
+  worker.use(
+    http.delete('http://localhost:5000/api/spaces/space/consumptions/:id', ({ params }) => {
+      deleted.push(params.id);
+      return new HttpResponse(null, { status: 204 });
+    }),
+    http.get('http://localhost:5000/api/spaces/space/*', () => HttpResponse.json([])),
+  );
+  const { screen } = await renderMonth([SpacePermissions.consumptions.record]);
+  await expect.element(screen.getByRole('button', { name: 'Add Gas consumption' })).toBeVisible();
+  await screen.getByRole('button', { name: /^Electricity/ }).click();
+  await screen.getByRole('button', { name: /^Actions for November, Nov 1, 2026/ }).click();
+
+  await expect
+    .element(screen.getByRole('menuitem', { name: 'Edit' }))
+    .toHaveAttribute('href', '/space/consumptions/electricity?month=november&year=2026&view=month');
+  await expect.element(screen.getByRole('menuitem', { name: 'Export as CSV' })).toBeVisible();
+  await screen.getByRole('menuitem', { name: 'Delete' }).click();
+  await screen.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+  await expect.element(screen.getByRole('alertdialog')).not.toBeInTheDocument();
+  expect(deleted).toEqual(['electricity']);
+});
+
+test('members who only view consumptions cannot change entries', async () => {
+  const { screen } = await renderMonth();
+  await expect.element(screen.getByRole('button', { name: /^Add .* consumption$/ })).not.toBeInTheDocument();
+  await screen.getByRole('button', { name: /^Electricity/ }).click();
+  await screen.getByRole('button', { name: /^Actions for/ }).click();
+  for (const name of ['Edit', 'Delete']) {
+    await expect.element(screen.getByRole('menuitem', { name })).toHaveAttribute('aria-disabled', 'true');
+  }
+});
+
+function renderMonth(permissions: string[] = []) {
   return renderRoute({
     initialEntry: '/space/consumptions?month=november&year=2026',
     overviewRoute: appRoute,
-    seedQueryClient,
+    seedQueryClient: (client) => {
+      client.setQueryData(queryKeys.users.me, {
+        status: 'Ready',
+        user: { id: 'user', spaces: [{ id: 'space', isPersonal: true, role: { permissions } }] },
+      });
+      seedQueryClient(client);
+    },
   });
 }
 
@@ -86,6 +128,7 @@ function seedQueryClient(client: QueryClient) {
     { ...entry('october', water, { name: 'Attic' }, 80), date: '2026-10-31T00:00:00Z' },
   ]);
   client.setQueryData(queryKeys.consumptions.years('space'), { years: [2026] });
+  client.setQueryData(queryKeys.costs.all('space'), []);
   client.setQueryData(queryKeys.limits.list('space'), listPage([]));
   client.setQueryData(queryKeys.consumptions.stats('space', '2026', 'november'), {
     stats: [stat(water, 16, 14, 20), stat(electricity, 8, 0, 0), stat(gas, 0, 30, 0)],

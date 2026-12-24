@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vite-plus/test';
 
 import { configureApiClient } from '../client';
-import { record, update } from './requests';
+import { recordReadings, update } from './requests';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -22,12 +22,7 @@ test.each(
   const [year, month, day] = date.split('-').map(Number);
   const selectedDate = new Date(year, month - 1, day);
 
-  await record('space', {
-    date: selectedDate,
-    name: 'Meter reading',
-    resourceId: 'resource',
-    value: 100,
-  });
+  await recordReadings('space', { date: selectedDate, readings: [{ resourceId: 'resource', value: 100 }] });
   await update('space', 'reading', { date: selectedDate });
 
   for (const [request] of vi.mocked(fetch).mock.calls as Array<[Request]>) {

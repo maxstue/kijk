@@ -29,6 +29,10 @@ public sealed class RecordReadingsRequestValidator : AbstractValidator<RecordRea
         {
             reading.RuleFor(item => item.ResourceId).NotEmpty().WithErrorCode(ErrorCodes.ValidationError);
             reading.RuleFor(item => item.Value).GreaterThanOrEqualTo(0).WithErrorCode(ErrorCodes.ValidationError);
+            reading.RuleFor(item => item.ValueType).IsInEnum().WithErrorCode(ErrorCodes.ValidationError);
+            reading.RuleFor(item => item.Replacement).Null()
+                .When(item => item.ValueType != MeterReadingValueTypes.Absolute)
+                .WithErrorCode(ErrorCodes.ValidationError).WithMessage("Only a meter reading can belong to a replaced meter");
             reading.RuleFor(item => item.Replacement!.FinalReading).GreaterThanOrEqualTo(0)
                 .When(item => item.Replacement is not null).WithErrorCode(ErrorCodes.ValidationError);
             reading.RuleFor(item => item.Replacement!.InitialReading).GreaterThanOrEqualTo(0)

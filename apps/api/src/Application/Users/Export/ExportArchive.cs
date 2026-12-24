@@ -44,6 +44,7 @@ public sealed record ExportedSpaceData(
     IReadOnlyList<ExportedResource> Resources,
     IReadOnlyList<ExportedMeter> Meters,
     IReadOnlyList<ExportedConsumption> Consumptions,
+    IReadOnlyList<ExportedCost> Costs,
     IReadOnlyList<ExportedLimit> Limits,
     IReadOnlyList<ExportedCategory> Categories,
     IReadOnlyList<ExportedBudget> Budgets,
@@ -76,6 +77,9 @@ public sealed record ExportedConsumption(
     bool StartsNewMeterSegment,
     decimal CalculatedConsumption,
     string? Description);
+
+/// <summary>The cost of a resource from <paramref name="Start" /> until before <paramref name="End" />, in EUR.</summary>
+public sealed record ExportedCost(Guid Id, string ResourceName, DateTime Start, DateTime End, decimal Amount, string? Note);
 
 /// <summary>A consumption limit.</summary>
 public sealed record ExportedLimit(

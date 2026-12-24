@@ -29,15 +29,18 @@ public class DeleteHandler(IAppDbContext dbContext, CurrentUser currentUser, ILo
             .CountAsync(consumption => consumption.ResourceId == id, cancellationToken);
         var limitCount = await dbContext.Limits
             .CountAsync(limit => limit.ResourceId == id, cancellationToken);
-        if (consumptionCount > 0 || limitCount > 0)
+        var costCount = await dbContext.ResourceCosts
+            .CountAsync(cost => cost.ResourceId == id, cancellationToken);
+        if (consumptionCount > 0 || limitCount > 0 || costCount > 0)
         {
             logger.LogWarning(
-                "Resource '{ResourceId}' cannot be deleted because it is used by {ConsumptionCount} consumptions and {LimitCount} consumption limits",
+                "Resource '{ResourceId}' cannot be deleted because it is used by {ConsumptionCount} consumptions, {LimitCount} consumption limits and {CostCount} costs",
                 id,
                 consumptionCount,
-                limitCount);
+                limitCount,
+                costCount);
             return Error.Conflict(
-                $"Resource cannot be deleted because it is used by {consumptionCount} consumption(s) and {limitCount} consumption limit(s)");
+                $"Resource cannot be deleted because it is used by {consumptionCount} consumption(s), {limitCount} consumption limit(s) and {costCount} cost(s)");
         }
 
         dbContext.Resources.Remove(resource);

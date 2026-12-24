@@ -26,7 +26,7 @@ export function LeaveGuard({ enabled }: Props) {
     <AlertDialog open={status === 'blocked'} onOpenChange={(open) => !open && reset?.()}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Discard the entered readings?</AlertDialogTitle>
+          <AlertDialogTitle>Discard your entries?</AlertDialogTitle>
           <AlertDialogDescription>They have not been saved yet.</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

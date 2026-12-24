@@ -1,6 +1,12 @@
 import { Button } from '@kijk/ui/components/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@kijk/ui/components/dropdown-menu';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@kijk/ui/components/input-group';
-import { format, parseISO } from 'date-fns';
+import { MoreHorizontalIcon } from 'lucide-react';
 import type { ControllerRenderProps } from 'react-hook-form';
 import { useFormContext, useWatch } from 'react-hook-form';
 
@@ -11,6 +17,8 @@ import type { ReadingsFormSchema } from '@/app/consumptions/readings/schemas';
 import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/shared/components/form';
 import { ResourceIcon } from '@/shared/components/resource-icon';
 import type { Consumption } from '@/shared/types/domain';
+import { ValueTypes } from '@/shared/types/domain';
+import { formatEntryDate } from '@/shared/utils/format';
 
 interface Props {
   consumptions: Consumption[];
@@ -19,7 +27,7 @@ interface Props {
   row: Row;
 }
 
-/** One meter of the readings form with its last reading, the new one and the resulting consumption. */
+/** One meter of the readings form with its last reading, the new reading or amount and the resulting consumption. */
 export function ReadingRow({ consumptions, index, row: { meter, resource } }: Props) {
   const { clearErrors, control, setValue } = useFormContext<ReadingsFormSchema>();
   const date = useWatch({ control, name: 'date' });
@@ -28,9 +36,19 @@ export function ReadingRow({ consumptions, index, row: { meter, resource } }: Pr
   const previous = previousEntry ? Number(previousEntry.calculatedMeterReading) : undefined;
   const consumption = calculateReadingConsumption(reading, previous);
 
-  function toggleReplaced() {
-    setValue(`readings.${index}.replaced`, !reading.replaced);
-    // The rules of the other fields depend on it.
+  const isAmount = reading.valueType === ValueTypes.RELATIVE;
+  const label = meter?.name ? `${resource.name} · ${meter.name}` : resource.name;
+
+  let description = 'The first reading is the starting point';
+  if (isAmount) {
+    description = 'Amount since the last entry';
+  } else if (previousEntry && previous !== undefined) {
+    description = `Last ${previous.toLocaleString()} ${resource.unit} · ${formatEntryDate(previousEntry.date)}`;
+  }
+
+  function changeMode(mode: Partial<Pick<typeof reading, 'replaced' | 'valueType'>>) {
+    setValue(`readings.${index}`, { ...reading, replaced: false, valueType: ValueTypes.ABSOLUTE, ...mode });
+    // The rules of the fields depend on it.
     clearErrors(`readings.${index}`);
   }
 
@@ -44,27 +62,48 @@ export function ReadingRow({ consumptions, index, row: { meter, resource } }: Pr
             <div className='flex min-w-0 items-center gap-3 max-sm:col-span-2'>
               <ResourceIcon className='size-5 shrink-0' color={resource.color} name={resource.icon} />
               <div className='min-w-0'>
-                <FormLabel className='block truncate font-medium'>
-                  {meter?.name ? `${resource.name} · ${meter.name}` : resource.name}
-                </FormLabel>
+                <FormLabel className='block truncate font-medium'>{label}</FormLabel>
                 <div className='flex flex-wrap items-center gap-x-2'>
-                  <FormDescription className='text-xs'>
-                    {previousEntry && previous !== undefined
-                      ? `Last ${previous.toLocaleString()} ${resource.unit} · ${format(parseISO(previousEntry.date), 'dd.MM.yyyy')}`
-                      : 'The first reading is the starting point'}
-                  </FormDescription>
-                  {previousEntry || reading.replaced ? (
+                  <FormDescription className='text-xs'>{description}</FormDescription>
+                  {reading.replaced || isAmount ? (
                     <Button
                       className='text-muted-foreground h-6 px-0 text-xs underline'
                       type='button'
                       variant='link'
-                      onClick={toggleReplaced}
+                      onClick={() => changeMode({})}
                     >
-                      {reading.replaced ? 'Undo replacement' : 'Meter replaced?'}
+                      {isAmount ? 'Enter reading instead' : 'Undo replacement'}
                     </Button>
                   ) : null}
                 </div>
               </div>
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      aria-label={`Options for ${label}`}
+                      className='text-muted-foreground ml-auto'
+                      size='icon-sm'
+                      title='Options'
+                      type='button'
+                      variant='ghost'
+                    />
+                  }
+                >
+                  <MoreHorizontalIcon />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align='end' className='w-56'>
+                  <DropdownMenuItem disabled={isAmount} onClick={() => changeMode({ valueType: ValueTypes.RELATIVE })}>
+                    Enter amount instead
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    disabled={!previousEntry || reading.replaced}
+                    onClick={() => changeMode({ replaced: true })}
+                  >
+                    Meter was replaced
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
             <ReadingInput field={field} unit={resource.unit} />
             <output className='min-w-20 text-right text-sm font-medium tabular-nums'>

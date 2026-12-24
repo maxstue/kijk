@@ -24,7 +24,7 @@ async function openDialog() {
   const client = new QueryClient();
   const screen = await renderInSpace(
     <QueryClientProvider client={client}>
-      <ConsumptionMoreActions consumptions={[]} />
+      <ConsumptionMoreActions />
     </QueryClientProvider>,
   );
   onTestFinished(async () => {
@@ -71,11 +71,32 @@ test('keeps the dialog open with the rejected rows until another file is chosen'
 
   await expect.element(screen.getByText('2 rows could not be imported, so nothing was saved')).toBeVisible();
   await expect.element(screen.getByText("Row 3: Resource 'Water' is not available in this space")).toBeVisible();
-  await expect.element(screen.getByText('… and 1 more')).toBeVisible();
+  await expect.element(screen.getByText('… and 1 more rows')).toBeVisible();
   expect(toast.success).not.toHaveBeenCalled();
 
   await screen.getByLabelText('CSV file').upload(new File(['fixed'], 'fixed.csv', { type: 'text/csv' }));
   await expect.element(screen.getByText('2 rows could not be imported, so nothing was saved')).not.toBeInTheDocument();
+});
+
+test('groups rows with the same error and keeps the actions in view', async () => {
+  const errorSamples = Array.from({ length: 50 }, (_, index) => ({
+    rowNumber: index + 2,
+    errors: `Resource '${index % 5 === 0 ? 'Strom' : 'Wasser'}' is not available in this space`,
+  }));
+  importCsv.mockResolvedValue({ importedCount: 0, skippedCount: 0, errorCount: 359, errorSamples });
+  const screen = await openDialog();
+
+  await screen.getByLabelText('CSV file').upload(csv);
+  await screen.getByRole('button', { name: 'Import', exact: true }).click();
+
+  await expect
+    .element(screen.getByText(/^Rows 2, 7, 12, .*, 47: Resource 'Strom' is not available in this space$/))
+    .toBeVisible();
+  await expect.element(screen.getByText(/^Rows 3–6, 8–11, .*, 48–51: Resource 'Wasser'/)).toBeVisible();
+  await expect.element(screen.getByText('… and 309 more rows')).toBeVisible();
+  await expect.element(screen.getByText('Nothing is imported while a row is invalid.')).not.toBeInTheDocument();
+  const dialog = screen.getByRole('dialog').element();
+  expect(dialog.scrollHeight).toBeLessThanOrEqual(dialog.clientHeight);
 });
 
 test('keeps the file selection locked until the running import finishes', async () => {

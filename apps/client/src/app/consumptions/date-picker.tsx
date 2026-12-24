@@ -5,6 +5,8 @@ import { cn } from 'cn';
 import { format } from 'date-fns';
 import { Calendar as CalendarIcon } from 'lucide-react';
 
+import { formatCalendarDate } from '@/shared/utils/format';
+
 interface Props {
   date?: Date;
   setDate: (date?: Date) => void;
@@ -23,7 +25,7 @@ export function DatePicker(props: Props) {
         }
       >
         <CalendarIcon className='mr-2 h-4 w-4' />
-        {props.date ? format(props.date, 'PPP') : <span>Pick a date</span>}
+        {props.date ? formatCalendarDate(format(props.date, 'yyyy-MM-dd')) : <span>Pick a date</span>}
       </PopoverTrigger>
       <PopoverContent className='w-auto p-0'>
         <Calendar defaultMonth={props.date} mode='single' selected={props.date} onSelect={props.setDate} />

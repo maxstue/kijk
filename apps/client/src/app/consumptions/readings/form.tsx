@@ -13,7 +13,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { DatePicker } from '@/app/consumptions/date-picker';
-import { createReadingRows } from '@/app/consumptions/readings/helpers';
+import { createReadingRows, getInitialValueType } from '@/app/consumptions/readings/helpers';
 import { LeaveGuard } from '@/app/consumptions/readings/leave-guard';
 import { ReadingRow } from '@/app/consumptions/readings/row';
 import type { ReadingsFormSchema } from '@/app/consumptions/readings/schemas';
@@ -26,10 +26,15 @@ interface Props {
   initialDate: Date;
   /** Called with the day of the readings after they were saved; its navigation has to ignore the leave guard. */
   onSaved: (date: Date) => void;
+  /** Only shows the meters of this resource. */
+  resourceId?: string;
 }
 
-/** Form to enter the readings of all meters at once; meters without a value are skipped. */
-export function ReadingsForm({ initialDate, onSaved }: Props) {
+/**
+ * Form to enter the readings or consumed amounts of all meters, or those of one resource, at once; meters without a
+ * value are skipped.
+ */
+export function ReadingsForm({ initialDate, onSaved, resourceId }: Props) {
   const spaceId = useSpaceId();
   const canRecord = useSpacePermission(SpacePermissions.consumptions.record);
   // The previous reading of a meter can be from any year.
@@ -39,7 +44,12 @@ export function ReadingsForm({ initialDate, onSaved }: Props) {
   const { isPending, mutate } = useMutation(consumptionsOptions.recordReadingsMutationOptions(spaceId));
 
   // Fixed while the form is open, because the form values refer to the rows by position.
-  const [rows] = useState(() => createReadingRows(meters, resources.items));
+  const [rows] = useState(() =>
+    createReadingRows(
+      meters,
+      resources.items.filter((item) => !resourceId || item.id === resourceId),
+    ),
+  );
   const indexedRows = rows.map((row, index) => ({ index, row }));
   const rooms = [
     ...Map.groupBy(
@@ -57,6 +67,7 @@ export function ReadingsForm({ initialDate, onSaved }: Props) {
         resourceId: resource.id,
         meterId: meter?.id,
         value: undefined,
+        valueType: getInitialValueType(consumptions, meter?.id),
         replaced: false,
         finalReading: undefined,
         initialReading: 0,
@@ -69,25 +80,27 @@ export function ReadingsForm({ initialDate, onSaved }: Props) {
   const enteredCount = readings.filter((reading) => reading.value !== undefined).length;
 
   function onSubmit({ date, readings }: ReadingsFormSchema) {
-    const entered = readings.flatMap(({ finalReading, initialReading, meterId, replaced, resourceId, value }) =>
-      value === undefined
-        ? []
-        : {
-            resourceId,
-            meterId,
-            value,
-            replacement:
-              replaced && finalReading !== undefined && initialReading !== undefined
-                ? { finalReading, initialReading }
-                : null,
-          },
+    const entered = readings.flatMap(
+      ({ finalReading, initialReading, meterId, replaced, resourceId, value, valueType }) =>
+        value === undefined
+          ? []
+          : {
+              resourceId,
+              meterId,
+              value,
+              valueType,
+              replacement:
+                replaced && finalReading !== undefined && initialReading !== undefined
+                  ? { finalReading, initialReading }
+                  : null,
+            },
     );
     mutate(
       { date, readings: entered },
       {
         onError: (error) => toast.error(error.name, { description: error.message }),
         onSuccess: () => {
-          toast.success(entered.length === 1 ? '1 reading saved' : `${entered.length} readings saved`);
+          toast.success(entered.length === 1 ? '1 entry saved' : `${entered.length} entries saved`);
           onSaved(date);
         },
       },
@@ -97,7 +110,7 @@ export function ReadingsForm({ initialDate, onSaved }: Props) {
   if (rows.length === 0) {
     return (
       <p className='text-muted-foreground rounded-lg border border-dashed px-4 py-8 text-center text-sm'>
-        There is nothing to read yet. Add a <ResourcesLink>resource</ResourcesLink> first.
+        There is nothing to record yet. Add a <ResourcesLink>resource</ResourcesLink> first.
       </p>
     );
   }
@@ -111,7 +124,7 @@ export function ReadingsForm({ initialDate, onSaved }: Props) {
           name='date'
           render={({ field, fieldState }) => (
             <FormItem>
-              <FormLabel>Date of the readings</FormLabel>
+              <FormLabel>Date</FormLabel>
               <FormControl>
                 <DatePicker
                   date={field.value}
@@ -146,7 +159,7 @@ export function ReadingsForm({ initialDate, onSaved }: Props) {
           </Button>
         ) : null}
         <p className='text-muted-foreground text-sm'>
-          Empty meters are skipped. Is one missing? Add it under <ResourcesLink>Resources</ResourcesLink>.
+          Is a meter missing? Add it under <ResourcesLink>Resources</ResourcesLink>.
         </p>
         <Button
           className='max-sm:w-full'
@@ -155,7 +168,7 @@ export function ReadingsForm({ initialDate, onSaved }: Props) {
           type='submit'
         >
           {isPending ? <SpinnerIcon className='size-5 animate-spin' /> : null}
-          {enteredCount > 1 ? `Save ${enteredCount} readings` : 'Save reading'}
+          {enteredCount > 1 ? `Save ${enteredCount} entries` : 'Save entry'}
         </Button>
       </form>
     </Form>

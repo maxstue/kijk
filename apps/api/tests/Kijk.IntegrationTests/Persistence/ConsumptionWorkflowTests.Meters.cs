@@ -3,7 +3,7 @@ using Kijk.Application.Consumptions.Export;
 using Kijk.Application.Consumptions.Import;
 using Kijk.Application.Consumptions.ImportTemplate;
 using Kijk.Application.Consumptions.List;
-using Kijk.Application.Consumptions.Record;
+using Kijk.Application.Consumptions.RecordReadings;
 using Kijk.Application.Consumptions.Shared;
 using Kijk.Application.Consumptions.Statistics;
 using Kijk.Application.Consumptions.Update;
@@ -251,10 +251,13 @@ public partial class ConsumptionWorkflowTests
         await Assert.That(await dbContext.Meters.AnyAsync()).IsFalse();
     }
 
-    private static Task<Result<ConsumptionResponse>> RecordReadingAsync(AppDbContext dbContext, TestFixture fixture, decimal value, DateTime date, Guid? meterId = null) =>
-        CreateHandler(dbContext, fixture.CurrentUser, MeterClock).HandleAsync(
-            new CreateConsumptionRequest("Reading", value, CreateConsumptionValueTypes.Absolute, fixture.Resource.Id, date, MeterId: meterId),
+    private static async Task<Result<ConsumptionResponse>> RecordReadingAsync(AppDbContext dbContext, TestFixture fixture, decimal value, DateTime date, Guid? meterId = null)
+    {
+        var result = await CreateHandler(dbContext, fixture.CurrentUser, MeterClock).Handler.HandleAsync(
+            new RecordReadingsRequest(date, [new MeterReadingRequest(fixture.Resource.Id, value, meterId)]),
             CancellationToken.None);
+        return result.IsError ? result.Error : result.Value.Single();
+    }
 
     private static Task<Result<ConsumptionResponse>> UpdateAsync(AppDbContext dbContext, TestFixture fixture, Guid id, UpdateConsumptionRequest request) =>
         new UpdateHandler(dbContext, fixture.CurrentUser, MeterClock, new UnitsNetConversionService(), NullLogger<UpdateHandler>.Instance)

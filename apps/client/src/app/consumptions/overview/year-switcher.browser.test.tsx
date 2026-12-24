@@ -11,6 +11,7 @@ test('steps through the years and lists the ones with entries', async () => {
     overviewRoute: appRoute,
     seedQueryClient(client) {
       client.setQueryData(queryKeys.consumptions.years('space'), { years: [2021, 2022] });
+      client.setQueryData(queryKeys.costs.all('space'), []);
       client.setQueryData(queryKeys.limits.list('space'), listPage([]));
       for (const year of ['2020', '2021', '2022', '2023', '2024']) {
         client.setQueryData(queryKeys.consumptions.by('space', year), []);

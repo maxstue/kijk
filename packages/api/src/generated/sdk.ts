@@ -51,16 +51,22 @@ import type {
   ConsumptionsImportTemplateResponses,
   ConsumptionsListOptions,
   ConsumptionsListResponses,
-  ConsumptionsRecordOptions,
   ConsumptionsRecordReadingsOptions,
   ConsumptionsRecordReadingsResponses,
-  ConsumptionsRecordResponses,
   ConsumptionsStatisticsOptions,
   ConsumptionsStatisticsResponses,
   ConsumptionsUpdateOptions,
   ConsumptionsUpdateResponses,
   ConsumptionsYearsOptions,
   ConsumptionsYearsResponses,
+  CostsCreateOptions,
+  CostsCreateResponses,
+  CostsDeleteOptions,
+  CostsDeleteResponses,
+  CostsListOptions,
+  CostsListResponses,
+  CostsUpdateOptions,
+  CostsUpdateResponses,
   DashboardBudgetsOptions,
   DashboardBudgetsResponses,
   DashboardConsumptionsOptions,
@@ -756,29 +762,6 @@ export function consumptionsList<ThrowOnError extends boolean = true>(
 }
 
 /**
- * `POST /api/spaces/{spaceId}/consumptions`
- *
- * @summary Creates a new consumption
- */
-export function consumptionsRecord<ThrowOnError extends boolean = true>(
-  options: Options<ConsumptionsRecordOptions, ThrowOnError>,
-): Promise<UnwrappedResult<ConsumptionsRecordResponses, ThrowOnError>> {
-  const { client: apiClient = client, ...config } = options;
-
-  return unwrapResult(
-    apiClient<ConsumptionsRecordResponses, ThrowOnError>({
-      method: 'POST',
-      url: '/api/spaces/{spaceId}/consumptions',
-      security: [securitySchemes.Bearer],
-      contentType: { request: 'application/json' },
-      ...config,
-      throwOnError: resolveThrowOnError(config.throwOnError, true),
-    }),
-    resolveThrowOnError(config.throwOnError, true),
-  );
-}
-
-/**
  * `GET /api/spaces/{spaceId}/consumptions/statistics`
  *
  * @summary Gets all consumptions stats
@@ -838,6 +821,96 @@ export function consumptionsRecordReadings<ThrowOnError extends boolean = true>(
       url: '/api/spaces/{spaceId}/consumptions/readings',
       security: [securitySchemes.Bearer],
       contentType: { request: 'application/json' },
+      ...config,
+      throwOnError: resolveThrowOnError(config.throwOnError, true),
+    }),
+    resolveThrowOnError(config.throwOnError, true),
+  );
+}
+
+/**
+ * `GET /api/spaces/{spaceId}/costs`
+ *
+ * @summary Gets the costs of all resources with the consumption of their months
+ */
+export function costsList<ThrowOnError extends boolean = true>(
+  options: Options<CostsListOptions, ThrowOnError>,
+): Promise<UnwrappedResult<CostsListResponses, ThrowOnError>> {
+  const { client: apiClient = client, ...config } = options;
+
+  return unwrapResult(
+    apiClient<CostsListResponses, ThrowOnError>({
+      method: 'GET',
+      url: '/api/spaces/{spaceId}/costs',
+      security: [securitySchemes.Bearer],
+      ...config,
+      throwOnError: resolveThrowOnError(config.throwOnError, true),
+    }),
+    resolveThrowOnError(config.throwOnError, true),
+  );
+}
+
+/**
+ * `POST /api/spaces/{spaceId}/costs`
+ *
+ * @summary Adds the cost of a resource for one or more months
+ */
+export function costsCreate<ThrowOnError extends boolean = true>(
+  options: Options<CostsCreateOptions, ThrowOnError>,
+): Promise<UnwrappedResult<CostsCreateResponses, ThrowOnError>> {
+  const { client: apiClient = client, ...config } = options;
+
+  return unwrapResult(
+    apiClient<CostsCreateResponses, ThrowOnError>({
+      method: 'POST',
+      url: '/api/spaces/{spaceId}/costs',
+      security: [securitySchemes.Bearer],
+      contentType: { request: 'application/json' },
+      ...config,
+      throwOnError: resolveThrowOnError(config.throwOnError, true),
+    }),
+    resolveThrowOnError(config.throwOnError, true),
+  );
+}
+
+/**
+ * `PUT /api/spaces/{spaceId}/costs/{id}`
+ *
+ * @summary Changes period, amount and note of a cost
+ */
+export function costsUpdate<ThrowOnError extends boolean = true>(
+  options: Options<CostsUpdateOptions, ThrowOnError>,
+): Promise<UnwrappedResult<CostsUpdateResponses, ThrowOnError>> {
+  const { client: apiClient = client, ...config } = options;
+
+  return unwrapResult(
+    apiClient<CostsUpdateResponses, ThrowOnError>({
+      method: 'PUT',
+      url: '/api/spaces/{spaceId}/costs/{id}',
+      security: [securitySchemes.Bearer],
+      contentType: { request: 'application/json' },
+      ...config,
+      throwOnError: resolveThrowOnError(config.throwOnError, true),
+    }),
+    resolveThrowOnError(config.throwOnError, true),
+  );
+}
+
+/**
+ * `DELETE /api/spaces/{spaceId}/costs/{id}`
+ *
+ * @summary Deletes a cost
+ */
+export function costsDelete<ThrowOnError extends boolean = true>(
+  options: Options<CostsDeleteOptions, ThrowOnError>,
+): Promise<UnwrappedResult<CostsDeleteResponses, ThrowOnError>> {
+  const { client: apiClient = client, ...config } = options;
+
+  return unwrapResult(
+    apiClient<CostsDeleteResponses, ThrowOnError>({
+      method: 'DELETE',
+      url: '/api/spaces/{spaceId}/costs/{id}',
+      security: [securitySchemes.Bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

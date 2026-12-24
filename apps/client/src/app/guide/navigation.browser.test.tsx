@@ -52,6 +52,7 @@ function seed(client: QueryClient, resources = [resource]) {
   });
   client.setQueryData(queryKeys.resources.list('space'), listPage(resources));
   client.setQueryData(queryKeys.consumptions.years('space'), { years: [] });
+  client.setQueryData(queryKeys.costs.all('space'), []);
   client.setQueryData(queryKeys.limits.list('space'), listPage([]));
   client.setQueryData(queryKeys.dashboard.consumptions('space', 2026), []);
   client.setQueryData(queryKeys.dashboard.limits('space', 2026, 11), []);
@@ -91,7 +92,6 @@ test('the consumptions checkbox starts its real subtour and records only that co
   });
   await expect.element(page.getByText('Switch between Month and Year', { exact: false })).toBeVisible();
   await expect.poll(() => router.state.location.pathname).toBe('/space/consumptions');
-  await expect.element(page.getByRole('dialog', { name: 'Add Consumption' })).not.toBeInTheDocument();
   expect(writes).not.toHaveBeenCalled();
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   await expect.element(page.getByText('Record a reading or consumption', { exact: true })).toBeVisible();

@@ -4,7 +4,6 @@ import type { QueryClient } from '@tanstack/react-query';
 import { keepPreviousData, mutationOptions, queryOptions } from '@tanstack/react-query';
 
 import {
-  record,
   recordReadings,
   remove,
   exportCsv,
@@ -17,7 +16,7 @@ import {
   getYears,
   update,
 } from './requests';
-import type { ConsumptionData, DeleteConsumptionData, RecordReadingsData, UpdateConsumptionData } from './types';
+import type { DeleteConsumptionData, RecordReadingsData, UpdateConsumptionData } from './types';
 
 /** Refreshes everything derived from the recorded entries. */
 const invalidateEntries = (client: QueryClient, spaceId: string) =>
@@ -28,6 +27,8 @@ const invalidateEntries = (client: QueryClient, spaceId: string) =>
     queryKeys.consumptions.statsAll(spaceId),
     queryKeys.consumptions.years(spaceId),
     queryKeys.limits.all(spaceId),
+    // Costs contain the consumption of their months.
+    queryKeys.costs.all(spaceId),
     // The first entry of a resource creates its meter.
     queryKeys.meters.all(spaceId),
   );
@@ -95,13 +96,6 @@ export const statisticsQueryOptions = (spaceId: string, year?: number | string, 
   });
 };
 
-/** Mutation that records a consumption. */
-export const recordMutationOptions = (spaceId: string) =>
-  mutationOptions({
-    mutationFn: (data: ConsumptionData) => record(spaceId, data),
-    onSuccess: (_data, _variables, _result, { client }) => invalidateEntries(client, spaceId),
-  });
-
 /** Mutation that records the readings of several meters; all or none. */
 export const recordReadingsMutationOptions = (spaceId: string) =>
   mutationOptions({
@@ -131,6 +125,7 @@ export const deleteMutationOptions = (spaceId: string) =>
         queryKeys.dashboard.all(spaceId),
         queryKeys.consumptions.statsAll(spaceId),
         queryKeys.consumptions.years(spaceId),
+        queryKeys.costs.all(spaceId),
         queryKeys.limits.all(spaceId),
       );
     },

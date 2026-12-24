@@ -1,4 +1,5 @@
 import * as consumptionsOptions from '@kijk/api/consumptions/options';
+import * as costsOptions from '@kijk/api/costs/options';
 import * as limitsOptions from '@kijk/api/limits/options';
 import { SpacePermissions } from '@kijk/api/spaces/permissions';
 import { Button } from '@kijk/ui/components/button';
@@ -44,6 +45,7 @@ export const Route = createFileRoute('/_authenticated/_app/$spaceId/consumptions
     await Promise.all([
       queryClient.query({ ...consumptionsOptions.listQueryOptions(spaceId, deps.year), staleTime: 'static' }),
       queryClient.query({ ...limitsOptions.listQueryOptions(spaceId), staleTime: 'static' }),
+      queryClient.query({ ...costsOptions.listQueryOptions(spaceId), staleTime: 'static' }),
       // Both views compare with the previous year.
       deps.view === 'year' &&
         queryClient.query({
@@ -107,9 +109,9 @@ function UsagePage() {
           ) : null}
         </PageToolbarControls>
         <PageToolbarActions>
-          <ConsumptionMoreActions consumptions={yearlyConsumptions}>
+          <ConsumptionMoreActions>
             {view === 'month' && monthlyConsumptions.length > 0 ? (
-              <ConsumptionExportMenuItem month={month} year={year} />
+              <ConsumptionExportMenuItem target={{ month, year }}>Export month as CSV</ConsumptionExportMenuItem>
             ) : null}
           </ConsumptionMoreActions>
           {canRecord ? (
@@ -118,14 +120,14 @@ function UsagePage() {
               nativeButton={false}
               render={<Link params={{ spaceId }} search={{ month, year }} to='/$spaceId/consumptions/readings' />}
             >
-              <Plus /> Enter readings
+              <Plus /> Add consumption
             </Button>
           ) : null}
         </PageToolbarActions>
       </PageToolbar>
       <LimitWarnings />
       {view === 'year' ? (
-        <ConsumptionYearView consumptions={consumptions} year={year} />
+        <ConsumptionYearView consumptions={consumptions} resourceId={selectedResourceId} year={year} />
       ) : (
         <ConsumptionMonthView consumptions={consumptions} month={month} resourceId={selectedResourceId} year={year} />
       )}
