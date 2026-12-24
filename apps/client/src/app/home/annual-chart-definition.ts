@@ -11,11 +11,11 @@ interface AnnualChartDefinitionOptions extends AnnualChartProps {
   now: Date;
 }
 const curve = d3Curve(curveMonotoneX);
-export function createAnnualChartDefinition({ values, series, year, month, unit, now }: AnnualChartDefinitionOptions) {
-  const groups = series ?? [{ label: unit, color: 'var(--color-teal-500)', values: values ?? [] }];
-  const data = groups.flatMap((group) => {
+export function createAnnualChartDefinition({ series, year, month, unit, now }: AnnualChartDefinitionOptions) {
+  const data = series.flatMap((group) => {
     return months.flatMap((_, index) => {
-      const future = year > now.getFullYear() || (year === now.getFullYear() && index > now.getMonth());
+      const future =
+        !group.isReference && (year > now.getFullYear() || (year === now.getFullYear() && index > now.getMonth()));
       const value = group.values[index];
       if (future || value == null) {
         return [];
@@ -33,24 +33,40 @@ export function createAnnualChartDefinition({ values, series, year, month, unit,
     });
   });
   return defineChart({
-    gradients: groups.map((group, index) => ({
-      id: `consumption-fill-${index}`,
-      x1: 0,
-      y1: 0,
-      x2: 0,
-      y2: 1,
-      stops: [
-        { offset: 0, color: group.color, opacity: 0.55 },
-        { offset: 1, color: group.color, opacity: 0.05 },
-      ],
-    })),
+    gradients: series
+      .filter((group) => !group.isReference)
+      .map((group, index) => ({
+        id: `consumption-fill-${index}`,
+        x1: 0,
+        y1: 0,
+        x2: 0,
+        y2: 1,
+        stops: [
+          { offset: 0, color: group.color, opacity: 0.55 },
+          { offset: 1, color: group.color, opacity: 0.05 },
+        ],
+      })),
     marks: [
       ruleX([month], { id: 'selected-month', stroke: 'var(--foreground)', strokeOpacity: 0.06, strokeWidth: 28 }),
-      ...groups.flatMap((group, index) => {
+      ...series.flatMap((group, index) => {
         const points = data.filter((row) => row.series === group.label);
         const isolated = points.filter((row) => group.values[row.month - 2] == null && group.values[row.month] == null);
         const isolatedSet = new Set(isolated);
         const connected = points.filter((row) => !isolatedSet.has(row));
+        const line = lineY(connected, {
+          x: 'month',
+          y: 'value',
+          z: 'segment',
+          color: 'series',
+          stroke: group.color,
+          strokeWidth: group.isReference ? 1.5 : 2,
+          ...(group.isReference && { strokeDasharray: '4 4' }),
+          curve,
+        });
+        const dots = dot(isolated, { x: 'month', y: 'value', color: 'series', r: 3 });
+        if (group.isReference) {
+          return [line, dots];
+        }
         return [
           areaY(connected, {
             x: 'month',
@@ -61,16 +77,8 @@ export function createAnnualChartDefinition({ values, series, year, month, unit,
             stroke: 'none',
             curve,
           }),
-          lineY(connected, {
-            x: 'month',
-            y: 'value',
-            z: 'segment',
-            color: 'series',
-            stroke: group.color,
-            strokeWidth: 2,
-            curve,
-          }),
-          dot(isolated, { x: 'month', y: 'value', color: 'series', r: 3 }),
+          line,
+          dots,
         ];
       }),
     ],
@@ -90,7 +98,7 @@ export function createAnnualChartDefinition({ values, series, year, month, unit,
       },
       y: { scale: scaleLinear, nice: true, grid: true, axis: { line: false, ticks: { size: 0, padding: 8 } } },
     },
-    color: { domain: groups.map((group) => group.label), range: groups.map((group) => group.color) },
+    color: { domain: series.map((group) => group.label), range: series.map((group) => group.color) },
     theme: chartTheme,
     focus: 'group-x',
     tooltip: {

@@ -1,7 +1,7 @@
 import type { Cost } from '@kijk/api/costs/types';
 import { expect, test } from 'vite-plus/test';
 
-import { findMonthCost, formatPeriod, getCostChange, getUnitPrice, sumYearCosts } from './helpers';
+import { findMonthCost, formatCoveredMonths, formatPeriod, getCostChange, getUnitPrice, sumYearCosts } from './costs';
 
 function cost(firstMonth: string, lastMonth: string, amount: number, resourceId = 'power'): Cost {
   return {
@@ -43,6 +43,12 @@ test('only compares complete years', () => {
   expect(getCostChange(year(750, 12), year(600, 12))).toBe(0.25);
   expect(getCostChange(year(750, 11), year(600, 12))).toBeUndefined();
   expect(getCostChange(year(750, 12))).toBeUndefined();
+});
+
+test('names the covered months unless the year is complete', () => {
+  const label = (months: number) => formatCoveredMonths({ amount: 1, months });
+
+  expect([label(9), label(12), label(13)]).toEqual(['9 of 12 months', undefined, '13 months']);
 });
 
 test('has no average price without a complete consumption', () => {

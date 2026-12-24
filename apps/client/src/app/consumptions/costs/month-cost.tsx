@@ -2,7 +2,7 @@ import type { Cost } from '@kijk/api/costs/types';
 
 import { CostAddButton } from '@/app/consumptions/costs/add-button';
 import { CostEntry } from '@/app/consumptions/costs/entry';
-import { formatPeriod } from '@/app/consumptions/costs/helpers';
+import { formatPeriod } from '@/shared/utils/costs';
 
 interface Props {
   /** The cost that covers the month. */

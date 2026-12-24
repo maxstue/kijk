@@ -53,6 +53,14 @@ export function getCostChange(current?: YearCost, previous?: YearCost) {
   return current?.months === 12 && previous?.months === 12 ? current.amount / previous.amount - 1 : undefined;
 }
 
+/** Names the months the costs of a year cover, e.g. "9 of 12 months"; `undefined` for a complete year. */
+export function formatCoveredMonths({ months }: YearCost) {
+  if (months === 12) {
+    return undefined;
+  }
+  return months < 12 ? `${months} of 12 months` : `${months} months`;
+}
+
 /** Average price per unit; `undefined` without or with an incomplete consumption. */
 export function getUnitPrice({ amount, consumption }: Pick<Cost, 'amount'> & Partial<Pick<Cost, 'consumption'>>) {
   return Number(consumption) > 0 ? Number(amount) / Number(consumption) : undefined;

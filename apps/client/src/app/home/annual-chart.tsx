@@ -7,14 +7,13 @@ import { months } from './constants';
 import { type AnnualChartProps } from './types';
 
 /** Calendar-year area chart. Missing readings split the series instead of inventing a connecting curve. */
-export function AnnualChart({ values, series, year, month, unit }: AnnualChartProps) {
+export function AnnualChart({ series, year, month, unit }: AnnualChartProps) {
   const [now] = useState(() => new Date());
-  const definition = createAnnualChartDefinition({ values, series, year, month, unit, now });
-  const groups = series ?? [{ label: unit, color: 'var(--color-teal-500)', values: values ?? [] }];
+  const definition = createAnnualChartDefinition({ series, year, month, unit, now });
   return (
     <figure className='flex min-w-0 flex-col gap-4' aria-label={`${months[month - 1]} ${year} highlighted in ${unit}`}>
       <Chart ariaLabel={`January to December ${year}, ${unit}`} definition={definition} height={300} />
-      <AnnualValuesTable groups={groups} year={year} month={month} unit={unit} now={now} />
+      <AnnualValuesTable groups={series} year={year} month={month} unit={unit} now={now} />
     </figure>
   );
 }

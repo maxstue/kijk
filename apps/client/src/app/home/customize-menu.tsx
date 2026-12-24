@@ -17,6 +17,7 @@ import type { DashboardSection } from './types';
 const labels: Record<DashboardSection, string> = {
   budgets: 'Budgets',
   consumptions: 'Consumptions',
+  costs: 'Costs',
   finances: 'Finances',
   limits: 'Limits',
 };

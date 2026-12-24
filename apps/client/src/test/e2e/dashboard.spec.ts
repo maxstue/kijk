@@ -213,7 +213,9 @@ test('selects each resource in a full-width chart using its own color and unit w
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     }
   }
-  const calls = (await upstreamRequests()).filter((item) => item.path.endsWith('/dashboard/consumptions'));
+  const calls = (await upstreamRequests()).filter(
+    (item) => item.path.endsWith('/dashboard/consumptions') && item.search.includes('year=2025'),
+  );
   expect(calls).toHaveLength(1);
   await section.getByRole('button', { name: 'Consumption', exact: true }).click();
   await expect(section.getByRole('cell', { name: '7', exact: true })).toHaveCount(1);
@@ -233,6 +235,7 @@ test('keeps section geometry stable as delayed consumption data replaces its ske
   await expect(
     page.getByRole('region', { name: 'Finances', exact: true }).getByText('1,008 EUR', { exact: true }),
   ).toBeVisible();
+  await expect(page.getByText('No costs in 2025.', { exact: true })).toBeVisible();
   const geometry = () =>
     page.getByRole('region').evaluateAll((nodes) =>
       nodes.map((node) => ({
@@ -406,7 +409,9 @@ test('switches between monthly consumption and meter readings without fetching a
   await section.getByRole('button', { name: 'Meter reading', exact: true }).click();
   await expect(september.getByRole('cell')).toHaveText('1,080');
   await expect(january.getByRole('cell')).toHaveText('1,000');
-  const requests = (await upstreamRequests()).filter((item) => item.path.endsWith('/dashboard/consumptions'));
+  const requests = (await upstreamRequests()).filter(
+    (item) => item.path.endsWith('/dashboard/consumptions') && item.search.includes('year=2025'),
+  );
   expect(requests).toHaveLength(1);
   expect(new URLSearchParams(requests[0]!.search).get('year')).toBe('2025');
   await page.setViewportSize({ width: 390, height: 844 });

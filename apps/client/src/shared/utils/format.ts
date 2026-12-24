@@ -22,6 +22,17 @@ export function formatUnitPrice(value: number) {
   return unitPriceFormatter.format(value);
 }
 
+const changeFormatter = new Intl.NumberFormat(undefined, {
+  maximumFractionDigits: 0,
+  signDisplay: 'exceptZero',
+  style: 'percent',
+});
+
+/** Formats a relative change, e.g. "+5%". */
+export function formatChange(change: number) {
+  return changeFormatter.format(change);
+}
+
 /** Name of an account with the last four characters of its IBAN, e.g. "Checking (…1234)". */
 export function accountLabel(account: { name: string; ibanLast4?: string | null }) {
   return account.ibanLast4 ? `${account.name} (…${account.ibanLast4})` : account.name;

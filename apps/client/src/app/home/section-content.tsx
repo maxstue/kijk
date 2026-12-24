@@ -2,6 +2,7 @@ import { Alert, AlertDescription, AlertTitle } from '@kijk/ui/components/alert';
 import { Button } from '@kijk/ui/components/button';
 import { CardContent } from '@kijk/ui/components/card';
 import { Skeleton } from '@kijk/ui/components/skeleton';
+import { cn } from 'cn';
 import type { ReactNode } from 'react';
 
 interface DashboardSectionContentProps {
@@ -9,7 +10,7 @@ interface DashboardSectionContentProps {
   error: boolean;
   retry: () => void;
   children: ReactNode;
-  size?: 'overview' | 'list' | 'finance';
+  size?: 'overview' | 'list' | 'table' | 'finance';
 }
 /** Shared loading/error policy. Callers compose Card headers and actions directly. */
 export function DashboardSectionContent({
@@ -19,7 +20,8 @@ export function DashboardSectionContent({
   children,
   size = 'overview',
 }: DashboardSectionContentProps) {
-  const contentHeights = { finance: 'min-h-28', list: 'min-h-0', overview: 'min-h-[300px]' };
+  const contentHeights = { finance: 'min-h-28', list: 'min-h-0', table: 'min-h-0', overview: 'min-h-[300px]' };
+  const skeletonHeights = { finance: undefined, list: 'h-48', overview: 'h-56', table: 'h-24' };
   let content: ReactNode = children;
   if (pending) {
     content = (
@@ -33,7 +35,7 @@ export function DashboardSectionContent({
             </div>
           ))}
         </div>
-        {size !== 'finance' && <Skeleton className={size === 'list' ? 'h-48 w-full' : 'h-56 w-full'} />}
+        {skeletonHeights[size] ? <Skeleton className={cn('w-full', skeletonHeights[size])} /> : null}
       </div>
     );
   } else if (error) {

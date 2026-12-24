@@ -29,7 +29,9 @@ export function AnnualValuesTable({ groups, year, month, unit, now }: AnnualValu
             <TableRow key={label} className={index + 1 === month ? 'bg-muted/60' : ''}>
               <TableHead scope='row'>{label}</TableHead>
               {groups.map((group) => {
-                const future = year > now.getFullYear() || (year === now.getFullYear() && index > now.getMonth());
+                const future =
+                  !group.isReference &&
+                  (year > now.getFullYear() || (year === now.getFullYear() && index > now.getMonth()));
                 let value = 'No data';
                 if (future) {
                   value = 'Upcoming';
