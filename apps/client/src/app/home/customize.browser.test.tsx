@@ -135,3 +135,16 @@ test('a failed feature request keeps the finance choice recoverable', async () =
   await expect.element(region(screen, 'Budgets').getByRole('button', { name: 'Try again' })).toBeVisible();
   await expect.element(screen.getByRole('button', { name: 'Customize dashboard' })).toBeVisible();
 });
+
+test('keeps a choice made in another tab when the space is customized further', async () => {
+  const screen = await render(<TestDashboard />);
+  await expect.element(region(screen, 'Limits')).toBeVisible();
+  localStorage.setItem('kijk-dashboard-hidden:user', JSON.stringify({ other: ['limits'] }));
+  window.dispatchEvent(new StorageEvent('storage', { key: 'kijk-dashboard-hidden:user' }));
+  await screen.rerender(<TestDashboard spaceId='other' />);
+  await expect.element(region(screen, 'Limits')).not.toBeInTheDocument();
+  await screen.getByRole('button', { name: 'Customize dashboard' }).click();
+  await item(screen, 'Budgets').click();
+  await expect.element(region(screen, 'Budgets')).not.toBeInTheDocument();
+  expect(JSON.parse(localStorage.getItem('kijk-dashboard-hidden:user')!)).toEqual({ other: ['limits', 'budgets'] });
+});
