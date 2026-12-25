@@ -13,10 +13,10 @@ runs:
   using: composite
   steps:
     - name: "🔧 Set up Vite+"
-      uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11 # v1.22.1
+      uses: voidzero-dev/setup-vp@f73b5bad028718b08aaee25279c97aecd73644b3 # v1.23.2
       with:
         version-file: package.json
-        node-version: "26.15.0"
+        node-version: "26.15.1"
         cache: true
         run-install: false
 
