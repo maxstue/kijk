@@ -70,3 +70,10 @@ test('an edited entry is not compared with itself', () => {
   const edited = { amount: 2100, date: new Date(2026, 4, 1), entryId: 'entry-4', meterId: 'power' };
   expect(findExceededMaximum(entries, edited)).toEqual({ days: 30, maximum: 300 });
 });
+
+test('the period of an amount starts on an earlier day when a replacement added entries on the same day', () => {
+  const [last, ...earlier] = monthly([0, 155, 280, 217, 210]);
+  const newMeter = { ...last!, id: 'new-meter', calculatedConsumption: 0 };
+  const edited = { amount: 210, date: new Date(2026, 4, 1), entryId: last!.id, meterId: 'power' };
+  expect(findExceededMaximum([newMeter, last!, ...earlier], edited)).toBeUndefined();
+});

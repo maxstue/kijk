@@ -65,7 +65,9 @@ export function findExceededMaximum(
   { amount, date, entryId, meterId }: EnteredConsumption,
 ) {
   const entries = consumptions.filter((item) => item.meter.id === meterId);
-  const previous = entries.find((item) => item.id !== entryId && toCalendarDay(item) <= date);
+  // Entries of the same day, such as the readings of a replaced meter, do not cover a period.
+  const day = format(date, 'yyyy-MM-dd');
+  const previous = entries.find((item) => item.id !== entryId && item.date.slice(0, 10) < day);
   if (!previous) {
     return undefined;
   }

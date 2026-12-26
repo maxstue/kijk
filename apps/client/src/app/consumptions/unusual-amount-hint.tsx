@@ -21,7 +21,8 @@ export function UnusualAmountHint({ amount, consumptions, date, entryId, meterId
     amount === undefined || !date ? undefined : findExceededMaximum(consumptions, { amount, date, entryId, meterId });
 
   return (
-    <div className='col-span-full empty:hidden' role='status'>
+    // Stays in the accessibility tree while empty, so screen readers announce a new hint.
+    <div className='col-span-full empty:sr-only' role='status'>
       {exceeded ? (
         <p className='flex items-start gap-2 text-sm text-amber-700 dark:text-amber-400'>
           <TriangleAlert aria-hidden className='mt-0.5 size-4 shrink-0' />
