@@ -14,6 +14,7 @@ import { findPreviousReading } from '@/app/consumptions/helpers';
 import type { ReadingRow as Row } from '@/app/consumptions/readings/helpers';
 import { calculateReadingConsumption } from '@/app/consumptions/readings/helpers';
 import type { ReadingsFormSchema } from '@/app/consumptions/readings/schemas';
+import { UnusualAmountHint } from '@/app/consumptions/unusual-amount-hint';
 import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/shared/components/form';
 import { ResourceIcon } from '@/shared/components/resource-icon';
 import type { Consumption } from '@/shared/types/domain';
@@ -112,6 +113,13 @@ export function ReadingRow({ consumptions, index, row: { meter, resource } }: Pr
                 : `${consumption.toLocaleString(undefined, { signDisplay: 'exceptZero' })} ${resource.unit}`}
             </output>
             {fieldState.error ? <FormMessage className='col-span-full sm:text-right' /> : null}
+            <UnusualAmountHint
+              amount={consumption}
+              consumptions={consumptions}
+              date={date}
+              meterId={meter?.id}
+              unit={resource.unit}
+            />
           </FormItem>
         )}
       />

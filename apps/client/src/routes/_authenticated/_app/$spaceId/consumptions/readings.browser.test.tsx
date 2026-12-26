@@ -166,6 +166,39 @@ test('records the consumed amount without a meter reading', async () => {
   ]);
 });
 
+test('points out an unusually high consumption but still saves it', async () => {
+  const bodies: unknown[] = [];
+  const entries = [400, 300, 200, 100].map((calculatedMeterReading, index) => ({
+    ...lastReading(powerMeterId, calculatedMeterReading),
+    id: `power-${index}`,
+    date: `2025-${String(12 - index).padStart(2, '0')}-28T00:00:00Z`,
+    calculatedConsumption: 100,
+  }));
+  worker.use(
+    http.get(`${api}/consumptions`, () => HttpResponse.json(entries)),
+    http.get(`${api}/meters`, () => HttpResponse.json(meters)),
+    http.post(`${api}/consumptions/readings`, async ({ request }) => {
+      bodies.push(await request.json());
+      return HttpResponse.json([]);
+    }),
+  );
+  const { router, screen } = await renderPage((client) => {
+    seedQueryClient(client);
+    client.setQueryData(queryKeys.consumptions.by('space'), entries);
+  });
+  const reading = screen.getByRole('spinbutton', { name: 'Electricity' });
+
+  await reading.fill('510');
+  await expect.element(screen.getByText('+110 kWh')).toBeVisible();
+  await expect.element(screen.getByText(/Unusually high/)).not.toBeInTheDocument();
+  await reading.fill('5100');
+  await expect.element(screen.getByText(/Unusually high.*at most about 110 kWh in 34 days/)).toBeVisible();
+
+  await screen.getByRole('button', { name: 'Save entry' }).click();
+  await expect.poll(() => router.state.location.pathname).toBe('/space/consumptions');
+  expect(bodies).toHaveLength(1);
+});
+
 test('switching back to a reading applies its rules again', async () => {
   const { screen } = await renderPage();
   const power = screen.getByRole('region', { name: 'Without a room' });
