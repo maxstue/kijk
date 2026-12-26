@@ -9,7 +9,7 @@ import { months } from './constants';
 import { ConsumptionControls } from './consumption-controls';
 import { ConsumptionsEmpty } from './consumptions-empty';
 import { DashboardSectionContent } from './section-content';
-import type { ConsumptionView } from './types';
+import type { AnnualEvent, ConsumptionView } from './types';
 
 interface Props {
   spaceId: string;
@@ -76,7 +76,13 @@ export function Consumptions({ spaceId, year, month, resourceId, view, onResourc
             {view === 'consumption' && previousYear.isError ? (
               <ComparisonError year={year - 1} onRetry={() => void previousYear.refetch()} />
             ) : null}
-            <AnnualChart year={year} month={month} unit={selected.unit} series={series} />
+            <AnnualChart
+              year={year}
+              month={month}
+              unit={selected.unit}
+              series={series}
+              events={getEvents(query.data, selected.id)}
+            />
             {view === 'meter' && series[0].values.every((value) => value === null) ? (
               <p className='text-muted-foreground text-center text-xs'>
                 No meter reading for this year. Resources with several meters only show their consumption.
@@ -116,6 +122,14 @@ function getResources(rows: ConsumptionMonth[] = []) {
       ]),
     ).values(),
   ].sort((left, right) => left.name.localeCompare(right.name) || String(left.id).localeCompare(String(right.id)));
+}
+
+/** Months of a resource whose entries have a note, from January to December. */
+function getEvents(rows: ConsumptionMonth[] = [], resourceId: string): AnnualEvent[] {
+  return rows
+    .filter((item) => item.resourceId === resourceId && item.notes.length > 0)
+    .map((item) => ({ month: Number(item.month), notes: item.notes }))
+    .toSorted((left, right) => left.month - right.month);
 }
 
 /** The dashed comparison line; empty for meter readings and for a previous year without consumption. */

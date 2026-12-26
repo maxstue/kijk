@@ -11,7 +11,10 @@ interface AnnualChartDefinitionOptions extends AnnualChartProps {
   now: Date;
 }
 const curve = d3Curve(curveMonotoneX);
-export function createAnnualChartDefinition({ series, year, month, unit, now }: AnnualChartDefinitionOptions) {
+/** Tooltip rows do not wrap; the list below the chart shows the whole note. */
+const shorten = (note: string) => (note.length > 30 ? `${note.slice(0, 29).trimEnd()}…` : note);
+
+export function createAnnualChartDefinition({ series, events, year, month, unit, now }: AnnualChartDefinitionOptions) {
   const data = series.flatMap((group) => {
     return months.flatMap((_, index) => {
       const future =
@@ -32,6 +35,8 @@ export function createAnnualChartDefinition({ series, year, month, unit, now }: 
       ];
     });
   });
+  const notes = new Map(events.map((event) => [event.month, event.notes]));
+  const marked = data.filter((row) => row.series === series[0]?.label && notes.has(row.month));
   return defineChart({
     gradients: series
       .filter((group) => !group.isReference)
@@ -81,6 +86,16 @@ export function createAnnualChartDefinition({ series, year, month, unit, now }: 
           dots,
         ];
       }),
+      dot(marked, {
+        id: 'events',
+        x: 'month',
+        y: 'value',
+        color: 'series',
+        r: 5,
+        fill: series[0]?.color,
+        stroke: 'var(--card)',
+        strokeWidth: 2,
+      }),
     ],
     scales: {
       x: {
@@ -105,15 +120,18 @@ export function createAnnualChartDefinition({ series, year, month, unit, now }: 
       use: tooltip,
       content: (points) => ({
         title: points[0] ? `${months[points[0].datum.month - 1]} ${year}` : undefined,
-        rows: points
-          .filter(
-            (point, index, items) => items.findIndex((candidate) => candidate.datum.id === point.datum.id) === index,
-          )
-          .map((point) => ({
-            label: point.datum.series,
-            value: `${point.datum.value.toLocaleString()} ${unit}`,
-            color: point.datum.color,
-          })),
+        rows: [
+          ...points
+            .filter(
+              (point, index, items) => items.findIndex((candidate) => candidate.datum.id === point.datum.id) === index,
+            )
+            .map((point) => ({
+              label: point.datum.series,
+              value: `${point.datum.value.toLocaleString()} ${unit}`,
+              color: point.datum.color,
+            })),
+          ...(notes.get(points[0]?.datum.month) ?? []).map((note) => ({ label: 'Note', value: shorten(note) })),
+        ],
       }),
     },
   });

@@ -10,8 +10,16 @@ export interface AnnualSeries {
   isReference?: boolean;
 }
 
+/** Notes of the entries in a month, e.g. "new fridge". */
+export interface AnnualEvent {
+  month: number;
+  notes: string[];
+}
+
 export interface AnnualChartProps {
   series: AnnualSeries[];
+  /** Marked on the first series, which they belong to. */
+  events: AnnualEvent[];
   year: number;
   month: number;
   unit: string;

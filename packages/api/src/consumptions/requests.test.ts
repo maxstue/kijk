@@ -39,6 +39,7 @@ test('a name-only update does not send replacement values for the reading type o
   const [request] = vi.mocked(fetch).mock.calls[0] as [Request];
   expect(await request.json()).toEqual({
     name: 'Renamed reading',
+    description: null,
     date: null,
     meterId: null,
     value: null,

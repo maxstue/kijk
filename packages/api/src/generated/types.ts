@@ -533,7 +533,8 @@ export type ConsumptionMeterResponse = {
 
 /**
  * Monthly consumption and the final effective meter reading; the reading is null until an absolute baseline exists and
- * when several meters have entries in the year.
+ * when several meters have entries in the year. Notes are the distinct descriptions of the entries in chronological
+ * order.
  */
 export type ConsumptionMonth = {
   /** Format: `int32` */
@@ -547,6 +548,7 @@ export type ConsumptionMonth = {
   value: number | string;
   /** Format: `double` */
   meterReading: (number | string) | null;
+  notes: string[];
 };
 
 /** The resource of a consumption entry. */
@@ -1591,6 +1593,8 @@ export type MeterReadingRequest = {
    * @default 'Absolute'
    */
   valueType?: MeterReadingValueTypes;
+  /** An optional description, e.g. what explains an unusual consumption. */
+  description?: string | null;
 };
 
 /** A meter that measures one resource in the space. */
@@ -2095,6 +2099,8 @@ export type UpdateConsumptionRequest = {
    * Format: `uuid`
    */
   meterId?: string | null;
+  /** The new description; an empty text removes it. */
+  description?: string | null;
 };
 
 /** The new values of a cost. Its resource never changes. */

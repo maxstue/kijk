@@ -8,6 +8,7 @@ import { Checkbox } from '@kijk/ui/components/checkbox';
 import { DialogFooter } from '@kijk/ui/components/dialog';
 import { SpinnerIcon } from '@kijk/ui/components/icons';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@kijk/ui/components/select';
+import { Textarea } from '@kijk/ui/components/textarea';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useForm, useFormContext, useWatch } from 'react-hook-form';
@@ -56,6 +57,7 @@ export function ConsumptionUpdateForm({ initialData, onClose }: Props) {
       value: Number(initialData.value),
       valueType: initialData.valueType ?? ValueTypes.ABSOLUTE,
       startsNewMeterSegment: initialData.startsNewMeterSegment,
+      description: initialData.description ?? '',
     },
     resolver: zodResolver(createUpdateSchema(initialData, consumptions)),
   });
@@ -121,6 +123,20 @@ export function ConsumptionUpdateForm({ initialData, onClose }: Props) {
             )}
           />
         ) : null}
+        <FormField
+          control={form.control}
+          name='description'
+          render={({ field, fieldState }) => (
+            <FormItem>
+              <FormLabel>Note (optional)</FormLabel>
+              <FormControl>
+                <Textarea {...field} placeholder='e.g. new fridge' />
+              </FormControl>
+              <FormDescription>Appears in the chart of the overview.</FormDescription>
+              {fieldState.error ? <FormMessage /> : null}
+            </FormItem>
+          )}
+        />
         <DialogFooter>
           <Button type='button' variant='outline' onClick={onClose}>
             Cancel

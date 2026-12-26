@@ -11,7 +11,7 @@ test('disabled finances stay unmounted while consumption zero and empty limits r
   client.setQueryData(queryKeys.users.me, { user: { spaces: [{ id: 'space', role: { permissions: [] } }] } });
   client.setQueryData(queryKeys.users.features, { finances: false });
   client.setQueryData(queryKeys.dashboard.consumptions('space', 2026), [
-    { resourceId: 'energy', name: 'Electricity', unit: 'kWh', month: 9, value: 0, meterReading: 0 },
+    { resourceId: 'energy', name: 'Electricity', unit: 'kWh', month: 9, value: 0, meterReading: 0, notes: [] },
   ]);
   client.setQueryData(queryKeys.dashboard.limits('space', 2026, 9), []);
   const change = vi.fn<(period: { year: number; month: number }) => void>();
@@ -43,7 +43,7 @@ test('explains a missing meter reading below the chart instead of replacing it',
   client.setQueryData(queryKeys.users.me, { user: { spaces: [{ id: 'space', role: { permissions: [] } }] } });
   client.setQueryData(queryKeys.users.features, { finances: false });
   client.setQueryData(queryKeys.dashboard.consumptions('space', 2026), [
-    { resourceId: 'water', name: 'Water', unit: 'm³', month: 9, value: 7, meterReading: null },
+    { resourceId: 'water', name: 'Water', unit: 'm³', month: 9, value: 7, meterReading: null, notes: [] },
   ]);
   client.setQueryData(queryKeys.dashboard.limits('space', 2026, 9), []);
   const screen = await render(
@@ -61,6 +61,44 @@ test('explains a missing meter reading below the chart instead of replacing it',
   );
   await expect.element(screen.getByRole('figure', { name: 'Sep 2026 highlighted in m³' })).toBeVisible();
   await expect.element(screen.getByText(/No meter reading for this year/)).toBeVisible();
+  await screen.unmount();
+  client.clear();
+});
+
+test('marks months with notes in the chart and lists them below', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+  client.setQueryData(queryKeys.users.me, { user: { spaces: [{ id: 'space', role: { permissions: [] } }] } });
+  client.setQueryData(queryKeys.users.features, { finances: false });
+  const row = { resourceId: 'energy', name: 'Electricity', unit: 'kWh', color: '#eab308', meterReading: null };
+  client.setQueryData(queryKeys.dashboard.consumptions('space', 2025), [
+    { ...row, month: 5, value: 180, notes: ['New fridge', 'Guests'] },
+    { ...row, month: 3, value: 230, notes: ['Heater on'] },
+    { ...row, month: 4, value: 210, notes: [] },
+    { ...row, resourceId: 'water', name: 'Water', unit: 'm³', month: 6, value: 7, notes: ['Pool filled'] },
+  ]);
+  client.setQueryData(queryKeys.dashboard.consumptions('space', 2024), [
+    { ...row, month: 5, value: 200, notes: ['Last year'] },
+  ]);
+  client.setQueryData(queryKeys.dashboard.limits('space', 2025, 9), []);
+  const screen = await render(
+    <QueryClientProvider client={client}>
+      <Dashboard
+        view='consumption'
+        onResourceChange={() => undefined}
+        onViewChange={() => undefined}
+        spaceId='space'
+        year={2025}
+        month={9}
+        onChange={() => undefined}
+      />
+    </QueryClientProvider>,
+  );
+  const notes = screen.getByRole('list', { name: 'Notes' });
+  await expect.element(notes).toBeVisible();
+  const items = [...notes.element().querySelectorAll('li')].map((item) => item.textContent);
+  expect(items).toEqual(['MarHeater on', 'MayNew fridge · Guests']);
+  const chart = screen.getByRole('img', { name: 'January to December 2025, kWh' });
+  expect(chart.element().querySelectorAll('circle[r="5"]')).toHaveLength(2);
   await screen.unmount();
   client.clear();
 });

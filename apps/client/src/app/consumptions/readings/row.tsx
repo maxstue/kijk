@@ -5,6 +5,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@kijk/ui/components/dropdown-menu';
+import { Input } from '@kijk/ui/components/input';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@kijk/ui/components/input-group';
 import { MoreHorizontalIcon } from 'lucide-react';
 import type { ControllerRenderProps } from 'react-hook-form';
@@ -105,6 +106,12 @@ export function ReadingRow({ autoFocus, consumptions, index, row: { meter, resou
                   >
                     Meter was replaced
                   </DropdownMenuItem>
+                  <DropdownMenuItem
+                    disabled={reading.description !== undefined}
+                    onClick={() => setValue(`readings.${index}.description`, '')}
+                  >
+                    Add a note
+                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
@@ -151,6 +158,22 @@ export function ReadingRow({ autoFocus, consumptions, index, row: { meter, resou
           />
         </div>
       ) : null}
+      {reading.description === undefined ? null : (
+        <FormField
+          control={control}
+          name={`readings.${index}.description`}
+          render={({ field, fieldState }) => (
+            <FormItem>
+              <FormLabel>Note (optional)</FormLabel>
+              <FormControl>
+                <Input {...field} placeholder='e.g. new fridge' value={field.value ?? ''} />
+              </FormControl>
+              <FormDescription className='text-xs'>Appears in the chart of the overview.</FormDescription>
+              {fieldState.error ? <FormMessage /> : null}
+            </FormItem>
+          )}
+        />
+      )}
     </div>
   );
 }

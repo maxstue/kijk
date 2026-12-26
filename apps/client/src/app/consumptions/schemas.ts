@@ -9,6 +9,9 @@ export const entryDateSchema = z
   .date()
   .refine((date) => date <= new Date(), { message: 'Date cannot be in the future' });
 
+/** Optional note of an entry, e.g. what explains a jump; the API stores it as the description. */
+export const noteSchema = z.string().trim().max(250, { message: 'Must not be longer than 250 characters' }).optional();
+
 const consumptionUpdateSchema = z.object({
   id: z.uuid(),
   value: z.number({ error: 'Enter a value' }).min(0, {
@@ -21,6 +24,7 @@ const consumptionUpdateSchema = z.object({
   meterId: z.uuid({ error: 'Select a meter' }).optional(),
   spaceId: z.uuid().optional(),
   date: entryDateSchema,
+  description: noteSchema,
 });
 
 /** Validation of the update form; a meter reading is compared with the one before `entry` in `consumptions`. */

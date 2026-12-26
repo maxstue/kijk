@@ -98,7 +98,9 @@ public sealed class QueriesHandler(IAppDbContext dbContext, CurrentUser currentU
             {
                 var last = month.OrderBy(item => item.Date).ThenBy(item => item.CreatedAt).ThenBy(item => item.Id).Last();
                 return new ConsumptionMonth(month.Key, last.ResourceId, last.Resource.Name, last.Resource.Unit.Symbol, last.Resource.Color,
-                    month.Sum(item => item.CalculatedConsumption), meterReadings?[last.Id]);
+                    month.Sum(item => item.CalculatedConsumption), meterReadings?[last.Id],
+                    month.OrderBy(item => item.Date).ThenBy(item => item.CreatedAt).Select(item => item.Description?.Trim())
+                        .OfType<string>().Where(description => description.Length > 0).Distinct().ToList());
             });
         }).ToList();
     }
@@ -135,8 +137,9 @@ public sealed class QueriesHandler(IAppDbContext dbContext, CurrentUser currentU
 
 /// <summary>Monthly finance totals; HasData distinguishes a zero result from missing bookings.</summary>
 public sealed record FinanceMonth(int Month, string Currency, decimal Income, decimal Expenses, decimal Balance, bool HasData);
-/// <summary>Monthly consumption and the final effective meter reading; the reading is null until an absolute baseline exists and when several meters have entries in the year.</summary>
-public sealed record ConsumptionMonth(int Month, Guid ResourceId, string Name, string Unit, string Color, decimal Value, decimal? MeterReading);
+/// <summary>Monthly consumption and the final effective meter reading; the reading is null until an absolute baseline exists and when several meters have entries in the year. Notes are the distinct descriptions of the entries in chronological order.</summary>
+public sealed record ConsumptionMonth(int Month, Guid ResourceId, string Name, string Unit, string Color, decimal Value, decimal? MeterReading,
+    IReadOnlyList<string> Notes);
 /// <summary>A limit evaluated using its current definition; a zero threshold has no percentage.</summary>
 public sealed record DashboardLimit(Guid Id, string Name, string Unit, decimal Threshold, decimal ActualValue,
     decimal Remaining, decimal Overrun, decimal? Percentage, DateTime PeriodStart, DateTime PeriodEnd);

@@ -123,6 +123,11 @@ public class UpdateHandler(
     {
         var requestedDate = request.Date ?? consumption.Date;
         consumption.Name = request.Name ?? consumption.Name;
+        if (request.Description is not null)
+        {
+            consumption.Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
+        }
+
         if (request.Value.HasValue)
         {
             consumption.Value = request.Value.Value;

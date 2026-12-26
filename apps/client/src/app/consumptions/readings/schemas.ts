@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { findPreviousReading } from '@/app/consumptions/helpers';
-import { entryDateSchema } from '@/app/consumptions/schemas';
+import { entryDateSchema, noteSchema } from '@/app/consumptions/schemas';
 import type { Consumption } from '@/shared/types/domain';
 import { ValueTypes } from '@/shared/types/domain';
 
@@ -16,6 +16,8 @@ const readingsRowSchema = z.object({
   replaced: z.boolean(),
   finalReading: readingSchema,
   initialReading: readingSchema,
+  // Only present after the note was added through the options of the meter.
+  description: noteSchema,
 });
 
 type Reading = z.output<typeof readingsRowSchema>;
@@ -29,13 +31,16 @@ export const createReadingsSchema = (consumptions: Consumption[]) =>
     })
     .superRefine(({ date, readings }, context) => {
       for (const [index, reading] of readings.entries()) {
-        const { meterId, replaced, value, valueType } = reading;
+        const { description, meterId, replaced, value, valueType } = reading;
+        const addIssue = (field: keyof Reading, message: string) =>
+          context.addIssue({ code: 'custom', message, path: ['readings', index, field] });
+        if (description && value === undefined && !replaced) {
+          addIssue('value', 'Enter a value to save the note');
+        }
         // An amount stands on its own; only meter readings are compared.
         if (valueType === ValueTypes.RELATIVE) {
           continue;
         }
-        const addIssue = (field: keyof Reading, message: string) =>
-          context.addIssue({ code: 'custom', message, path: ['readings', index, field] });
         const previous = Number(findPreviousReading(consumptions, meterId, date)?.calculatedMeterReading ?? 0);
         if (replaced) {
           checkReplacement(reading, previous, addIssue);

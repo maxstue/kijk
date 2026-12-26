@@ -8196,7 +8196,8 @@
           "unit",
           "color",
           "value",
-          "meterReading"
+          "meterReading",
+          "notes"
         ],
         "type": "object",
         "properties": {
@@ -8237,9 +8238,15 @@
               "string"
             ],
             "format": "double"
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
-        "description": "Monthly consumption and the final effective meter reading; the reading is null until an absolute baseline exists and when several meters have entries in the year."
+        "description": "Monthly consumption and the final effective meter reading; the reading is null until an absolute baseline exists and when several meters have entries in the year. Notes are the distinct descriptions of the entries in chronological order."
       },
       "ConsumptionResourceResponse": {
         "required": [
@@ -10382,6 +10389,13 @@
           "valueType": {
             "description": "Whether Value is a meter reading or the consumed amount.",
             "$ref": "#/components/schemas/MeterReadingValueTypes"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "An optional description, e.g. what explains an unusual consumption."
           }
         },
         "description": "The reading or consumed amount of one meter."
@@ -11521,6 +11535,13 @@
             ],
             "description": "The new meter. Without it, a new resource uses its only active meter.",
             "format": "uuid"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The new description; an empty text removes it."
           }
         },
         "description": "Changes to a consumption; `null` values keep the current value."

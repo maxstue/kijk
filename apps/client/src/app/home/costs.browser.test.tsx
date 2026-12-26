@@ -50,7 +50,7 @@ beforeEach(() => {
   signIn([SpacePermissions.consumptions.view]);
   client.setQueryData(queryKeys.users.features, { finances: false });
   client.setQueryData(queryKeys.dashboard.consumptions('space', 2026), [
-    { month: 9, name: 'Electricity', resourceId: 'power', unit: 'kWh', value: 101 },
+    { month: 9, name: 'Electricity', resourceId: 'power', unit: 'kWh', value: 101, notes: [] },
   ]);
   client.setQueryData(queryKeys.dashboard.consumptions('space', 2025), []);
   client.setQueryData(queryKeys.dashboard.limits('space', 2026, 9), []);
@@ -115,9 +115,9 @@ test('members who cannot view consumptions neither see nor request costs', async
 
 test('compares the consumption, but not the meter readings, with the previous year', async () => {
   client.setQueryData(queryKeys.dashboard.consumptions('space', 2025), [
-    { month: 9, name: 'Electricity', resourceId: 'power', unit: 'kWh', value: 95 },
-    { month: 12, name: 'Electricity', resourceId: 'power', unit: 'kWh', value: 130 },
-    { month: 9, name: 'Water', resourceId: 'water', unit: 'm³', value: 7 },
+    { month: 9, name: 'Electricity', resourceId: 'power', unit: 'kWh', value: 95, notes: [] },
+    { month: 12, name: 'Electricity', resourceId: 'power', unit: 'kWh', value: 130, notes: [] },
+    { month: 9, name: 'Water', resourceId: 'water', unit: 'm³', value: 7, notes: [] },
   ]);
   const screen = await renderDashboard();
   const consumptions = screen.getByRole('region', { name: 'Consumptions' });
@@ -137,7 +137,7 @@ test('a failed previous year keeps the chart and can be loaded again', async () 
   worker.use(
     http.get('*/api/spaces/space/dashboard/consumptions', () =>
       isAvailable
-        ? HttpResponse.json([{ month: 9, name: 'Electricity', resourceId: 'power', unit: 'kWh', value: 95 }])
+        ? HttpResponse.json([{ month: 9, name: 'Electricity', resourceId: 'power', unit: 'kWh', value: 95, notes: [] }])
         : new HttpResponse(null, { status: 503 }),
     ),
   );
