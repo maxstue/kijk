@@ -28,6 +28,7 @@ export const apiOperations = {
   '/api/spaces/{spaceId}/dashboard/budgets': ['get'],
   '/api/spaces/{spaceId}/dashboard/consumptions': ['get'],
   '/api/spaces/{spaceId}/dashboard/limits': ['get'],
+  '/api/spaces/{spaceId}/dashboard/missing-entries': ['get'],
   '/api/spaces/{spaceId}/imports': ['get', 'post'],
   '/api/spaces/{spaceId}/imports/{id}': ['get'],
   '/api/spaces/{spaceId}/imports/{id}/preview': ['get'],

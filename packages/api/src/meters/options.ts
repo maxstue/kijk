@@ -23,7 +23,12 @@ export const createMutationOptions = (spaceId: string) =>
 export const updateMutationOptions = (spaceId: string) =>
   mutationOptions({
     mutationFn: (data: UpdateMeterData) => update(spaceId, data),
-    // Consumptions show the name and room of their meter.
+    // Consumptions show the name and room of their meter; archived meters have no missing entries.
     onSuccess: (_data, _variables, _result, { client }) =>
-      invalidate(client, queryKeys.meters.all(spaceId), queryKeys.consumptions.all(spaceId)),
+      invalidate(
+        client,
+        queryKeys.dashboard.missingEntries(spaceId),
+        queryKeys.meters.all(spaceId),
+        queryKeys.consumptions.all(spaceId),
+      ),
   });

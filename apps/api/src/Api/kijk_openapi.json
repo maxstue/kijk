@@ -2839,6 +2839,65 @@
         ]
       }
     },
+    "/api/spaces/{spaceId}/dashboard/missing-entries": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "operationId": "Dashboard.MissingEntries",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "in": "path",
+            "description": "The space the request works on.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissingEntriesResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/spaces/{spaceId}/imports": {
       "get": {
         "tags": [
@@ -10462,6 +10521,61 @@
           }
         },
         "description": "A meter that measures one resource in the space."
+      },
+      "MissingEntriesResponse": {
+        "required": [
+          "year",
+          "month",
+          "meters"
+        ],
+        "type": "object",
+        "properties": {
+          "year": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The year of the last month.",
+            "format": "int32"
+          },
+          "month": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The last month from 1 to 12.",
+            "format": "int32"
+          },
+          "meters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MissingMeterResponse"
+            },
+            "description": "The meters whose entry is overdue, ordered by resource; empty when nothing is missing."
+          }
+        },
+        "description": "The meters without an entry for the last month."
+      },
+      "MissingMeterResponse": {
+        "required": [
+          "id",
+          "resourceName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The meter id.",
+            "format": "uuid"
+          },
+          "resourceName": {
+            "type": "string",
+            "description": "The name of the measured resource."
+          }
+        },
+        "description": "A meter whose entry is overdue."
       },
       "PageResponseOfAccountResponse": {
         "required": [

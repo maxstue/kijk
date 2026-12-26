@@ -1,5 +1,11 @@
 import { apiClient } from '@kijk/api/client';
-import { dashboardBudgets, dashboardConsumptions, dashboardFinances, dashboardLimits } from '@kijk/api/generated/sdk';
+import {
+  dashboardBudgets,
+  dashboardConsumptions,
+  dashboardFinances,
+  dashboardLimits,
+  dashboardMissingEntries,
+} from '@kijk/api/generated/sdk';
 
 /** Loads the shared finance totals for January through December of a year. */
 export async function getFinances(spaceId: string, year: number, signal?: AbortSignal) {
@@ -19,4 +25,9 @@ export async function getLimits(spaceId: string, year: number, month: number, si
 /** Loads the three shared monthly budgets with the highest utilization. */
 export async function getBudgets(spaceId: string, year: number, month: number, signal?: AbortSignal) {
   return dashboardBudgets({ client: apiClient(), path: { spaceId }, query: { year, month }, signal });
+}
+
+/** Loads the meters without an entry for the last month. */
+export async function getMissingEntries(spaceId: string, signal?: AbortSignal) {
+  return dashboardMissingEntries({ client: apiClient(), path: { spaceId }, signal });
 }
