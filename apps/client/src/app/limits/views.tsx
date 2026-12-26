@@ -114,6 +114,19 @@ function LimitStatus({ limit }: LimitDetailsProps) {
 
 function LimitUsage({ limit }: LimitDetailsProps) {
   const percentage = Number(limit.utilizationPercentage);
+  // The history omits periods without readings; their consumption is unknown, not zero.
+  const hasReadings = limit.history?.some((period) => period.periodStart === limit.periodStart);
+
+  if (!hasReadings) {
+    return (
+      <div className='flex min-w-0 flex-col gap-2'>
+        <p className='text-muted-foreground text-sm tabular-nums'>
+          – / {Number(limit.limit).toLocaleString()} {limit.resource.unit}
+        </p>
+        <p className='text-muted-foreground text-xs'>No readings this {limit.period.toLowerCase()}</p>
+      </div>
+    );
+  }
 
   return (
     <div className='flex min-w-0 flex-col gap-2'>

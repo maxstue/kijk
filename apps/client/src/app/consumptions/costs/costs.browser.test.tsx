@@ -33,7 +33,7 @@ test('adds the bill of the shown month', async () => {
   await expect.element(screen.getByRole('group', { name: 'Last month' })).not.toBeInTheDocument();
   await screen.getByRole('button', { name: 'Save cost' }).click();
   await expect.element(screen.getByText('Enter an amount')).toBeVisible();
-  await screen.getByRole('spinbutton', { name: 'Amount' }).fill('63.55');
+  await screen.getByRole('textbox', { name: 'Amount' }).fill('63,55');
   await screen.getByRole('button', { name: 'Save cost' }).click();
 
   await expect.element(row).toMatchTextContent(/63,55\s€ · Ø 0,3026\s€\/kWh/);
