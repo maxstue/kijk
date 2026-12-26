@@ -58,7 +58,7 @@ export function MonthResourceRow({
           {hasEntries || monthCost ? (
             <span className='text-right tabular-nums'>
               <span className='block font-medium'>
-                {Number(stats.monthTotal).toLocaleString()} {resource.unit}
+                {hasEntries ? `${Number(stats.monthTotal).toLocaleString()} ${resource.unit}` : '–'}
               </span>
               {monthCost ? (
                 <span className='block text-xs'>
@@ -67,12 +67,21 @@ export function MonthResourceRow({
                     .join(' · ')}
                 </span>
               ) : null}
-              <MonthDifference label='previous month' reference={stats.previousMonthTotal} total={stats.monthTotal} />
-              <MonthDifference
-                label={previousYearLabel}
-                reference={stats.previousYearMonthTotal}
-                total={stats.monthTotal}
-              />
+              {/* A month without a reading did not consume less, its consumption is unknown. */}
+              {hasEntries ? (
+                <>
+                  <MonthDifference
+                    label='previous month'
+                    reference={stats.previousMonthTotal}
+                    total={stats.monthTotal}
+                  />
+                  <MonthDifference
+                    label={previousYearLabel}
+                    reference={stats.previousYearMonthTotal}
+                    total={stats.monthTotal}
+                  />
+                </>
+              ) : null}
             </span>
           ) : null}
           <ChevronDown className='text-muted-foreground size-4 shrink-0 transition-transform group-data-panel-open:rotate-180' />

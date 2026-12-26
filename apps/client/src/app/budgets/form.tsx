@@ -3,13 +3,13 @@ import * as budgetsOptions from '@kijk/api/budgets/options';
 import { SpacePermissions } from '@kijk/api/spaces/permissions';
 import { Button } from '@kijk/ui/components/button';
 import { SpinnerIcon } from '@kijk/ui/components/icons';
-import { Input } from '@kijk/ui/components/input';
 import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { budgetSchema } from '@/app/budgets/schemas';
 import type { BudgetFormValues } from '@/app/budgets/schemas';
+import { DecimalInput } from '@/shared/components/decimal-input';
 import {
   Form,
   FormControl,
@@ -80,13 +80,7 @@ export function BudgetForm({ categoryId, initialAmount, initialVisibility, month
             <FormItem>
               <FormLabel>Monthly amount (EUR)</FormLabel>
               <FormControl>
-                <Input
-                  min='0'
-                  step='0.01'
-                  type='number'
-                  {...field}
-                  onChange={(event) => field.onChange(event.target.valueAsNumber)}
-                />
+                <DecimalInput {...field} onValueChange={(value) => field.onChange(value ?? Number.NaN)} />
               </FormControl>
               <FormDescription>Applies from {monthLabel} until you change it again.</FormDescription>
               <FormMessage />

@@ -8,6 +8,7 @@ import { useFormContext } from 'react-hook-form';
 
 import type { TransactionFormValues } from '@/app/transactions/schemas';
 import { noneValue } from '@/app/transactions/schemas';
+import { DecimalInput } from '@/shared/components/decimal-input';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/shared/components/form';
 import { FormSwitchItem } from '@/shared/components/form-switch-item';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
@@ -162,13 +163,7 @@ export function AmountField() {
         <FormItem>
           <FormLabel>Amount (EUR)</FormLabel>
           <FormControl>
-            <Input
-              min='0'
-              step='0.01'
-              type='number'
-              {...field}
-              onChange={(event) => field.onChange(event.target.valueAsNumber)}
-            />
+            <DecimalInput {...field} onValueChange={(value) => field.onChange(value ?? Number.NaN)} />
           </FormControl>
           <FormMessage />
         </FormItem>

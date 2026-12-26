@@ -1,3 +1,4 @@
+import type { Cost } from '@kijk/api/costs/types';
 import { queryKeys } from '@kijk/api/query-keys';
 import { SpacePermissions } from '@kijk/api/spaces/permissions';
 import type { QueryClient } from '@tanstack/react-query';
@@ -78,7 +79,23 @@ test('members who only view consumptions cannot change entries', async () => {
   }
 });
 
-function renderMonth(permissions: string[] = []) {
+test('shows an unknown instead of no consumption for a month with a cost but without entries', async () => {
+  const cost: Cost = {
+    id: 'cost',
+    resource: gas,
+    firstMonth: '2026-11-01',
+    lastMonth: '2026-11-01',
+    amount: 80,
+    note: null,
+    consumption: null,
+  };
+  const { screen } = await renderMonth([], [cost]);
+  const row = screen.getByRole('button', { name: /^Gas/ });
+  await expect.element(row).toMatchTextContent(/No entries this month–80,00/);
+  await expect.element(row).not.toMatchTextContent(/0 m³|vs\./);
+});
+
+function renderMonth(permissions: string[] = [], costs: Cost[] = []) {
   return renderRoute({
     initialEntry: '/space/consumptions?month=november&year=2026',
     overviewRoute: appRoute,
@@ -88,6 +105,7 @@ function renderMonth(permissions: string[] = []) {
         user: { id: 'user', spaces: [{ id: 'space', isPersonal: true, role: { permissions } }] },
       });
       seedQueryClient(client);
+      client.setQueryData(queryKeys.costs.all('space'), costs);
     },
   });
 }

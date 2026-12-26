@@ -11,6 +11,7 @@ import { useFormContext } from 'react-hook-form';
 
 import type { LimitFormValues } from '@/app/limits/schemas';
 import { periods } from '@/app/limits/schemas';
+import { DecimalInput } from '@/shared/components/decimal-input';
 import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/shared/components/form';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
@@ -87,13 +88,7 @@ export function LimitField() {
         <FormItem>
           <FormLabel>Limit</FormLabel>
           <FormControl>
-            <Input
-              min='0'
-              step='any'
-              type='number'
-              {...field}
-              onChange={(event) => field.onChange(event.target.valueAsNumber)}
-            />
+            <DecimalInput {...field} onValueChange={(value) => field.onChange(value ?? Number.NaN)} />
           </FormControl>
           <FormMessage />
         </FormItem>

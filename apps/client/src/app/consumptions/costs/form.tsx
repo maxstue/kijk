@@ -17,6 +17,7 @@ import { toast } from 'sonner';
 
 import type { CostFormValues } from '@/app/consumptions/costs/schemas';
 import { costSchema } from '@/app/consumptions/costs/schemas';
+import { DecimalInput } from '@/shared/components/decimal-input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/shared/components/form';
 import { MonthSwitcher } from '@/shared/components/month-switcher';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
@@ -98,19 +99,15 @@ export function CostForm({ cost, defaults, onClose }: Props) {
         <FormField
           control={form.control}
           name='amount'
-          render={({ field: { onChange, value, ...field }, fieldState }) => (
+          render={({ field, fieldState }) => (
             <FormItem>
               <FormLabel>Amount</FormLabel>
               <InputGroup>
                 <FormControl>
-                  <InputGroupInput
-                    inputMode='decimal'
-                    min='0'
-                    step='0.01'
-                    type='number'
+                  <DecimalInput
+                    component={InputGroupInput}
                     {...field}
-                    value={Number.isNaN(value) ? '' : value}
-                    onChange={(event) => onChange(event.target.valueAsNumber)}
+                    onValueChange={(value) => field.onChange(value ?? Number.NaN)}
                   />
                 </FormControl>
                 <InputGroupAddon align='inline-end'>€</InputGroupAddon>

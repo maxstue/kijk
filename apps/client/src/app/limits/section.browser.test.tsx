@@ -17,6 +17,43 @@ vi.mock('@/app/limits/form', () => ({
   LimitForm: () => <input aria-label='Limit name' defaultValue='Energy budget' />,
 }));
 
+test('tells a period without readings from one without consumption', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  const periodStart = '2026-12-01T00:00:00Z';
+  const limit = {
+    period: 'Month',
+    active: true,
+    isExceeded: false,
+    resource: { name: 'Electricity', unit: 'kWh' },
+    periodStart,
+    actualValue: 0,
+    limit: 100,
+    utilizationPercentage: 0,
+    remainingValue: 100,
+  };
+  client.setQueryData(queryKeys.resources.list('space'), listPage([]));
+  client.setQueryData(queryKeys.users.me, { user: { spaces: [{ id: 'space', role: { permissions: [] } }] } });
+  client.setQueryData(
+    queryKeys.limits.list('space', { page: 1, pageSize: 10 }),
+    listPage([
+      { ...limit, id: 'unread', name: 'Unread', history: [] },
+      { ...limit, id: 'unused', name: 'Unused', history: [{ periodStart, actualValue: 0 }] },
+    ]),
+  );
+  const screen = await render(
+    <QueryClientProvider client={client}>
+      <TestLimitsSection viewOverride='cards' />
+    </QueryClientProvider>,
+  );
+  const unread = screen.getByRole('listitem').filter({ hasText: 'Unread' });
+  const unused = screen.getByRole('listitem').filter({ hasText: 'Unused' });
+  await expect.element(unread.getByText('No readings this month')).toBeVisible();
+  await expect.element(unread.getByText(/used/)).not.toBeInTheDocument();
+  await expect.element(unused.getByText('0% used · 100 remaining')).toBeVisible();
+  await screen.unmount();
+  client.clear();
+});
+
 test.each([375, 1280])('switches views and preserves history dialogs at %i px', async (width) => {
   await page.viewport(width, 900);
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
@@ -34,6 +71,7 @@ test.each([375, 1280])('switches views and preserves history dialogs at %i px', 
         active: true,
         isExceeded: true,
         resource: { name: 'Electricity', unit: 'kWh' },
+        periodStart: '2026-09-01T00:00:00Z',
         actualValue: 120,
         limit: 100,
         utilizationPercentage: 120,
