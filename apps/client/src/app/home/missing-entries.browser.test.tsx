@@ -94,7 +94,7 @@ test('members who cannot record neither see nor request missing entries', async 
   const screen = await render(<TestDashboard />);
   await expect.element(screen.getByRole('region', { name: 'Limits' })).toBeVisible();
   await expect.element(screen.getByRole('region', { name: 'Missing entries' })).not.toBeInTheDocument();
-  expect(client.getQueryState(queryKeys.meters.all('space'))).toBeUndefined();
+  expect(client.getQueryState(queryKeys.meters.all('space'))).toMatchObject({ fetchStatus: 'idle', status: 'pending' });
 });
 
 test('never shows the entries of the previous space', async () => {
