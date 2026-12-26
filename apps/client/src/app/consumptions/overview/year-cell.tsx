@@ -66,6 +66,7 @@ export function YearCell({ column, editable, monthIndex, onAdd, year }: Props) {
           className={linkClassName}
           params={{ consumptionId: entries[0].id, spaceId }}
           search={(previous) => previous}
+          title='Edit entry'
           from='/$spaceId/consumptions'
           to='/$spaceId/consumptions/$consumptionId'
         >
@@ -77,6 +78,7 @@ export function YearCell({ column, editable, monthIndex, onAdd, year }: Props) {
           className={linkClassName}
           params={{ spaceId }}
           search={(previous) => ({ ...previous, month: getMonthFromIndex(monthIndex), view: 'month', year })}
+          title={`Show ${entries.length} entries`}
           to='/$spaceId/consumptions'
         >
           {value}

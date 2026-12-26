@@ -33,7 +33,7 @@ export function ReadingsButton({ children, onLoaded, ...props }: Props) {
   }
 
   return (
-    <Button {...props} disabled={isLoading} onClick={handleClick}>
+    <Button {...props} disabled={isLoading} focusableWhenDisabled onClick={handleClick}>
       {isLoading ? <SpinnerIcon className='animate-spin' /> : children}
     </Button>
   );

@@ -170,6 +170,10 @@ describe('cells of the months', () => {
     await expect.poll(() => router.state.location.pathname).toBe(`/space/consumptions/${january.id}`);
     expect(router.state.location.search).toMatchObject({ view: 'year', year: 2026 });
     await expect.element(screen.getByRole('dialog', { name: /^Edit Electricity consumption/ })).toBeVisible();
+    const value = screen.getByRole('spinbutton', { name: 'Meter reading' });
+    await expect.element(value).toHaveFocus();
+    await userEvent.keyboard('6000');
+    await expect.element(value).toHaveValue(6000);
   });
 
   test('a cell with several entries opens its month', async () => {
@@ -203,7 +207,19 @@ describe('cells of the months', () => {
     await expect.element(screen.getByRole('dialog').getByRole('button', { name: 'Nov 12, 2026' })).toBeVisible();
   });
 
-  test('the cells of meters name their meter', async () => {
+  test('the cells of meters name their meter and open the form at its value', async () => {
+    const meter = (name: string) => ({
+      id: `water-${name}`,
+      isArchived: false,
+      name,
+      resourceId: water.id,
+      room: 'Bathroom',
+    });
+    worker.use(
+      http.get(`${api}/consumptions`, () => HttpResponse.json([])),
+      http.get(`${api}/meters`, () => HttpResponse.json([meter('Cold'), meter('Warm')])),
+      http.get(`${api}/resources`, () => HttpResponse.json(listPage([water]))),
+    );
     const { screen } = await renderEditableYear([
       entry(water, 'Warm', '2026-01-31', 50),
       entry(water, 'Cold', '2026-01-31', 100),
@@ -212,10 +228,11 @@ describe('cells of the months', () => {
     await expect
       .element(screen.getByRole('link', { name: 'Edit Water (Bathroom · Cold) consumption for January 2026: 100 l' }))
       .toBeVisible();
-    await expect
-      .element(screen.getByRole('button', { name: 'Add Water (Bathroom · Warm) consumption for March 2026' }))
-      .toBeVisible();
     await expect.element(screen.getByRole('button', { name: 'Add Water consumption for March 2026' })).toBeVisible();
+
+    await screen.getByRole('button', { name: 'Add Water (Bathroom · Warm) consumption for March 2026' }).click();
+    await expect.element(screen.getByRole('spinbutton', { name: 'Water · Warm' })).toHaveFocus();
+    await expect.element(screen.getByRole('spinbutton', { name: 'Water · Cold' })).toBeVisible();
   });
 
   test('are plain text without the permission to record', async () => {
