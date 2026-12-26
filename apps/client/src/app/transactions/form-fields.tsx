@@ -163,7 +163,7 @@ export function AmountField() {
         <FormItem>
           <FormLabel>Amount (EUR)</FormLabel>
           <FormControl>
-            <DecimalInput {...field} onValueChange={(value) => field.onChange(value ?? Number.NaN)} />
+            <DecimalInput isMoney {...field} onValueChange={(value) => field.onChange(value ?? Number.NaN)} />
           </FormControl>
           <FormMessage />
         </FormItem>

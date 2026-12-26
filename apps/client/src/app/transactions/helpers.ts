@@ -13,7 +13,7 @@ export function today() {
 export function getCreateDefaultValues(): TransactionFormValues {
   return {
     accountId: noneValue,
-    amount: 0,
+    amount: Number.NaN,
     bookingDate: today(),
     categoryId: noneValue,
     counterparty: '',

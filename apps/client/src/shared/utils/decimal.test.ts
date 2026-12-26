@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vite-plus/test';
 
-import { formatDecimal, getSeparators, parseDecimal } from './decimal';
+import { formatDecimal, getGroupSeparator, parseDecimal } from './decimal';
 
-const german = getSeparators('de-DE');
-const english = getSeparators('en-US');
+const german = { groupSeparator: getGroupSeparator('de-DE') };
+const english = { groupSeparator: getGroupSeparator('en-US') };
 
 describe('parseDecimal', () => {
   test.each([
@@ -43,6 +43,12 @@ describe('parseDecimal', () => {
       expect(parseDecimal(text, english)).toBeNaN();
     },
   );
+
+  test.each([german, english])('never reads three decimal places in an amount of money', (locale) => {
+    expect(parseDecimal('1.500', { ...locale, isMoney: true })).toBe(1500);
+    expect(parseDecimal('1,500', { ...locale, isMoney: true })).toBe(1500);
+    expect(parseDecimal('1,50', { ...locale, isMoney: true })).toBe(1.5);
+  });
 
   test('is undefined without a text', () => {
     expect(parseDecimal('')).toBeUndefined();

@@ -49,7 +49,7 @@ export function BudgetForm({ categoryId, initialAmount, initialVisibility, month
   const form = useForm<BudgetFormValues>({
     defaultValues: {
       active: true,
-      amount: initialAmount ?? 0,
+      amount: initialAmount ?? Number.NaN,
       categoryId: categoryId ?? '',
       visibility: initialVisibility ?? (canPlan ? 'Shared' : 'Private'),
     },
@@ -80,7 +80,7 @@ export function BudgetForm({ categoryId, initialAmount, initialVisibility, month
             <FormItem>
               <FormLabel>Monthly amount (EUR)</FormLabel>
               <FormControl>
-                <DecimalInput {...field} onValueChange={(value) => field.onChange(value ?? Number.NaN)} />
+                <DecimalInput isMoney {...field} onValueChange={(value) => field.onChange(value ?? Number.NaN)} />
               </FormControl>
               <FormDescription>Applies from {monthLabel} until you change it again.</FormDescription>
               <FormMessage />

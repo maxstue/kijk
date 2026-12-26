@@ -106,6 +106,7 @@ export function CostForm({ cost, defaults, onClose }: Props) {
                 <FormControl>
                   <DecimalInput
                     component={InputGroupInput}
+                    isMoney
                     {...field}
                     onValueChange={(value) => field.onChange(value ?? Number.NaN)}
                   />
