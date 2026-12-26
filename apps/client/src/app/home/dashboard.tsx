@@ -32,16 +32,12 @@ interface Props {
 /** Common space overview with independent loading and failure states. */
 export function Dashboard({ spaceId, year, month, resourceId, view, onResourceChange, onViewChange, onChange }: Props) {
   const { data: features } = useQuery(usersOptions.featuresQueryOptions());
-  const canViewConsumptions = useSpacePermission(SpacePermissions.consumptions.view);
-  const canRecord = useSpacePermission(SpacePermissions.consumptions.record);
+  const canViewCosts = useSpacePermission(SpacePermissions.consumptions.view);
   // Until the features are known, the finance sections count as available.
   const hasFinances = features?.finances !== false;
   const available = dashboardSections.filter((section) => {
     if (section === 'costs') {
-      return canViewConsumptions;
-    }
-    if (section === 'missing') {
-      return canViewConsumptions && canRecord;
+      return canViewCosts;
     }
     return hasFinances || (section !== 'budgets' && section !== 'finances');
   });
@@ -60,7 +56,7 @@ export function Dashboard({ spaceId, year, month, resourceId, view, onResourceCh
           onVisibleChange={setVisible}
         />
       </div>
-      {shown.has('missing') && <MissingEntries isOnlySection={visible.length === 1} spaceId={spaceId} />}
+      <MissingEntries spaceId={spaceId} />
       {shown.has('consumptions') && (
         <Consumptions
           {...period}

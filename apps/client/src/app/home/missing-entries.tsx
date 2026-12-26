@@ -1,99 +1,72 @@
 import * as consumptionsOptions from '@kijk/api/consumptions/options';
 import * as metersOptions from '@kijk/api/meters/options';
+import { SpacePermissions } from '@kijk/api/spaces/permissions';
 import { Button } from '@kijk/ui/components/button';
-import { Card, CardDescription, CardHeader, CardTitle } from '@kijk/ui/components/card';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { PlusIcon } from 'lucide-react';
+import { useState } from 'react';
 
-import { formatMonthYear, getMonthFromIndex } from '@/shared/utils/months';
+import { useSpacePermission } from '@/shared/hooks/use-space-permission';
+import { formatMonthYear, getMonthFromIndex, shiftMonth } from '@/shared/utils/months';
 
-import { findMissingMonths } from './missing-months';
-import { DashboardSectionContent } from './section-content';
-
-const SHOWN_MONTHS = 3;
+import { findMissingMeters } from './helpers';
 
 interface Props {
-  /** Whether the section stays when nothing is missing, because the dashboard would be empty without it. */
-  isOnlySection: boolean;
   spaceId: string;
 }
 
-/** Past months whose readings are still missing, independent of the selected month; hidden when all are recorded. */
-export function MissingEntries({ isOnlySection, spaceId }: Props) {
-  // The latest entry of a meter can be from any year. The readings form needs the same data.
-  const consumptions = useQuery(consumptionsOptions.listQueryOptions(spaceId));
-  const meters = useQuery(metersOptions.listQueryOptions(spaceId));
-  // After a space switch the placeholder still holds the entries of the previous space.
-  const isPending = consumptions.isPending || consumptions.isPlaceholderData || meters.isPending;
-  const isError = consumptions.isError || meters.isError;
-  const missing = isPending || isError ? [] : findMissingMonths(consumptions.data, meters.data);
-  const olderCount = Math.max(0, missing.length - SHOWN_MONTHS);
-
-  if (missing.length === 0 && !isError && !isOnlySection) {
+/** One-line hint at the resources without an entry for the last month, for members who can add them. */
+export function MissingEntries({ spaceId }: Props) {
+  const canRecord = useSpacePermission(SpacePermissions.consumptions.record);
+  // The latest entry of a meter can be from any year. The linked form needs the same data.
+  const { data: consumptions, isPlaceholderData } = useQuery({
+    ...consumptionsOptions.listQueryOptions(spaceId),
+    enabled: canRecord,
+  });
+  const { data: meters } = useQuery({ ...metersOptions.listQueryOptions(spaceId), enabled: canRecord });
+  const [today] = useState(() => new Date());
+  // The placeholder holds the entries of the previous space. The hint is optional, so it has no loading or error state.
+  if (!canRecord || !consumptions || !meters || isPlaceholderData) {
     return null;
   }
 
+  const missing = findMissingMeters(consumptions, meters, today);
+  if (missing.length === 0) {
+    return null;
+  }
+
+  const missingIds = new Set(missing.map((meter) => meter.id));
+  const names = new Set(
+    consumptions.filter(({ meter }) => missingIds.has(meter.id)).map(({ resource }) => resource.name),
+  );
+  // An entry contains the consumption since the one before it, so one for the last month also covers older gaps.
+  const { month, year } = shiftMonth(today.getFullYear(), today.getMonth() + 1, -1);
+
   return (
-    <Card role='region' aria-label='Missing entries' className='min-w-0 gap-4 shadow-xs'>
-      <CardHeader>
-        <CardTitle>Missing entries</CardTitle>
-        {missing.length > 0 ? (
-          <CardDescription>
-            Nothing is recorded for these months yet. An entry also covers the months before it.
-          </CardDescription>
-        ) : null}
-      </CardHeader>
-      <DashboardSectionContent
-        size='finance'
-        pending={isPending && !isError}
-        error={isError}
-        retry={() => {
-          for (const query of [consumptions, meters]) {
-            if (query.isError) {
-              void query.refetch();
-            }
-          }
-        }}
+    <section
+      aria-label='Missing entries'
+      className='flex items-center justify-between gap-4 rounded-lg border py-2 pr-2 pl-4 text-sm'
+    >
+      <p className='min-w-0'>
+        <span className='font-medium'>{formatMonthYear(year, month)} is missing: </span>
+        <span className='text-muted-foreground'>{[...names].toSorted().join(', ')}</span>
+      </p>
+      <Button
+        aria-label='Add missing entries'
+        nativeButton={false}
+        render={
+          <Link
+            params={{ spaceId }}
+            search={{ meter: missing[0].id, month: getMonthFromIndex(month - 1), year }}
+            to='/$spaceId/consumptions/readings'
+          />
+        }
+        size='sm'
+        variant='outline'
       >
-        {missing.length === 0 ? (
-          <p className='text-muted-foreground'>Everything is recorded.</p>
-        ) : (
-          <ul className='divide-y'>
-            {missing.slice(0, SHOWN_MONTHS).map((item) => {
-              const period = formatMonthYear(item.year, item.month);
-              return (
-                <li key={period} className='flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0'>
-                  <div className='min-w-0'>
-                    <p className='text-sm font-medium'>{period}</p>
-                    <p className='text-muted-foreground text-sm'>{item.meters.map(({ label }) => label).join(', ')}</p>
-                  </div>
-                  <Button
-                    aria-label={`Add missing entries for ${period}`}
-                    nativeButton={false}
-                    render={
-                      <Link
-                        params={{ spaceId }}
-                        search={{ meter: item.meters[0].id, month: getMonthFromIndex(item.month - 1), year: item.year }}
-                        to='/$spaceId/consumptions/readings'
-                      />
-                    }
-                    size='sm'
-                    variant='outline'
-                  >
-                    <PlusIcon /> Add
-                  </Button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        {olderCount > 0 ? (
-          <p className='text-muted-foreground text-xs'>
-            {olderCount === 1 ? '1 earlier month is' : `${olderCount} earlier months are`} missing as well.
-          </p>
-        ) : null}
-      </DashboardSectionContent>
-    </Card>
+        <PlusIcon /> Add
+      </Button>
+    </section>
   );
 }

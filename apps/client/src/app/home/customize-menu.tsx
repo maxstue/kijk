@@ -20,7 +20,6 @@ const labels: Record<DashboardSection, string> = {
   costs: 'Costs',
   finances: 'Finances',
   limits: 'Limits',
-  missing: 'Missing entries',
 };
 
 interface Props {

@@ -12,8 +12,6 @@ import { Dashboard } from './dashboard';
 
 const now = new Date();
 const monthsAgo = (count: number) => shiftMonth(now.getFullYear(), now.getMonth() + 1, -count);
-const label = (count: number) => formatMonthYear(monthsAgo(count).year, monthsAgo(count).month);
-const link = (count: number) => `Add missing entries for ${label(count)}`;
 
 const meters = ['Gas', 'Water'].map((name) => ({
   id: `${name}-meter`,
@@ -74,35 +72,20 @@ beforeEach(() => {
 
 afterEach(() => client.clear());
 
-test('names the missing resources per month and links to the readings of the month', async () => {
+test('names the missing resources once and links to the readings of the last month', async () => {
   const screen = await render(<TestDashboard />);
-  const section = screen.getByRole('region', { name: 'Missing entries' });
-  await expect.element(section.getByRole('listitem').first()).toHaveTextContent(`${label(1)}Gas, Water Add`);
-  await expect.element(section.getByRole('listitem').nth(1)).toHaveTextContent(`${label(2)}Water Add`);
-  expect(section.getByRole('listitem').elements()).toHaveLength(3);
-  await expect.element(section.getByText('2 earlier months are missing as well.')).toBeVisible();
-
+  const hint = screen.getByRole('region', { name: 'Missing entries' });
   const { month, year } = monthsAgo(1);
+  await expect.element(hint.getByText(`${formatMonthYear(year, month)} is missing: Gas, Water`)).toBeVisible();
   await expect
-    .element(section.getByRole('button', { name: link(1) }))
+    .element(hint.getByRole('button', { name: 'Add missing entries' }))
     .toHaveAttribute(
       'href',
       `/space/consumptions/readings?meter=Gas-meter&month=${getMonthFromIndex(month - 1)}&year=${year}`,
     );
-});
 
-test('disappears once everything is recorded, but keeps a dashboard without other sections from being empty', async () => {
-  const screen = await render(<TestDashboard />);
-  const section = screen.getByRole('region', { name: 'Missing entries' });
-  await expect.element(section).toBeVisible();
   client.setQueryData(queryKeys.consumptions.by('space'), [entry('Gas', 1), entry('Water', 1)]);
-  await expect.element(section).not.toBeInTheDocument();
-
-  await screen.getByRole('button', { name: 'Customize dashboard' }).click();
-  for (const name of ['Consumptions', 'Costs', 'Limits']) {
-    await screen.getByRole('menuitemcheckbox', { name }).click();
-  }
-  await expect.element(screen.getByText('Everything is recorded.')).toBeVisible();
+  await expect.element(hint).not.toBeInTheDocument();
 });
 
 test('members who cannot record neither see nor request missing entries', async () => {
@@ -114,28 +97,23 @@ test('members who cannot record neither see nor request missing entries', async 
   expect(client.getQueryState(queryKeys.meters.all('space'))).toBeUndefined();
 });
 
-test('never shows the entries of the previous space and recovers from a failed request', async () => {
-  let respond = () => new HttpResponse(null, { status: 503 }) as Response;
+test('never shows the entries of the previous space', async () => {
   const requested = Promise.withResolvers<void>();
   const released = Promise.withResolvers<void>();
   worker.use(
     http.get('*/api/spaces/other/consumptions', async () => {
       requested.resolve();
       await released.promise;
-      return respond();
+      return HttpResponse.json([entry('Water', 2)]);
     }),
   );
   const screen = await render(<TestDashboard />);
-  const section = screen.getByRole('region', { name: 'Missing entries' });
-  await expect.element(section).toBeVisible();
+  const hint = screen.getByRole('region', { name: 'Missing entries' });
+  await expect.element(hint).toBeVisible();
 
   await screen.rerender(<TestDashboard spaceId='other' />);
   await requested.promise;
-  await expect.element(section).not.toBeInTheDocument();
+  await expect.element(hint).not.toBeInTheDocument();
   released.resolve();
-  await expect.element(section.getByText('Could not load this section.')).toBeVisible();
-
-  respond = () => HttpResponse.json([entry('Gas', 2)]);
-  await section.getByRole('button', { name: 'Try again' }).click();
-  await expect.element(section.getByRole('button', { name: link(1) })).toBeVisible();
+  await expect.element(hint.getByText(/is missing: Water$/)).toBeVisible();
 });

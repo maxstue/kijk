@@ -94,7 +94,7 @@ test('saves the filled meters together and returns to the month of the readings'
 
 test('starts with the focus on the meter of the link', async () => {
   const { screen } = await renderPage(seedQueryClient, `meter=${powerMeterId}&month=january&year=2026`);
-  await expect.element(screen.getByRole('spinbutton', { name: 'Electricity' })).toHaveFocus();
+  await expect.element(screen.getByLabelText('Electricity', { exact: true })).toHaveFocus();
 });
 
 test('rejects a reading below the last one unless the meter was replaced', async () => {
