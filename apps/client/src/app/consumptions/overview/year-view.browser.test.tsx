@@ -2,7 +2,8 @@ import { queryKeys } from '@kijk/api/query-keys';
 import { SpacePermissions } from '@kijk/api/spaces/permissions';
 import type { QueryClient } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
-import { expect, test } from 'vite-plus/test';
+import { afterEach, describe, expect, test, vi } from 'vite-plus/test';
+import { userEvent } from 'vite-plus/test/browser';
 
 import { Route as appRoute } from '@/routes/_authenticated/_app/route';
 import type { Consumption } from '@/shared/types/domain';
@@ -10,6 +11,7 @@ import { listPage } from '@/test/list-page';
 import { worker } from '@/test/mocks/browser';
 import { renderRoute } from '@/test/render-route';
 
+const api = 'http://localhost:5000/api/spaces/space';
 const water = { id: 'water', name: 'Water', unit: 'l', icon: 'droplets', color: '#3b82f6' };
 const electricity = { id: 'electricity', name: 'Electricity', unit: 'kWh', icon: 'zap', color: '#f59e0b' };
 
@@ -55,7 +57,6 @@ test('says when the year has no consumptions', async () => {
 });
 
 test('records all meters of a resource without leaving the year', async () => {
-  const api = 'http://localhost:5000/api/spaces/space';
   const waterId = '11111111-1111-4111-8111-111111111111';
   const [coldId, warmId] = ['22222222-2222-4222-8222-222222222221', '22222222-2222-4222-8222-222222222222'];
   const resource = { ...water, id: waterId };
@@ -79,13 +80,7 @@ test('records all meters of a resource without leaving the year', async () => {
     overviewRoute: appRoute,
     seedQueryClient(client) {
       seedQueryClient(client);
-      client.setQueryData(queryKeys.users.me, {
-        status: 'Ready',
-        user: {
-          id: 'user',
-          spaces: [{ id: 'space', isPersonal: true, role: { permissions: [SpacePermissions.consumptions.record] } }],
-        },
-      });
+      allowRecording(client);
       client.setQueryData(queryKeys.consumptions.by('space', '2025'), [
         entry(resource, 'Cold', '2025-01-31', 100),
         entry(electricity, null, '2025-01-31', 100),
@@ -111,6 +106,158 @@ test('records all meters of a resource without leaving the year', async () => {
     },
   ]);
 });
+
+describe('cells of the months', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  test('an empty cell records the resource at the end of its month and returns the focus', async () => {
+    const waterId = '11111111-1111-4111-8111-111111111111';
+    const meterId = '22222222-2222-4222-8222-222222222221';
+    const resource = { ...water, id: waterId };
+    const january = entry(resource, null, '2026-01-31', 100);
+    const march = { ...entry(resource, null, '2026-03-31', 5), id: 'march' };
+    const saved = [january];
+    const bodies: unknown[] = [];
+    worker.use(
+      http.get(`${api}/consumptions`, () => HttpResponse.json(saved)),
+      http.get(`${api}/consumptions/years`, () => HttpResponse.json({ years: [2026] })),
+      http.get(`${api}/costs`, () => HttpResponse.json([])),
+      http.get(`${api}/limits`, () => HttpResponse.json(listPage([]))),
+      http.get(`${api}/meters`, () =>
+        HttpResponse.json([{ id: meterId, isArchived: false, name: null, resourceId: waterId, room: null }]),
+      ),
+      http.get(`${api}/resources`, () => HttpResponse.json(listPage([resource, electricity]))),
+      http.post(`${api}/consumptions/readings`, async ({ request }) => {
+        bodies.push(await request.json());
+        saved.unshift(march);
+        return HttpResponse.json([]);
+      }),
+    );
+    const { router, screen } = await renderEditableYear([january]);
+
+    await screen.getByRole('button', { name: 'Add Water consumption for March 2026' }).click();
+    await expect.element(screen.getByRole('dialog', { name: 'Add Water consumption' })).toBeVisible();
+    await expect.poll(() => screen.getByRole('dialog').getByRole('spinbutton').all().length).toBe(1);
+    await screen.getByRole('spinbutton').fill('5');
+    await screen.getByRole('button', { name: 'Save entry' }).click();
+
+    await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
+    expect(bodies).toEqual([
+      { date: '2026-03-31T00:00:00.000Z', readings: [expect.objectContaining({ meterId, value: 5 })] },
+    ]);
+    expect(router.state.location.search).toMatchObject({ view: 'year', year: 2026 });
+    await expect
+      .element(screen.getByRole('link', { name: 'Edit Water consumption for March 2026: 5 l' }))
+      .toHaveFocus();
+  });
+
+  test('a cell with one entry edits it with the keyboard and keeps the year', async () => {
+    const january = entry(electricity, null, '2026-01-31', 90);
+    worker.use(
+      http.get(`${api}/consumptions`, () => HttpResponse.json([january])),
+      http.get(`${api}/consumptions/${january.id}`, () => HttpResponse.json(january)),
+      http.get(`${api}/meters`, () => HttpResponse.json([])),
+      http.get(`${api}/resources`, () => HttpResponse.json(listPage([electricity]))),
+    );
+    const { router, screen } = await renderEditableYear([january]);
+
+    const link = screen.getByRole('link', { name: 'Edit Electricity consumption for January 2026: 90 kWh' });
+    (link.element() as HTMLElement).focus();
+    await userEvent.keyboard('{Enter}');
+
+    await expect.poll(() => router.state.location.pathname).toBe(`/space/consumptions/${january.id}`);
+    expect(router.state.location.search).toMatchObject({ view: 'year', year: 2026 });
+    await expect.element(screen.getByRole('dialog', { name: /^Edit Electricity consumption/ })).toBeVisible();
+  });
+
+  test('a cell with several entries opens its month', async () => {
+    const { router, screen } = await renderEditableYear([
+      entry(water, 'Warm', '2026-01-31', 50),
+      entry(water, 'Cold', '2026-01-31', 100),
+      entry(electricity, null, '2026-01-31', 90),
+    ]);
+
+    await screen.getByRole('link', { name: 'Show 2 Water entries for January 2026: 150 l' }).click();
+
+    await expect
+      .poll(() => router.state.location)
+      .toMatchObject({ pathname: '/space/consumptions', search: { month: 'january', view: 'month', year: 2026 } });
+  });
+
+  test('the current month starts with today, and future months are plain text', async () => {
+    vi.useFakeTimers({ now: new Date(2026, 10, 12, 9), toFake: ['Date'] });
+    worker.use(
+      http.get(`${api}/consumptions`, () => HttpResponse.json([])),
+      http.get(`${api}/meters`, () => HttpResponse.json([])),
+      http.get(`${api}/resources`, () => HttpResponse.json(listPage([electricity]))),
+    );
+    const { screen } = await renderEditableYear([entry(electricity, null, '2026-01-31', 90)]);
+
+    const december = screen.getByRole('row', { name: /^December/ });
+    await expect.element(december).toMatchTextContent(/^December–$/);
+    await expect.element(december.getByRole('button')).not.toBeInTheDocument();
+
+    await screen.getByRole('button', { name: 'Add Electricity consumption for November 2026' }).click();
+    await expect.element(screen.getByRole('dialog').getByRole('button', { name: 'Nov 12, 2026' })).toBeVisible();
+  });
+
+  test('the cells of meters name their meter', async () => {
+    const { screen } = await renderEditableYear([
+      entry(water, 'Warm', '2026-01-31', 50),
+      entry(water, 'Cold', '2026-01-31', 100),
+    ]);
+
+    await expect
+      .element(screen.getByRole('link', { name: 'Edit Water (Bathroom · Cold) consumption for January 2026: 100 l' }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole('button', { name: 'Add Water (Bathroom · Warm) consumption for March 2026' }))
+      .toBeVisible();
+    await expect.element(screen.getByRole('button', { name: 'Add Water consumption for March 2026' })).toBeVisible();
+  });
+
+  test('are plain text without the permission to record', async () => {
+    const { screen } = await renderYear('/space/consumptions?view=year&year=2026');
+
+    const january = screen.getByRole('row', { name: /^January/ });
+    await expect.element(january).toMatchTextContent(/^January90150$/);
+    expect(january.getByRole('link').all()).toHaveLength(1);
+    await expect.element(screen.getByRole('table').getByRole('button')).not.toBeInTheDocument();
+  });
+
+  test('totals are plain text', async () => {
+    const { screen } = await renderEditableYear([entry(electricity, null, '2026-01-31', 90)]);
+
+    const total = screen.getByRole('row', { name: /^Total/ });
+    await expect.element(total).toMatchTextContent(/^Total90$/);
+    expect([...total.getByRole('link').all(), ...total.getByRole('button').all()]).toHaveLength(0);
+  });
+});
+
+/** Renders 2026 with these entries for a member who can record consumptions. */
+function renderEditableYear(consumptions: Consumption[]) {
+  return renderRoute({
+    initialEntry: '/space/consumptions?view=year&year=2026',
+    overviewRoute: appRoute,
+    seedQueryClient(client) {
+      seedQueryClient(client);
+      allowRecording(client);
+      client.setQueryData(queryKeys.consumptions.by('space', '2026'), consumptions);
+    },
+  });
+}
+
+function allowRecording(client: QueryClient) {
+  client.setQueryData(queryKeys.users.me, {
+    status: 'Ready',
+    user: {
+      id: 'user',
+      spaces: [{ id: 'space', isPersonal: true, role: { permissions: [SpacePermissions.consumptions.record] } }],
+    },
+  });
+}
 
 function renderYear(initialEntry: string) {
   return renderRoute({ initialEntry, overviewRoute: appRoute, seedQueryClient });
