@@ -8,6 +8,8 @@ import { getMeterLabel } from '@/shared/utils/meters';
 export interface YearColumn {
   /** Relative change from the previous year; `undefined` when there is nothing to compare with. */
   change?: number;
+  /** Entries per month, January first. */
+  entries: Consumption[][];
   id: string;
   label: string;
   /** Consumption per month, January first; `undefined` for months without entries. */
@@ -57,25 +59,32 @@ function createColumns(
 ): YearColumn[] {
   const previousById = Map.groupBy(previousYear, getId);
   return [...Map.groupBy(consumptions, getId)]
-    .map(([id, entries]) => {
-      const months = sumByMonth(entries);
+    .map(([id, items]) => {
+      const entries = groupByMonth(items);
+      const months = entries.map(sumEntries);
       return {
-        change: getChange(months, sumByMonth(previousById.get(id) ?? [])),
+        change: getChange(months, groupByMonth(previousById.get(id) ?? []).map(sumEntries)),
+        entries,
         id,
-        label: getLabel(entries[0]),
+        label: getLabel(items[0]),
         months,
-        resource: entries[0].resource,
+        resource: items[0].resource,
         total: sum(months),
       };
     })
     .toSorted((left, right) => left.label.localeCompare(right.label));
 }
 
-function sumByMonth(consumptions: Consumption[]) {
+function groupByMonth(consumptions: Consumption[]) {
   const byMonth = Map.groupBy(consumptions, getEntryMonth);
-  return MONTHS.map((_, index) =>
-    byMonth.get(index + 1)?.reduce((total, item) => total + Number(item.calculatedConsumption), 0),
-  );
+  return MONTHS.map((_, index) => byMonth.get(index + 1) ?? []);
+}
+
+/** Consumption of the entries; `undefined` without entries, which is not the same as none consumed. */
+function sumEntries(entries: Consumption[]) {
+  return entries.length === 0
+    ? undefined
+    : entries.reduce((total, item) => total + Number(item.calculatedConsumption), 0);
 }
 
 /**
