@@ -11,6 +11,6 @@ public static class ConsumptionValidationRules
     /// <summary>Maximum allowed consumption name length.</summary>
     public const int NameMaximumLength = 50;
 
-    /// <summary>Maximum allowed description length.</summary>
-    public const int DescriptionMaximumLength = 250;
+    /// <summary>Maximum allowed description length; short enough to be shown completely in a chart tooltip.</summary>
+    public const int DescriptionMaximumLength = 100;
 }

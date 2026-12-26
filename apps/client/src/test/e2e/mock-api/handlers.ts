@@ -280,7 +280,7 @@ export const handlers = [
       unit: 'kWh',
       value: index === 0 ? 0 : consumptionBase + index + year - 2025,
       meterReading: 1000 + index * 10 + (personal ? 1000 : 0),
-      notes: [],
+      descriptions: [],
     }));
     if (dashboardScenario.sparseReadings) {
       return HttpResponse.json(readings.filter((row) => row.month >= 8 && row.month <= 10));

@@ -18,7 +18,7 @@ export interface ConsumptionData {
   value: number | string;
   valueType?: Api.MeterReadingValueTypes;
   startsNewMeterSegment?: boolean;
-  /** Note that explains the entry; an empty text removes it. */
+  /** Explains the entry; an empty text removes it. */
   description?: string;
 }
 

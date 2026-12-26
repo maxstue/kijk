@@ -129,7 +129,7 @@ test('rejects a reading below the last one unless the meter was replaced', async
   expect(router.state.location.pathname).toBe('/space/consumptions/readings');
 });
 
-test('saves a note with the reading and asks for a value first', async () => {
+test('saves a description with the reading and asks for a value first', async () => {
   const bodies: unknown[] = [];
   worker.use(
     http.get(`${api}/consumptions`, () => HttpResponse.json(consumptions)),
@@ -141,11 +141,11 @@ test('saves a note with the reading and asks for a value first', async () => {
   );
   const { router, screen } = await renderPage();
   await screen.getByRole('button', { name: 'Options for Electricity' }).click();
-  await screen.getByRole('menuitem', { name: 'Add a note' }).click();
-  await screen.getByRole('textbox', { name: 'Note (optional)' }).fill(' New fridge ');
+  await screen.getByRole('menuitem', { name: 'Add a description' }).click();
+  await screen.getByRole('textbox', { name: 'Description (optional)' }).fill(' New fridge ');
   await screen.getByRole('spinbutton', { name: 'Water · Cold' }).fill('660');
   await screen.getByRole('button', { name: 'Save entry' }).click();
-  await expect.element(screen.getByText('Enter a value to save the note')).toBeVisible();
+  await expect.element(screen.getByText('Enter a value to save the description')).toBeVisible();
   await screen.getByRole('spinbutton', { name: 'Electricity' }).fill('590');
   await screen.getByRole('button', { name: 'Save 2 entries' }).click();
 

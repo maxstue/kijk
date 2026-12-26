@@ -59,7 +59,7 @@ test('shows the resulting consumption and saves a changed entry type', async () 
     name: resource.name,
     resource,
     startsNewMeterSegment: false,
-    description: 'Old note',
+    description: 'Old fridge',
     value,
     valueType: 'Absolute',
   });
@@ -119,8 +119,8 @@ test('shows the resulting consumption and saves a changed entry type', async () 
   await screen.getByRole('button', { name: 'Save changes' }).click();
   await expect.element(screen.getByText('Enter a value')).toBeVisible();
   await screen.getByRole('spinbutton', { name: 'Consumed amount' }).fill('42');
-  await expect.element(screen.getByRole('textbox', { name: 'Note (optional)' })).toHaveValue('Old note');
-  await screen.getByRole('textbox', { name: 'Note (optional)' }).fill('');
+  await expect.element(screen.getByRole('textbox', { name: 'Description (optional)' })).toHaveValue('Old fridge');
+  await screen.getByRole('textbox', { name: 'Description (optional)' }).fill('');
   await screen.getByRole('button', { name: 'Save changes' }).click();
 
   await vi.waitFor(() => expect(router.state.location.pathname).toBe('/space/consumptions'));

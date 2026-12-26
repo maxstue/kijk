@@ -632,8 +632,8 @@ public class SpacePermissionHttpTests
         await Assert.That(readings[1].MeterReading).IsEqualTo(1010m);
         await Assert.That(readings[2].Value).IsEqualTo(35m);
         await Assert.That(readings[2].MeterReading).IsEqualTo(1045m);
-        await Assert.That(string.Join('|', readings[2].Notes)).IsEqualTo("New fridge 1|New fridge 2");
-        await Assert.That(readings[1].Notes).IsEmpty();
+        await Assert.That(string.Join('|', readings[2].Descriptions)).IsEqualTo("New fridge 1|New fridge 2");
+        await Assert.That(readings[1].Descriptions).IsEmpty();
         await Assert.That(readings[4].Value).IsEqualTo(7m);
         await Assert.That(readings[4].MeterReading).IsEqualTo(107m);
         await Assert.That(readings[9].MeterReading).IsEqualTo(117m);

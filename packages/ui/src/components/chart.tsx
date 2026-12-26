@@ -1,7 +1,7 @@
 'use client';
 
 import type { ChartValue } from '@tanstack/charts';
-import { Chart as TanStackChart, type ChartProps } from '@tanstack/charts/react';
+import { Chart as TanStackChart, type ChartProps } from '@tanstack/charts/react/tooltip';
 import { cn } from 'cn';
 
 /** Responsive, keyboard-accessible TanStack chart with the application's tooltip styling. */

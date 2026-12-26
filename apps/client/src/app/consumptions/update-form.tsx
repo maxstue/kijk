@@ -17,7 +17,7 @@ import { toast } from 'sonner';
 import { DatePicker } from '@/app/consumptions/date-picker';
 import { getSelectableMeters } from '@/app/consumptions/helpers';
 import type { ConsumptionUpdateFormSchema } from '@/app/consumptions/schemas';
-import { createUpdateSchema } from '@/app/consumptions/schemas';
+import { createUpdateSchema, descriptionMaxLength } from '@/app/consumptions/schemas';
 import { ValueField } from '@/app/consumptions/value-field';
 import {
   Form,
@@ -128,9 +128,9 @@ export function ConsumptionUpdateForm({ initialData, onClose }: Props) {
           name='description'
           render={({ field, fieldState }) => (
             <FormItem>
-              <FormLabel>Note (optional)</FormLabel>
+              <FormLabel>Description (optional)</FormLabel>
               <FormControl>
-                <Input {...field} placeholder='e.g. new fridge' />
+                <Input {...field} maxLength={descriptionMaxLength} placeholder='e.g. new fridge' />
               </FormControl>
               <FormDescription>Appears in the chart of the overview.</FormDescription>
               {fieldState.error ? <FormMessage /> : null}

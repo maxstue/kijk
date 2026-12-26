@@ -37,7 +37,7 @@ export function Consumptions({ spaceId, year, month, resourceId, view, onResourc
           label: selected.name,
           color: selected.color,
           values: getMonthlyValues(query.data, selected.id, view),
-          notes: getMonthlyNotes(query.data, selected.id),
+          descriptions: getMonthlyDescriptions(query.data, selected.id),
         },
         ...getPreviousYearSeries(previousYear.data, selected.id, view, year - 1),
       ]
@@ -146,10 +146,10 @@ function getMonthlyValues(rows: ConsumptionMonth[] | undefined, resourceId: stri
   });
 }
 
-/** Notes of a resource from January to December; empty for months without one. */
-function getMonthlyNotes(rows: ConsumptionMonth[] | undefined, resourceId: string) {
+/** Descriptions of a resource's entries from January to December; empty for months without one. */
+function getMonthlyDescriptions(rows: ConsumptionMonth[] | undefined, resourceId: string) {
   return months.map(
     (_, monthIndex) =>
-      rows?.find((item) => item.resourceId === resourceId && item.month === monthIndex + 1)?.notes ?? [],
+      rows?.find((item) => item.resourceId === resourceId && item.month === monthIndex + 1)?.descriptions ?? [],
   );
 }

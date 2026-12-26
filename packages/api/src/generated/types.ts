@@ -533,7 +533,7 @@ export type ConsumptionMeterResponse = {
 
 /**
  * Monthly consumption and the final effective meter reading; the reading is null until an absolute baseline exists and
- * when several meters have entries in the year. Notes are the distinct descriptions of the entries in chronological
+ * when several meters have entries in the year. Descriptions are the distinct ones of the entries in chronological
  * order.
  */
 export type ConsumptionMonth = {
@@ -548,7 +548,7 @@ export type ConsumptionMonth = {
   value: number | string;
   /** Format: `double` */
   meterReading: (number | string) | null;
-  notes: string[];
+  descriptions: string[];
 };
 
 /** The resource of a consumption entry. */

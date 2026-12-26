@@ -2,7 +2,6 @@ import { Chart } from '@kijk/ui/components/chart';
 import { useState } from 'react';
 
 import { createAnnualChartDefinition } from './annual-chart-definition';
-import { AnnualNotes } from './annual-notes';
 import { AnnualValuesTable } from './annual-values-table';
 import { months } from './constants';
 import { type AnnualChartProps } from './types';
@@ -13,10 +12,23 @@ export function AnnualChart({ series, year, month, unit }: AnnualChartProps) {
   const definition = createAnnualChartDefinition({ series, year, month, unit, now });
   return (
     <figure className='flex min-w-0 flex-col gap-4' aria-label={`${months[month - 1]} ${year} highlighted in ${unit}`}>
-      <Chart ariaLabel={`January to December ${year}, ${unit}`} definition={definition} height={300} />
-      {series.map(({ label, color, notes }) =>
-        notes ? <AnnualNotes key={label} notes={notes} color={color} /> : null,
-      )}
+      <Chart
+        ariaLabel={`January to December ${year}, ${unit}`}
+        definition={definition}
+        height={300}
+        renderTooltipBody={({ points, defaultBody }) => (
+          <>
+            {defaultBody}
+            {series
+              .flatMap(({ descriptions }) => descriptions?.[points[0].datum.month - 1] ?? [])
+              .map((description) => (
+                <p key={description} className='mt-1 wrap-anywhere'>
+                  {description}
+                </p>
+              ))}
+          </>
+        )}
+      />
       <AnnualValuesTable groups={series} year={year} month={month} unit={unit} now={now} />
     </figure>
   );

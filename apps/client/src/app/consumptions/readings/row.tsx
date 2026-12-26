@@ -15,6 +15,7 @@ import { findPreviousReading } from '@/app/consumptions/helpers';
 import type { ReadingRow as Row } from '@/app/consumptions/readings/helpers';
 import { calculateReadingConsumption } from '@/app/consumptions/readings/helpers';
 import type { ReadingsFormSchema } from '@/app/consumptions/readings/schemas';
+import { descriptionMaxLength } from '@/app/consumptions/schemas';
 import { UnusualAmountHint } from '@/app/consumptions/unusual-amount-hint';
 import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/shared/components/form';
 import { ResourceIcon } from '@/shared/components/resource-icon';
@@ -110,7 +111,7 @@ export function ReadingRow({ autoFocus, consumptions, index, row: { meter, resou
                     disabled={reading.description !== undefined}
                     onClick={() => setValue(`readings.${index}.description`, '')}
                   >
-                    Add a note
+                    Add a description
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -164,9 +165,14 @@ export function ReadingRow({ autoFocus, consumptions, index, row: { meter, resou
           name={`readings.${index}.description`}
           render={({ field, fieldState }) => (
             <FormItem>
-              <FormLabel>Note (optional)</FormLabel>
+              <FormLabel>Description (optional)</FormLabel>
               <FormControl>
-                <Input {...field} placeholder='e.g. new fridge' value={field.value ?? ''} />
+                <Input
+                  {...field}
+                  maxLength={descriptionMaxLength}
+                  placeholder='e.g. new fridge'
+                  value={field.value ?? ''}
+                />
               </FormControl>
               <FormDescription className='text-xs'>Appears in the chart of the overview.</FormDescription>
               {fieldState.error ? <FormMessage /> : null}

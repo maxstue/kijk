@@ -8197,7 +8197,7 @@
           "color",
           "value",
           "meterReading",
-          "notes"
+          "descriptions"
         ],
         "type": "object",
         "properties": {
@@ -8239,14 +8239,14 @@
             ],
             "format": "double"
           },
-          "notes": {
+          "descriptions": {
             "type": "array",
             "items": {
               "type": "string"
             }
           }
         },
-        "description": "Monthly consumption and the final effective meter reading; the reading is null until an absolute baseline exists and when several meters have entries in the year. Notes are the distinct descriptions of the entries in chronological order."
+        "description": "Monthly consumption and the final effective meter reading; the reading is null until an absolute baseline exists and when several meters have entries in the year. Descriptions are the distinct ones of the entries in chronological order."
       },
       "ConsumptionResourceResponse": {
         "required": [
