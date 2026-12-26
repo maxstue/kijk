@@ -5,7 +5,10 @@ import { entryDateSchema } from '@/app/consumptions/schemas';
 import type { Consumption } from '@/shared/types/domain';
 import { ValueTypes } from '@/shared/types/domain';
 
-const readingSchema = z.number().min(0, { message: 'Value must not be negative' }).optional();
+const readingSchema = z
+  .number({ error: 'Enter a number' })
+  .min(0, { message: 'Value must not be negative' })
+  .optional();
 
 const readingsRowSchema = z.object({
   resourceId: z.uuid(),

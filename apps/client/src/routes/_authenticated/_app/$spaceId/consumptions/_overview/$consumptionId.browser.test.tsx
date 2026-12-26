@@ -38,7 +38,7 @@ test('loads the canonical consumption URL and closes to the overview while prese
   });
 
   await expect.element(screen.getByRole('heading', { name: 'Edit Electricity consumption' })).toBeVisible();
-  await expect.element(screen.getByRole('spinbutton')).toHaveValue(42);
+  await expect.element(screen.getByRole('textbox')).toHaveValue('42');
   await screen.getByRole('button', { name: 'Close' }).click();
 
   await vi.waitFor(() => expect(router.state.location.pathname).toBe('/space/consumptions'));
@@ -99,14 +99,14 @@ test('shows the resulting consumption and saves a changed entry type', async () 
     },
   });
 
-  const value = screen.getByRole('spinbutton', { name: 'Meter reading' });
+  const value = screen.getByRole('textbox', { name: 'Meter reading' });
   await expect.element(screen.getByText('Last 500 kWh · Dec 31, 2025 · Consumption 200 kWh')).toBeVisible();
   await value.fill('400');
   await screen.getByRole('button', { name: 'Save changes' }).click();
   await expect.element(screen.getByText('Must be at least 500, the last reading')).toBeVisible();
   await value.fill('7100');
   await expect.element(screen.getByText(/Unusually high/)).toBeVisible();
-  await value.fill('710');
+  await value.fill('710,0');
   await expect.element(screen.getByText(/Unusually high/)).not.toBeInTheDocument();
   await expect.element(screen.getByText(/Consumption 210 kWh/)).toBeVisible();
   await screen.getByRole('checkbox', { name: 'First reading of a new or reset meter' }).click();
@@ -114,10 +114,10 @@ test('shows the resulting consumption and saves a changed entry type', async () 
 
   await screen.getByRole('button', { name: 'Consumed amount' }).click();
   // The reading must not become an amount.
-  await expect.element(screen.getByRole('spinbutton', { name: 'Consumed amount' })).toHaveValue(null);
+  await expect.element(screen.getByRole('textbox', { name: 'Consumed amount' })).toHaveValue('');
   await screen.getByRole('button', { name: 'Save changes' }).click();
   await expect.element(screen.getByText('Enter a value')).toBeVisible();
-  await screen.getByRole('spinbutton', { name: 'Consumed amount' }).fill('42');
+  await screen.getByRole('textbox', { name: 'Consumed amount' }).fill('42');
   await screen.getByRole('button', { name: 'Save changes' }).click();
 
   await vi.waitFor(() => expect(router.state.location.pathname).toBe('/space/consumptions'));
