@@ -14,6 +14,7 @@ import { CustomizeMenu } from './customize-menu';
 import { FeaturesPlaceholder } from './features-placeholder';
 import { Finances } from './finances';
 import { Limits } from './limits';
+import { MissingEntries } from './missing-entries';
 import type { ConsumptionView } from './types';
 import { useVisibleSections } from './use-visible-sections';
 
@@ -31,12 +32,16 @@ interface Props {
 /** Common space overview with independent loading and failure states. */
 export function Dashboard({ spaceId, year, month, resourceId, view, onResourceChange, onViewChange, onChange }: Props) {
   const { data: features } = useQuery(usersOptions.featuresQueryOptions());
-  const canViewCosts = useSpacePermission(SpacePermissions.consumptions.view);
+  const canViewConsumptions = useSpacePermission(SpacePermissions.consumptions.view);
+  const canRecord = useSpacePermission(SpacePermissions.consumptions.record);
   // Until the features are known, the finance sections count as available.
   const hasFinances = features?.finances !== false;
   const available = dashboardSections.filter((section) => {
     if (section === 'costs') {
-      return canViewCosts;
+      return canViewConsumptions;
+    }
+    if (section === 'missing') {
+      return canViewConsumptions && canRecord;
     }
     return hasFinances || (section !== 'budgets' && section !== 'finances');
   });
@@ -55,6 +60,7 @@ export function Dashboard({ spaceId, year, month, resourceId, view, onResourceCh
           onVisibleChange={setVisible}
         />
       </div>
+      {shown.has('missing') && <MissingEntries isOnlySection={visible.length === 1} spaceId={spaceId} />}
       {shown.has('consumptions') && (
         <Consumptions
           {...period}

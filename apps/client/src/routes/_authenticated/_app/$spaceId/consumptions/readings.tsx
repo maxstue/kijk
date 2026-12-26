@@ -13,6 +13,8 @@ import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { getMonthFromDate, monthSchema } from '@/shared/utils/months';
 
 const searchSchema = z.object({
+  /** Meter whose value has the focus at first. */
+  meter: z.string().optional().catch(undefined),
   month: monthSchema.default(getMonthFromDate(new Date())),
   year: z.number().default(new Date().getFullYear()),
 });
@@ -31,7 +33,7 @@ export const Route = createFileRoute('/_authenticated/_app/$spaceId/consumptions
 
 function ReadingsPage() {
   const spaceId = useSpaceId();
-  const { month, year } = Route.useSearch();
+  const { meter, month, year } = Route.useSearch();
   const navigate = Route.useNavigate();
   const [initialDate] = useState(() => getEntryDate(year, month));
 
@@ -52,7 +54,9 @@ function ReadingsPage() {
         </p>
       </div>
       <ReadingsForm
+        autoFocus={meter !== undefined}
         initialDate={initialDate}
+        meterId={meter}
         onSaved={(date) =>
           void navigate({
             ignoreBlocker: true,
