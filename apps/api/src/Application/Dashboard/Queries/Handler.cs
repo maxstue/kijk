@@ -96,11 +96,11 @@ public sealed class QueriesHandler(IAppDbContext dbContext, CurrentUser currentU
                 : null;
             return entries.GroupBy(item => item.Date.Month).Select(month =>
             {
-                var last = month.OrderBy(item => item.Date).ThenBy(item => item.CreatedAt).ThenBy(item => item.Id).Last();
+                var ordered = month.OrderBy(item => item.Date).ThenBy(item => item.CreatedAt).ThenBy(item => item.Id).ToList();
+                var last = ordered[^1];
                 return new ConsumptionMonth(month.Key, last.ResourceId, last.Resource.Name, last.Resource.Unit.Symbol, last.Resource.Color,
                     month.Sum(item => item.CalculatedConsumption), meterReadings?[last.Id],
-                    month.OrderBy(item => item.Date).ThenBy(item => item.CreatedAt).Select(item => item.Description?.Trim())
-                        .OfType<string>().Where(description => description.Length > 0).Distinct().ToList());
+                    ordered.Select(item => item.Description).OfType<string>().Distinct().ToList());
             });
         }).ToList();
     }

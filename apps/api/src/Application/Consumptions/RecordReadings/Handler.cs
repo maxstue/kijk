@@ -69,7 +69,7 @@ public sealed class RecordReadingsHandler(
             }
 
             // A replacement creates several entries; the last one is the current reading.
-            recorded[^1].Description = string.IsNullOrWhiteSpace(reading.Description) ? null : reading.Description.Trim();
+            recorded[^1].Describe(reading.Description);
 
             var timeline = existing.Concat(recorded).Where(item => item.MeterId == meter.Value.Id);
             var calculation = ConsumptionTimelineCalculator.Recalculate(timeline);

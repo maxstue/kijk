@@ -11,10 +11,11 @@ interface AnnualChartDefinitionOptions extends AnnualChartProps {
   now: Date;
 }
 const curve = d3Curve(curveMonotoneX);
+
 /** Tooltip rows do not wrap; the list below the chart shows the whole note. */
 const shorten = (note: string) => (note.length > 30 ? `${note.slice(0, 29).trimEnd()}…` : note);
 
-export function createAnnualChartDefinition({ series, events, year, month, unit, now }: AnnualChartDefinitionOptions) {
+export function createAnnualChartDefinition({ series, year, month, unit, now }: AnnualChartDefinitionOptions) {
   const data = series.flatMap((group) => {
     return months.flatMap((_, index) => {
       const future =
@@ -30,13 +31,12 @@ export function createAnnualChartDefinition({ series, events, year, month, unit,
           value,
           series: group.label,
           color: group.color,
+          notes: group.notes?.[index] ?? [],
           segment: `${group.label}-${group.values.slice(0, index).filter((value) => value == null).length}`,
         },
       ];
     });
   });
-  const notes = new Map(events.map((event) => [event.month, event.notes]));
-  const marked = data.filter((row) => row.series === series[0]?.label && notes.has(row.month));
   return defineChart({
     gradients: series
       .filter((group) => !group.isReference)
@@ -84,17 +84,19 @@ export function createAnnualChartDefinition({ series, events, year, month, unit,
           }),
           line,
           dots,
+          dot(
+            points.filter((row) => row.notes.length > 0),
+            {
+              x: 'month',
+              y: 'value',
+              color: 'series',
+              r: 5,
+              fill: group.color,
+              stroke: 'var(--card)',
+              strokeWidth: 2,
+            },
+          ),
         ];
-      }),
-      dot(marked, {
-        id: 'events',
-        x: 'month',
-        y: 'value',
-        color: 'series',
-        r: 5,
-        fill: series[0]?.color,
-        stroke: 'var(--card)',
-        strokeWidth: 2,
       }),
     ],
     scales: {
@@ -118,21 +120,22 @@ export function createAnnualChartDefinition({ series, events, year, month, unit,
     focus: 'group-x',
     tooltip: {
       use: tooltip,
-      content: (points) => ({
-        title: points[0] ? `${months[points[0].datum.month - 1]} ${year}` : undefined,
-        rows: [
-          ...points
-            .filter(
-              (point, index, items) => items.findIndex((candidate) => candidate.datum.id === point.datum.id) === index,
-            )
-            .map((point) => ({
-              label: point.datum.series,
-              value: `${point.datum.value.toLocaleString()} ${unit}`,
-              color: point.datum.color,
+      content: (points) => {
+        const rows = points
+          .map((point) => point.datum)
+          .filter((row, index, items) => items.findIndex((candidate) => candidate.id === row.id) === index);
+        return {
+          title: rows[0] ? `${months[rows[0].month - 1]} ${year}` : undefined,
+          rows: [
+            ...rows.map(({ series, value, color }) => ({
+              label: series,
+              value: `${value.toLocaleString()} ${unit}`,
+              color,
             })),
-          ...(notes.get(points[0]?.datum.month) ?? []).map((note) => ({ label: 'Note', value: shorten(note) })),
-        ],
-      }),
+            ...rows.flatMap(({ notes }) => notes.map((note) => ({ label: 'Note', value: shorten(note) }))),
+          ],
+        };
+      },
     },
   });
 }

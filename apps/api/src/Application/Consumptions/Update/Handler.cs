@@ -125,7 +125,7 @@ public class UpdateHandler(
         consumption.Name = request.Name ?? consumption.Name;
         if (request.Description is not null)
         {
-            consumption.Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
+            consumption.Describe(request.Description);
         }
 
         if (request.Value.HasValue)

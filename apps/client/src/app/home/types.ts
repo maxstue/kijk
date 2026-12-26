@@ -6,20 +6,14 @@ export interface AnnualSeries {
   label: string;
   color: string;
   values: Array<number | null>;
+  /** Notes of the entries from January to December, e.g. "new fridge"; their months are marked. */
+  notes?: string[][];
   /** Drawn as a dashed line to compare the other series with. */
   isReference?: boolean;
 }
 
-/** Notes of the entries in a month, e.g. "new fridge". */
-export interface AnnualEvent {
-  month: number;
-  notes: string[];
-}
-
 export interface AnnualChartProps {
   series: AnnualSeries[];
-  /** Marked on the first series, which they belong to. */
-  events: AnnualEvent[];
   year: number;
   month: number;
   unit: string;

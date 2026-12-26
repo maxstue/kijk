@@ -9,7 +9,7 @@ import { months } from './constants';
 import { ConsumptionControls } from './consumption-controls';
 import { ConsumptionsEmpty } from './consumptions-empty';
 import { DashboardSectionContent } from './section-content';
-import type { AnnualEvent, ConsumptionView } from './types';
+import type { ConsumptionView } from './types';
 
 interface Props {
   spaceId: string;
@@ -33,7 +33,12 @@ export function Consumptions({ spaceId, year, month, resourceId, view, onResourc
   const isEmpty = query.isSuccess && !selected;
   const series: AnnualSeries[] = selected
     ? [
-        { label: selected.name, color: selected.color, values: getMonthlyValues(query.data, selected.id, view) },
+        {
+          label: selected.name,
+          color: selected.color,
+          values: getMonthlyValues(query.data, selected.id, view),
+          notes: getMonthlyNotes(query.data, selected.id),
+        },
         ...getPreviousYearSeries(previousYear.data, selected.id, view, year - 1),
       ]
     : [];
@@ -76,13 +81,7 @@ export function Consumptions({ spaceId, year, month, resourceId, view, onResourc
             {view === 'consumption' && previousYear.isError ? (
               <ComparisonError year={year - 1} onRetry={() => void previousYear.refetch()} />
             ) : null}
-            <AnnualChart
-              year={year}
-              month={month}
-              unit={selected.unit}
-              series={series}
-              events={getEvents(query.data, selected.id)}
-            />
+            <AnnualChart year={year} month={month} unit={selected.unit} series={series} />
             {view === 'meter' && series[0].values.every((value) => value === null) ? (
               <p className='text-muted-foreground text-center text-xs'>
                 No meter reading for this year. Resources with several meters only show their consumption.
@@ -124,14 +123,6 @@ function getResources(rows: ConsumptionMonth[] = []) {
   ].sort((left, right) => left.name.localeCompare(right.name) || String(left.id).localeCompare(String(right.id)));
 }
 
-/** Months of a resource whose entries have a note, from January to December. */
-function getEvents(rows: ConsumptionMonth[] = [], resourceId: string): AnnualEvent[] {
-  return rows
-    .filter((item) => item.resourceId === resourceId && item.notes.length > 0)
-    .map((item) => ({ month: Number(item.month), notes: item.notes }))
-    .toSorted((left, right) => left.month - right.month);
-}
-
 /** The dashed comparison line; empty for meter readings and for a previous year without consumption. */
 function getPreviousYearSeries(
   rows: ConsumptionMonth[] | undefined,
@@ -153,4 +144,12 @@ function getMonthlyValues(rows: ConsumptionMonth[] | undefined, resourceId: stri
     const value = view === 'meter' ? row?.meterReading : row?.value;
     return value == null ? null : Number(value);
   });
+}
+
+/** Notes of a resource from January to December; empty for months without one. */
+function getMonthlyNotes(rows: ConsumptionMonth[] | undefined, resourceId: string) {
+  return months.map(
+    (_, monthIndex) =>
+      rows?.find((item) => item.resourceId === resourceId && item.month === monthIndex + 1)?.notes ?? [],
+  );
 }

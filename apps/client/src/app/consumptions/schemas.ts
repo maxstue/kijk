@@ -10,7 +10,7 @@ export const entryDateSchema = z
   .refine((date) => date <= new Date(), { message: 'Date cannot be in the future' });
 
 /** Optional note of an entry, e.g. what explains a jump; the API stores it as the description. */
-export const noteSchema = z.string().trim().max(250, { message: 'Must not be longer than 250 characters' }).optional();
+export const noteSchema = z.string().trim().max(250, 'Use at most 250 characters').optional();
 
 const consumptionUpdateSchema = z.object({
   id: z.uuid(),
