@@ -51,6 +51,7 @@ test('shows the resulting consumption and saves a changed entry type', async () 
   const resource = { color: '#123456', id: '11111111-1111-4111-8111-111111111112', name: 'Electricity', unit: 'kWh' };
   const meter = { id: '22222222-2222-4222-8222-222222222223', name: null, room: null };
   const entry = (entryId: string, date: string, value: number) => ({
+    calculatedConsumption: 100,
     calculatedMeterReading: value,
     date: `${date}T00:00:00Z`,
     id: entryId,
@@ -66,6 +67,8 @@ test('shows the resulting consumption and saves a changed entry type', async () 
     entry('newer', '2026-02-28', 900),
     entry(id, '2026-01-31', 700),
     entry('previous', '2025-12-31', 500),
+    entry('november', '2025-11-30', 400),
+    entry('october', '2025-10-31', 300),
   ];
   worker.use(
     http.get('http://localhost:5000/api/spaces/space/limits', () => HttpResponse.json(listPage([]))),
@@ -101,7 +104,10 @@ test('shows the resulting consumption and saves a changed entry type', async () 
   await value.fill('400');
   await screen.getByRole('button', { name: 'Save changes' }).click();
   await expect.element(screen.getByText('Must be at least 500, the last reading')).toBeVisible();
+  await value.fill('7100');
+  await expect.element(screen.getByText(/Unusually high/)).toBeVisible();
   await value.fill('710');
+  await expect.element(screen.getByText(/Unusually high/)).not.toBeInTheDocument();
   await expect.element(screen.getByText(/Consumption 210 kWh/)).toBeVisible();
   await screen.getByRole('checkbox', { name: 'First reading of a new or reset meter' }).click();
   await expect.element(screen.getByText('This reading is the starting point.')).toBeVisible();

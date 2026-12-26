@@ -7,6 +7,7 @@ import { useFormContext, useWatch } from 'react-hook-form';
 import { findReadingBefore } from '@/app/consumptions/helpers';
 import { calculateReadingConsumption } from '@/app/consumptions/readings/helpers';
 import type { ConsumptionUpdateFormSchema } from '@/app/consumptions/schemas';
+import { UnusualAmountHint } from '@/app/consumptions/unusual-amount-hint';
 import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/shared/components/form';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import type { Consumption } from '@/shared/types/domain';
@@ -34,11 +35,15 @@ export function ValueField({ consumptions, entry }: Props) {
   const previous = previousEntry ? Number(previousEntry.calculatedMeterReading) : undefined;
   const isReading = valueType === ValueTypes.ABSOLUTE;
 
+  const consumption =
+    isReading && startsNewMeterSegment
+      ? undefined
+      : calculateReadingConsumption({ replaced: false, value, valueType }, previous);
+
   let hint = 'The consumed amount, not the number on the meter.';
   if (isReading && (startsNewMeterSegment || !previousEntry)) {
     hint = 'This reading is the starting point.';
   } else if (isReading && previousEntry && previous !== undefined) {
-    const consumption = calculateReadingConsumption({ replaced: false, value, valueType }, previous);
     hint = `Last ${previous.toLocaleString()} ${unit} · ${formatEntryDate(previousEntry.date)}`;
     if (consumption !== undefined) {
       hint += ` · Consumption ${consumption.toLocaleString()} ${unit}`;
@@ -99,6 +104,14 @@ export function ValueField({ consumptions, entry }: Props) {
             </InputGroup>
             <FormDescription aria-live='polite'>{hint}</FormDescription>
             {fieldState.error ? <FormMessage /> : null}
+            <UnusualAmountHint
+              amount={consumption}
+              consumptions={consumptions}
+              date={date}
+              entryId={entry.id}
+              meterId={meterId}
+              unit={unit}
+            />
           </FormItem>
         )}
       />

@@ -1,4 +1,4 @@
-import { format } from 'date-fns';
+import { differenceInCalendarDays, format, parseISO } from 'date-fns';
 
 import type { Consumption, Meter } from '@/shared/types/domain';
 import type { Months } from '@/shared/utils/months';
@@ -38,4 +38,49 @@ export function findReadingBefore(consumptions: Consumption[], entry: Consumptio
     ? consumptions.slice(consumptions.findIndex((item) => item.id === entry.id) + 1)
     : consumptions.filter((item) => item.id !== entry.id);
   return findPreviousReading(others, meterId, date);
+}
+
+/** Shorter periods count as a week, because whole units say little about a few days. */
+const MIN_PERIOD_DAYS = 7;
+const MIN_COMPARED_ENTRIES = 3;
+const UNUSUAL_FACTOR = 2;
+
+const toCalendarDay = (consumption: Consumption) => parseISO(consumption.date.slice(0, 10));
+
+interface EnteredConsumption {
+  amount: number;
+  date: Date;
+  /** The entry being edited; it is not compared with itself. */
+  entryId?: string;
+  meterId?: string;
+}
+
+/**
+ * Compares an amount with the highest daily consumption the meter had so far, so skipped months and seasons do not
+ * count as unusual. Returns the highest amount to expect for the period, or `undefined` when the amount is plausible or
+ * there are too few entries; expects `consumptions` newest first.
+ */
+export function findExceededMaximum(
+  consumptions: Consumption[],
+  { amount, date, entryId, meterId }: EnteredConsumption,
+) {
+  const entries = consumptions.filter((item) => item.meter.id === meterId);
+  const previous = entries.find((item) => item.id !== entryId && toCalendarDay(item) <= date);
+  if (!previous) {
+    return undefined;
+  }
+
+  const dailyAmounts = entries.flatMap((item, index) => {
+    const older = entries[index + 1];
+    const days = older ? differenceInCalendarDays(toCalendarDay(item), toCalendarDay(older)) : 0;
+    const consumed = Number(item.calculatedConsumption);
+    return item.id !== entryId && days > 0 && consumed > 0 ? consumed / Math.max(days, MIN_PERIOD_DAYS) : [];
+  });
+  if (dailyAmounts.length < MIN_COMPARED_ENTRIES) {
+    return undefined;
+  }
+
+  const days = Math.max(differenceInCalendarDays(date, toCalendarDay(previous)), MIN_PERIOD_DAYS);
+  const maximum = Math.max(...dailyAmounts) * days;
+  return amount > maximum * UNUSUAL_FACTOR ? { days, maximum } : undefined;
 }
