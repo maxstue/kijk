@@ -17,6 +17,7 @@ import { calculateReadingConsumption } from '@/app/consumptions/readings/helpers
 import type { ReadingsFormSchema } from '@/app/consumptions/readings/schemas';
 import { descriptionMaxLength } from '@/app/consumptions/schemas';
 import { UnusualAmountHint } from '@/app/consumptions/unusual-amount-hint';
+import { DecimalInput } from '@/shared/components/decimal-input';
 import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/shared/components/form';
 import { ResourceIcon } from '@/shared/components/resource-icon';
 import type { Consumption } from '@/shared/types/domain';
@@ -193,16 +194,7 @@ function ReadingInput({ autoFocus, field, unit }: ReadingInputProps) {
   return (
     <InputGroup>
       <FormControl>
-        <InputGroupInput
-          {...field}
-          autoFocus={autoFocus}
-          inputMode='decimal'
-          min={0}
-          step='any'
-          type='number'
-          value={field.value ?? ''}
-          onChange={(event) => field.onChange(event.target.value === '' ? undefined : event.target.valueAsNumber)}
-        />
+        <DecimalInput component={InputGroupInput} {...field} autoFocus={autoFocus} onValueChange={field.onChange} />
       </FormControl>
       <InputGroupAddon align='inline-end'>{unit}</InputGroupAddon>
     </InputGroup>

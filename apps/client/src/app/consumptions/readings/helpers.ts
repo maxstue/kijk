@@ -38,13 +38,16 @@ interface ReadingValues {
   valueType: Consumption['valueType'];
 }
 
-/** Entered amount or consumption since the previous reading; `undefined` while values are missing or too low. */
+/** Entered amount or consumption since the previous reading; `undefined` while values are missing, invalid or too low. */
 export function calculateReadingConsumption(reading: ReadingValues, previous?: number) {
   const { finalReading, initialReading, replaced, value, valueType } = reading;
+  if (value === undefined || Number.isNaN(value)) {
+    return undefined;
+  }
   if (valueType === ValueTypes.RELATIVE) {
     return value;
   }
-  if (value === undefined || previous === undefined) {
+  if (previous === undefined) {
     return undefined;
   }
   if (!replaced) {

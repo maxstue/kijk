@@ -89,9 +89,9 @@ test('records all meters of a resource without leaving the year', async () => {
   });
 
   await screen.getByRole('button', { name: 'Add Water consumption' }).click();
-  await expect.poll(() => screen.getByRole('dialog').getByRole('spinbutton').all().length).toBe(2);
-  await screen.getByRole('spinbutton', { name: 'Water · Cold' }).fill('5');
-  await screen.getByRole('spinbutton', { name: 'Water · Warm' }).fill('7');
+  await expect.poll(() => screen.getByRole('dialog').getByRole('textbox').all().length).toBe(2);
+  await screen.getByRole('textbox', { name: 'Water · Cold' }).fill('5');
+  await screen.getByRole('textbox', { name: 'Water · Warm' }).fill('7');
   await screen.getByRole('button', { name: 'Save 2 entries' }).click();
 
   await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
@@ -139,8 +139,8 @@ describe('cells of the months', () => {
 
     await screen.getByRole('button', { name: 'Add Water consumption for March 2026' }).click();
     await expect.element(screen.getByRole('dialog', { name: 'Add Water consumption' })).toBeVisible();
-    await expect.poll(() => screen.getByRole('dialog').getByRole('spinbutton').all().length).toBe(1);
-    await screen.getByRole('spinbutton').fill('5');
+    await expect.poll(() => screen.getByRole('dialog').getByRole('textbox').all().length).toBe(1);
+    await screen.getByRole('textbox').fill('5');
     await screen.getByRole('button', { name: 'Save entry' }).click();
 
     await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
@@ -170,10 +170,10 @@ describe('cells of the months', () => {
     await expect.poll(() => router.state.location.pathname).toBe(`/space/consumptions/${january.id}`);
     expect(router.state.location.search).toMatchObject({ view: 'year', year: 2026 });
     await expect.element(screen.getByRole('dialog', { name: /^Edit Electricity consumption/ })).toBeVisible();
-    const value = screen.getByRole('spinbutton', { name: 'Meter reading' });
+    const value = screen.getByRole('textbox', { name: 'Meter reading' });
     await expect.element(value).toHaveFocus();
     await userEvent.keyboard('6000');
-    await expect.element(value).toHaveValue(6000);
+    await expect.element(value).toHaveValue('6000');
   });
 
   test('a cell with several entries opens its month', async () => {
@@ -231,8 +231,8 @@ describe('cells of the months', () => {
     await expect.element(screen.getByRole('button', { name: 'Add Water consumption for March 2026' })).toBeVisible();
 
     await screen.getByRole('button', { name: 'Add Water (Bathroom · Warm) consumption for March 2026' }).click();
-    await expect.element(screen.getByRole('spinbutton', { name: 'Water · Warm' })).toHaveFocus();
-    await expect.element(screen.getByRole('spinbutton', { name: 'Water · Cold' })).toBeVisible();
+    await expect.element(screen.getByRole('textbox', { name: 'Water · Warm' })).toHaveFocus();
+    await expect.element(screen.getByRole('textbox', { name: 'Water · Cold' })).toBeVisible();
   });
 
   test('are plain text without the permission to record', async () => {

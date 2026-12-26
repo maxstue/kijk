@@ -6,7 +6,7 @@ export const noneValue = 'none';
 /** Validation of the transaction form. The sign of the amount comes from `direction`. */
 export const transactionSchema = z.object({
   accountId: z.string(),
-  amount: z.number().positive('Amount must be greater than zero'),
+  amount: z.number({ error: 'Enter an amount' }).positive('Amount must be greater than zero'),
   bookingDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Pick a date'),
   categoryId: z.string(),
   counterparty: z.string().trim().max(200, 'Counterparty must be at most 200 characters'),

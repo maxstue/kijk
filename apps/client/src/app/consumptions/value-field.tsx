@@ -8,6 +8,7 @@ import { findReadingBefore } from '@/app/consumptions/helpers';
 import { calculateReadingConsumption } from '@/app/consumptions/readings/helpers';
 import type { ConsumptionUpdateFormSchema } from '@/app/consumptions/schemas';
 import { UnusualAmountHint } from '@/app/consumptions/unusual-amount-hint';
+import { DecimalInput } from '@/shared/components/decimal-input';
 import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/shared/components/form';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import type { Consumption } from '@/shared/types/domain';
@@ -90,15 +91,11 @@ export function ValueField({ consumptions, entry }: Props) {
             <FormLabel className='sr-only'>{isReading ? 'Meter reading' : 'Consumed amount'}</FormLabel>
             <InputGroup>
               <FormControl>
-                <InputGroupInput
+                <DecimalInput
+                  component={InputGroupInput}
                   {...field}
                   autoFocus
-                  inputMode='decimal'
-                  min={0}
-                  step='any'
-                  type='number'
-                  value={Number.isNaN(field.value) ? '' : field.value}
-                  onChange={(event) => field.onChange(event.target.valueAsNumber)}
+                  onValueChange={(value) => field.onChange(value ?? Number.NaN)}
                   // Typing replaces the value, like in a spreadsheet.
                   onFocus={(event) => event.target.select()}
                 />

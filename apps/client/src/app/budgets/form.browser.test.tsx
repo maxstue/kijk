@@ -38,7 +38,7 @@ test('saves a budget by category and month without loading budget versions first
     </QueryClientProvider>,
   );
   try {
-    await screen.getByRole('spinbutton', { name: 'Monthly amount (EUR)' }).fill('450');
+    await screen.getByRole('textbox', { name: 'Monthly amount (EUR)' }).fill('450');
     await screen.getByRole('button', { name: 'Save budget' }).click();
     await vi.waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     expect(budgetsApi.setFromMonth).toHaveBeenCalledWith('space', {

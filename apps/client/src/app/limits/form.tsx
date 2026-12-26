@@ -30,7 +30,7 @@ interface Props {
 const createDefaultValues: LimitFormValues = {
   active: true,
   description: '',
-  limit: 0,
+  limit: Number.NaN,
   name: '',
   period: 'Month',
   resourceId: '',
