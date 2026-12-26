@@ -22,6 +22,11 @@ export function getEntryDate(year: number, month: Months, today = new Date()) {
   return lastDay < today ? lastDay : today;
 }
 
+/** Whether the month has not started yet. */
+export function isFutureMonth(year: number, month: Months, today = new Date()) {
+  return new Date(year, getMonthNumber(month) - 1) > today;
+}
+
 /** Latest entry of the meter up to `date` that has a meter reading; expects `consumptions` newest first. */
 export function findPreviousReading(consumptions: Consumption[], meterId?: string, date?: Date) {
   const lastDay = date ? format(date, 'yyyy-MM-dd') : '';

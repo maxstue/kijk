@@ -2,7 +2,7 @@ import { expect, test } from 'vite-plus/test';
 
 import type { Consumption } from '@/shared/types/domain';
 
-import { findExceededMaximum, findPreviousReading, getEntryDate } from './helpers';
+import { findExceededMaximum, findPreviousReading, getEntryDate, isFutureMonth } from './helpers';
 
 const today = new Date(2026, 10, 12);
 
@@ -18,6 +18,13 @@ test.each([
     expect(getEntryDate(year, month, today)).toEqual(expected);
   },
 );
+
+test('a month is in the future until its first day', () => {
+  expect(isFutureMonth(2026, 'november', today)).toBe(false);
+  expect(isFutureMonth(2026, 'december', today)).toBe(true);
+  expect(isFutureMonth(2025, 'december', today)).toBe(false);
+  expect(isFutureMonth(2026, 'december', new Date(2026, 11, 1))).toBe(false);
+});
 
 test('the previous reading comes from the same meter, up to the date and across years', () => {
   const entry = (meterId: string, date: string, calculatedMeterReading: number | null) =>

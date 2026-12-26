@@ -92,12 +92,15 @@ export function ValueField({ consumptions, entry }: Props) {
               <FormControl>
                 <InputGroupInput
                   {...field}
+                  autoFocus
                   inputMode='decimal'
                   min={0}
                   step='any'
                   type='number'
                   value={Number.isNaN(field.value) ? '' : field.value}
                   onChange={(event) => field.onChange(event.target.valueAsNumber)}
+                  // Typing replaces the value, like in a spreadsheet.
+                  onFocus={(event) => event.target.select()}
                 />
               </FormControl>
               <InputGroupAddon align='inline-end'>{unit}</InputGroupAddon>

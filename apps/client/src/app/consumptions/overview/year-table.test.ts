@@ -4,6 +4,27 @@ import type { Consumption } from '@/shared/types/domain';
 
 import { createYearTable } from './year-table';
 
+test('keeps the entries behind the sum of each month', () => {
+  const entry = (id: string, date: string, calculatedConsumption: number) =>
+    ({
+      calculatedConsumption,
+      date: `${date}T00:00:00Z`,
+      id,
+      meter: { id: 'meter' },
+      resource: { id: 'water', name: 'Water' },
+    }) as Consumption;
+
+  const [{ entries, months }] = createYearTable(
+    [entry('late', '2026-03-31', 20), entry('early', '2026-03-01', 10), entry('unused', '2026-01-31', 0)],
+    [],
+  ).columns;
+
+  expect(entries).toHaveLength(12);
+  expect(entries.slice(0, 3).map((items) => items.map(({ id }) => id))).toEqual([['unused'], [], ['late', 'early']]);
+  // An entry without consumption is not the same as no entry.
+  expect(months.slice(0, 3)).toEqual([0, undefined, 30]);
+});
+
 describe('change of a year from the previous one', () => {
   const change = (year: Record<number, number>, previousYear: Record<number, number>) =>
     createYearTable(entries(year), entries(previousYear)).columns[0].change;

@@ -1,21 +1,28 @@
 import * as consumptionsOptions from '@kijk/api/consumptions/options';
 import * as costsOptions from '@kijk/api/costs/options';
 import type { Cost } from '@kijk/api/costs/types';
+import { SpacePermissions } from '@kijk/api/spaces/permissions';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@kijk/ui/components/table';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, PlusIcon } from 'lucide-react';
+import { useState } from 'react';
 
 import { YearCostRows } from '@/app/consumptions/costs/year-cost-rows';
 import { YearCosts } from '@/app/consumptions/costs/year-costs';
-import { getEntryDate } from '@/app/consumptions/helpers';
-import { ReadingsDialogButton } from '@/app/consumptions/readings/dialog-button';
+import { getEntryDate, isFutureMonth } from '@/app/consumptions/helpers';
+import { ReadingsButton } from '@/app/consumptions/readings/button';
+import { ReadingsDialog } from '@/app/consumptions/readings/dialog';
 import { ResourceIcon } from '@/shared/components/resource-icon';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
+import { useSpacePermission } from '@/shared/hooks/use-space-permission';
 import type { Consumption } from '@/shared/types/domain';
 import { formatChange } from '@/shared/utils/format';
+import type { Months } from '@/shared/utils/months';
 import { getMonthFromIndex } from '@/shared/utils/months';
 
+import { YearCell } from './year-cell';
+import type { YearColumn } from './year-table';
 import { createYearTable } from './year-table';
 
 const monthFormatter = new Intl.DateTimeFormat(undefined, { month: 'long' });
@@ -46,13 +53,34 @@ interface YearTableProps extends Pick<Props, 'consumptions' | 'year'> {
   costs: Cost[];
 }
 
+/** What the readings dialog of the table records. */
+interface ReadingsTarget {
+  /** Cell the dialog was opened from. */
+  cell: Element | null;
+  date: Date;
+  meterId?: string;
+  resource: Consumption['resource'];
+}
+
 /** Consumption per month and resource, or per meter when only one resource is shown. */
 function YearTable({ consumptions, costs, year }: YearTableProps) {
   const spaceId = useSpaceId();
   const { data: previousYear } = useSuspenseQuery(consumptionsOptions.listQueryOptions(spaceId, year - 1));
   const { byMeter, columns } = createYearTable(consumptions, previousYear);
+  const canRecord = useSpacePermission(SpacePermissions.consumptions.record);
+  // The target stays set while the dialog closes, so its content does not disappear before the dialog does.
+  const [readings, setReadings] = useState<ReadingsTarget>();
+  const [isReadingsOpen, setIsReadingsOpen] = useState(false);
 
-  const entryDate = getEntryDate(year, 'december');
+  function openReadings(button: HTMLElement, { id, resource }: YearColumn, month: Months) {
+    setReadings({
+      cell: button.closest('td, th'),
+      date: getEntryDate(year, month),
+      meterId: byMeter ? id : undefined,
+      resource,
+    });
+    setIsReadingsOpen(true);
+  }
 
   return (
     <section aria-label='Annual overview' className='space-y-4'>
@@ -68,17 +96,32 @@ function YearTable({ consumptions, costs, year }: YearTableProps) {
                 <TableHead className='bg-background sticky left-0 bg-clip-padding px-4' scope='col'>
                   Month
                 </TableHead>
-                {columns.map(({ id, label, resource }) => (
-                  <TableHead key={id} className='px-4 py-2 text-right' scope='col'>
+                {columns.map((column) => (
+                  <TableHead key={column.id} className='px-4 py-2 text-right' scope='col'>
                     <span className='flex items-center justify-end gap-2'>
                       {/* The total stands for the resource when the columns are its meters. */}
-                      {id === resource.id ? <ReadingsDialogButton initialDate={entryDate} resource={resource} /> : null}
+                      {canRecord && column.id === column.resource.id ? (
+                        <ReadingsButton
+                          aria-label={`Add ${column.resource.name} consumption`}
+                          className='text-muted-foreground'
+                          size='icon-sm'
+                          title={`Add ${column.resource.name} consumption`}
+                          variant='ghost'
+                          onLoaded={(button) => openReadings(button, column, 'december')}
+                        >
+                          <PlusIcon />
+                        </ReadingsButton>
+                      ) : null}
                       {byMeter ? null : (
-                        <ResourceIcon className='size-4 shrink-0' color={resource.color} name={resource.icon} />
+                        <ResourceIcon
+                          className='size-4 shrink-0'
+                          color={column.resource.color}
+                          name={column.resource.icon}
+                        />
                       )}
-                      {label}
+                      {column.label}
                     </span>
-                    <span className='text-muted-foreground text-xs font-normal'>{resource.unit}</span>
+                    <span className='text-muted-foreground text-xs font-normal'>{column.resource.unit}</span>
                   </TableHead>
                 ))}
               </TableRow>
@@ -100,10 +143,15 @@ function YearTable({ consumptions, costs, year }: YearTableProps) {
                       <ChevronRight className='text-muted-foreground size-4 shrink-0' />
                     </Link>
                   </TableHead>
-                  {columns.map(({ id, months }) => (
-                    <TableCell key={id} className='px-4 text-right'>
-                      {months[index]?.toLocaleString() ?? <span className='text-muted-foreground'>–</span>}
-                    </TableCell>
+                  {columns.map((column) => (
+                    <YearCell
+                      key={column.id}
+                      column={column}
+                      editable={canRecord && !isFutureMonth(year, getMonthFromIndex(index))}
+                      monthIndex={index}
+                      year={year}
+                      onAdd={(button) => openReadings(button, column, getMonthFromIndex(index))}
+                    />
                   ))}
                 </TableRow>
               ))}
@@ -138,6 +186,17 @@ function YearTable({ consumptions, costs, year }: YearTableProps) {
         <p className='text-muted-foreground text-xs'>
           The change from {year - 1} only covers the months that both years have reached.
         </p>
+      ) : null}
+      {readings ? (
+        <ReadingsDialog
+          // Saving replaces the button of an empty cell with a link, so the focus returns to whatever the cell contains.
+          finalFocus={() => readings.cell?.querySelector<HTMLElement>('a, button') ?? true}
+          initialDate={readings.date}
+          meterId={readings.meterId}
+          open={isReadingsOpen}
+          resource={readings.resource}
+          onOpenChange={setIsReadingsOpen}
+        />
       ) : null}
     </section>
   );

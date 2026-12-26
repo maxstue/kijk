@@ -23,7 +23,11 @@ import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
 
 interface Props {
+  /** Whether a value has the focus at first: the one of `meterId`, or else the first. */
+  autoFocus?: boolean;
   initialDate: Date;
+  /** Meter the form was opened for. */
+  meterId?: string;
   /** Called with the day of the readings after they were saved; its navigation has to ignore the leave guard. */
   onSaved: (date: Date) => void;
   /** Only shows the meters of this resource. */
@@ -34,7 +38,7 @@ interface Props {
  * Form to enter the readings or consumed amounts of all meters, or those of one resource, at once; meters without a
  * value are skipped.
  */
-export function ReadingsForm({ initialDate, onSaved, resourceId }: Props) {
+export function ReadingsForm({ autoFocus, initialDate, meterId, onSaved, resourceId }: Props) {
   const spaceId = useSpaceId();
   const canRecord = useSpacePermission(SpacePermissions.consumptions.record);
   // The previous reading of a meter can be from any year.
@@ -50,6 +54,7 @@ export function ReadingsForm({ initialDate, onSaved, resourceId }: Props) {
       resources.items.filter((item) => !resourceId || item.id === resourceId),
     ),
   );
+  const focusedIndex = Math.max(meterId ? rows.findIndex(({ meter }) => meter?.id === meterId) : 0, 0);
   const indexedRows = rows.map((row, index) => ({ index, row }));
   const rooms = [
     ...Map.groupBy(
@@ -142,14 +147,26 @@ export function ReadingsForm({ initialDate, onSaved, resourceId }: Props) {
         {rooms.map(([room, roomRows]) => (
           <ReadingSection key={room} title={room || (rooms.length > 1 ? 'Without a room' : 'Meters')}>
             {roomRows.map(({ index, row }) => (
-              <ReadingRow key={row.meter?.id} consumptions={consumptions} index={index} row={row} />
+              <ReadingRow
+                key={row.meter?.id}
+                autoFocus={autoFocus && index === focusedIndex}
+                consumptions={consumptions}
+                index={index}
+                row={row}
+              />
             ))}
           </ReadingSection>
         ))}
         {unusedRows.length > 0 && showUnused ? (
           <ReadingSection title='Not recorded yet'>
             {unusedRows.map(({ index, row }) => (
-              <ReadingRow key={row.resource.id} consumptions={consumptions} index={index} row={row} />
+              <ReadingRow
+                key={row.resource.id}
+                autoFocus={autoFocus && index === focusedIndex}
+                consumptions={consumptions}
+                index={index}
+                row={row}
+              />
             ))}
           </ReadingSection>
         ) : null}

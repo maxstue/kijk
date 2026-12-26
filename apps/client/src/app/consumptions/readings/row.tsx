@@ -22,6 +22,8 @@ import { ValueTypes } from '@/shared/types/domain';
 import { formatEntryDate } from '@/shared/utils/format';
 
 interface Props {
+  /** Whether the value has the focus at first. */
+  autoFocus?: boolean;
   consumptions: Consumption[];
   /** Position of the reading in the form values. */
   index: number;
@@ -29,7 +31,7 @@ interface Props {
 }
 
 /** One meter of the readings form with its last reading, the new reading or amount and the resulting consumption. */
-export function ReadingRow({ consumptions, index, row: { meter, resource } }: Props) {
+export function ReadingRow({ autoFocus, consumptions, index, row: { meter, resource } }: Props) {
   const { clearErrors, control, setValue } = useFormContext<ReadingsFormSchema>();
   const date = useWatch({ control, name: 'date' });
   const reading = useWatch({ control, name: `readings.${index}` });
@@ -106,7 +108,7 @@ export function ReadingRow({ consumptions, index, row: { meter, resource } }: Pr
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
-            <ReadingInput field={field} unit={resource.unit} />
+            <ReadingInput autoFocus={autoFocus} field={field} unit={resource.unit} />
             <output className='min-w-20 text-right text-sm font-medium tabular-nums'>
               {consumption === undefined
                 ? '—'
@@ -153,17 +155,18 @@ export function ReadingRow({ consumptions, index, row: { meter, resource } }: Pr
   );
 }
 
-interface ReadingInputProps {
+interface ReadingInputProps extends Pick<Props, 'autoFocus'> {
   field: ControllerRenderProps<ReadingsFormSchema, `readings.${number}.${'value' | 'finalReading' | 'initialReading'}`>;
   unit: string;
 }
 
-function ReadingInput({ field, unit }: ReadingInputProps) {
+function ReadingInput({ autoFocus, field, unit }: ReadingInputProps) {
   return (
     <InputGroup>
       <FormControl>
         <InputGroupInput
           {...field}
+          autoFocus={autoFocus}
           inputMode='decimal'
           min={0}
           step='any'
