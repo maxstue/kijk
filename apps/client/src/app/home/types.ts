@@ -6,6 +6,8 @@ export interface AnnualSeries {
   label: string;
   color: string;
   values: Array<number | null>;
+  /** Descriptions of the entries from January to December, e.g. "new fridge"; their months are marked. */
+  descriptions?: string[][];
   /** Drawn as a dashed line to compare the other series with. */
   isReference?: boolean;
 }

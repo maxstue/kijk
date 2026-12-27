@@ -5,6 +5,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@kijk/ui/components/dropdown-menu';
+import { Input } from '@kijk/ui/components/input';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@kijk/ui/components/input-group';
 import { MoreHorizontalIcon } from 'lucide-react';
 import type { ControllerRenderProps } from 'react-hook-form';
@@ -14,6 +15,7 @@ import { findPreviousReading } from '@/app/consumptions/helpers';
 import type { ReadingRow as Row } from '@/app/consumptions/readings/helpers';
 import { calculateReadingConsumption } from '@/app/consumptions/readings/helpers';
 import type { ReadingsFormSchema } from '@/app/consumptions/readings/schemas';
+import { descriptionMaxLength } from '@/app/consumptions/schemas';
 import { UnusualAmountHint } from '@/app/consumptions/unusual-amount-hint';
 import { DecimalInput } from '@/shared/components/decimal-input';
 import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/shared/components/form';
@@ -106,6 +108,12 @@ export function ReadingRow({ autoFocus, consumptions, index, row: { meter, resou
                   >
                     Meter was replaced
                   </DropdownMenuItem>
+                  <DropdownMenuItem
+                    disabled={reading.description !== undefined}
+                    onClick={() => setValue(`readings.${index}.description`, '')}
+                  >
+                    Add a description
+                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
@@ -152,6 +160,27 @@ export function ReadingRow({ autoFocus, consumptions, index, row: { meter, resou
           />
         </div>
       ) : null}
+      {reading.description === undefined ? null : (
+        <FormField
+          control={control}
+          name={`readings.${index}.description`}
+          render={({ field, fieldState }) => (
+            <FormItem>
+              <FormLabel>Description (optional)</FormLabel>
+              <FormControl>
+                <Input
+                  {...field}
+                  maxLength={descriptionMaxLength}
+                  placeholder='e.g. new fridge'
+                  value={field.value ?? ''}
+                />
+              </FormControl>
+              <FormDescription className='text-xs'>Appears in the chart of the overview.</FormDescription>
+              {fieldState.error ? <FormMessage /> : null}
+            </FormItem>
+          )}
+        />
+      )}
     </div>
   );
 }

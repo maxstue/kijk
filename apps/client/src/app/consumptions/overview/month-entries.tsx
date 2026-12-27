@@ -83,6 +83,7 @@ function MonthEntry({ entry }: MonthEntryProps) {
           {entry.valueType === ValueTypes.ABSOLUTE ? null : <Badge variant='outline'>Entered as consumption</Badge>}
         </div>
         <p className='text-muted-foreground text-xs'>{details.filter(Boolean).join(' · ')}</p>
+        {entry.description ? <p className='text-sm wrap-anywhere'>{entry.description}</p> : null}
       </div>
       <span className='tabular-nums'>
         {Number(entry.calculatedConsumption).toLocaleString()} {resource.unit}

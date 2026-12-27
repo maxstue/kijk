@@ -12,7 +12,23 @@ export function AnnualChart({ series, year, month, unit }: AnnualChartProps) {
   const definition = createAnnualChartDefinition({ series, year, month, unit, now });
   return (
     <figure className='flex min-w-0 flex-col gap-4' aria-label={`${months[month - 1]} ${year} highlighted in ${unit}`}>
-      <Chart ariaLabel={`January to December ${year}, ${unit}`} definition={definition} height={300} />
+      <Chart
+        ariaLabel={`January to December ${year}, ${unit}`}
+        definition={definition}
+        height={300}
+        renderTooltipBody={({ points, defaultBody }) => (
+          <>
+            {defaultBody}
+            {series
+              .flatMap(({ descriptions }) => descriptions?.[points[0].datum.month - 1] ?? [])
+              .map((description) => (
+                <p key={description} className='mt-1.5 font-normal'>
+                  {description}
+                </p>
+              ))}
+          </>
+        )}
+      />
       <AnnualValuesTable groups={series} year={year} month={month} unit={unit} now={now} />
     </figure>
   );

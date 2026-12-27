@@ -38,7 +38,7 @@ test('loads the canonical consumption URL and closes to the overview while prese
   });
 
   await expect.element(screen.getByRole('heading', { name: 'Edit Electricity consumption' })).toBeVisible();
-  await expect.element(screen.getByRole('textbox')).toHaveValue('42');
+  await expect.element(screen.getByRole('textbox', { name: 'Meter reading' })).toHaveValue('42');
   await screen.getByRole('button', { name: 'Close' }).click();
 
   await vi.waitFor(() => expect(router.state.location.pathname).toBe('/space/consumptions'));
@@ -59,6 +59,7 @@ test('shows the resulting consumption and saves a changed entry type', async () 
     name: resource.name,
     resource,
     startsNewMeterSegment: false,
+    description: 'Old fridge',
     value,
     valueType: 'Absolute',
   });
@@ -118,8 +119,12 @@ test('shows the resulting consumption and saves a changed entry type', async () 
   await screen.getByRole('button', { name: 'Save changes' }).click();
   await expect.element(screen.getByText('Enter a value')).toBeVisible();
   await screen.getByRole('textbox', { name: 'Consumed amount' }).fill('42');
+  await expect.element(screen.getByRole('textbox', { name: 'Description (optional)' })).toHaveValue('Old fridge');
+  await screen.getByRole('textbox', { name: 'Description (optional)' }).fill('');
   await screen.getByRole('button', { name: 'Save changes' }).click();
 
   await vi.waitFor(() => expect(router.state.location.pathname).toBe('/space/consumptions'));
-  expect(bodies).toEqual([expect.objectContaining({ startsNewMeterSegment: false, value: 42, valueType: 'Relative' })]);
+  expect(bodies).toEqual([
+    expect.objectContaining({ description: '', startsNewMeterSegment: false, value: 42, valueType: 'Relative' }),
+  ]);
 });

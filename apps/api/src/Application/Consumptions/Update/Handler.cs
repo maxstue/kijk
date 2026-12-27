@@ -124,6 +124,11 @@ public class UpdateHandler(
     {
         var requestedDate = request.Date ?? consumption.Date;
         consumption.Name = request.Name ?? consumption.Name;
+        if (request.Description is not null)
+        {
+            consumption.Describe(request.Description);
+        }
+
         if (request.Value.HasValue)
         {
             consumption.Value = request.Value.Value;

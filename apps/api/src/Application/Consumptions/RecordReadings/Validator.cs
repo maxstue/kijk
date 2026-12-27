@@ -1,3 +1,4 @@
+using Kijk.Application.Consumptions.Shared;
 using Kijk.Shared;
 
 namespace Kijk.Application.Consumptions.RecordReadings;
@@ -30,6 +31,8 @@ public sealed class RecordReadingsRequestValidator : AbstractValidator<RecordRea
             reading.RuleFor(item => item.ResourceId).NotEmpty().WithErrorCode(ErrorCodes.ValidationError);
             reading.RuleFor(item => item.Value).GreaterThanOrEqualTo(0).WithErrorCode(ErrorCodes.ValidationError);
             reading.RuleFor(item => item.ValueType).IsInEnum().WithErrorCode(ErrorCodes.ValidationError);
+            reading.RuleFor(item => item.Description).MaximumLength(ConsumptionValidationRules.DescriptionMaximumLength)
+                .WithErrorCode(ErrorCodes.ValidationError);
             reading.RuleFor(item => item.Replacement).Null()
                 .When(item => item.ValueType != MeterReadingValueTypes.Absolute)
                 .WithErrorCode(ErrorCodes.ValidationError).WithMessage("Only a meter reading can belong to a replaced meter");

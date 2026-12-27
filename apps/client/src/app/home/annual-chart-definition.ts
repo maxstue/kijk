@@ -79,6 +79,18 @@ export function createAnnualChartDefinition({ series, year, month, unit, now }: 
           }),
           line,
           dots,
+          dot(
+            points.filter((row) => group.descriptions?.[row.month - 1]?.length),
+            {
+              x: 'month',
+              y: 'value',
+              color: 'series',
+              r: 5,
+              fill: group.color,
+              stroke: 'var(--card)',
+              strokeWidth: 2,
+            },
+          ),
         ];
       }),
     ],

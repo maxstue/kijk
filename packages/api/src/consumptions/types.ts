@@ -18,6 +18,8 @@ export interface ConsumptionData {
   value: number | string;
   valueType?: Api.MeterReadingValueTypes;
   startsNewMeterSegment?: boolean;
+  /** Explains the entry; an empty text removes it. */
+  description?: string;
 }
 
 /** Variables of the mutation that records the readings of several meters. */

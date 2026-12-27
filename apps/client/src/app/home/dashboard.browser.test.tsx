@@ -1,6 +1,7 @@
 import { queryKeys } from '@kijk/api/query-keys';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { expect, test, vi } from 'vite-plus/test';
+import { userEvent } from 'vite-plus/test/browser';
 
 import { render } from '@/test/render-space';
 
@@ -11,7 +12,7 @@ test('disabled finances stay unmounted while consumption zero and empty limits r
   client.setQueryData(queryKeys.users.me, { user: { spaces: [{ id: 'space', role: { permissions: [] } }] } });
   client.setQueryData(queryKeys.users.features, { finances: false });
   client.setQueryData(queryKeys.dashboard.consumptions('space', 2026), [
-    { resourceId: 'energy', name: 'Electricity', unit: 'kWh', month: 9, value: 0, meterReading: 0 },
+    { resourceId: 'energy', name: 'Electricity', unit: 'kWh', month: 9, value: 0, meterReading: 0, descriptions: [] },
   ]);
   client.setQueryData(queryKeys.dashboard.limits('space', 2026, 9), []);
   const change = vi.fn<(period: { year: number; month: number }) => void>();
@@ -43,7 +44,7 @@ test('explains a missing meter reading below the chart instead of replacing it',
   client.setQueryData(queryKeys.users.me, { user: { spaces: [{ id: 'space', role: { permissions: [] } }] } });
   client.setQueryData(queryKeys.users.features, { finances: false });
   client.setQueryData(queryKeys.dashboard.consumptions('space', 2026), [
-    { resourceId: 'water', name: 'Water', unit: 'm³', month: 9, value: 7, meterReading: null },
+    { resourceId: 'water', name: 'Water', unit: 'm³', month: 9, value: 7, meterReading: null, descriptions: [] },
   ]);
   client.setQueryData(queryKeys.dashboard.limits('space', 2026, 9), []);
   const screen = await render(
@@ -61,6 +62,47 @@ test('explains a missing meter reading below the chart instead of replacing it',
   );
   await expect.element(screen.getByRole('figure', { name: 'Sep 2026 highlighted in m³' })).toBeVisible();
   await expect.element(screen.getByText(/No meter reading for this year/)).toBeVisible();
+  await screen.unmount();
+  client.clear();
+});
+
+test('marks months with descriptions and shows them in the tooltip', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+  client.setQueryData(queryKeys.users.me, { user: { spaces: [{ id: 'space', role: { permissions: [] } }] } });
+  client.setQueryData(queryKeys.users.features, { finances: false });
+  const row = { resourceId: 'energy', name: 'Electricity', unit: 'kWh', color: '#eab308', meterReading: null };
+  client.setQueryData(queryKeys.dashboard.consumptions('space', 2025), [
+    { ...row, month: 5, value: 180, descriptions: ['New fridge', 'Guests'] },
+    { ...row, month: 3, value: 230, descriptions: ['Heater on'] },
+    { ...row, month: 4, value: 210, descriptions: [] },
+    { ...row, resourceId: 'water', name: 'Water', unit: 'm³', month: 6, value: 7, descriptions: ['Pool filled'] },
+  ]);
+  client.setQueryData(queryKeys.dashboard.consumptions('space', 2024), [
+    { ...row, month: 5, value: 200, descriptions: ['Last year'] },
+  ]);
+  client.setQueryData(queryKeys.dashboard.limits('space', 2025, 9), []);
+  const screen = await render(
+    <QueryClientProvider client={client}>
+      <Dashboard
+        view='consumption'
+        onResourceChange={() => undefined}
+        onViewChange={() => undefined}
+        spaceId='space'
+        year={2025}
+        month={9}
+        onChange={() => undefined}
+      />
+    </QueryClientProvider>,
+  );
+  const chart = screen.getByRole('img', { name: 'January to December 2025, kWh' });
+  await expect.element(chart).toBeVisible();
+  const markers = chart.element().querySelectorAll('circle[r="5"]');
+  expect(markers).toHaveLength(2);
+  await expect.element(screen.getByText('New fridge')).not.toBeInTheDocument();
+  await userEvent.hover(markers[1], { force: true });
+  await expect.element(screen.getByText('New fridge')).toBeVisible();
+  await expect.element(screen.getByText('Guests')).toBeVisible();
+  await expect.element(screen.getByText('Heater on')).not.toBeInTheDocument();
   await screen.unmount();
   client.clear();
 });

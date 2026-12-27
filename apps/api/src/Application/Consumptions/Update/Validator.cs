@@ -12,6 +12,8 @@ public sealed class UpdateConsumptionRequestValidator : AbstractValidator<Update
     {
         RuleFor(request => request.Name).NotEmpty().Length(ConsumptionValidationRules.NameMinimumLength, ConsumptionValidationRules.NameMaximumLength)
             .When(request => request.Name is not null).WithErrorCode(ErrorCodes.ValidationError);
+        RuleFor(request => request.Description).MaximumLength(ConsumptionValidationRules.DescriptionMaximumLength)
+            .WithErrorCode(ErrorCodes.ValidationError);
         RuleFor(request => request.Value).GreaterThanOrEqualTo(0).WithErrorCode(ErrorCodes.ValidationError);
         RuleFor(request => request.ValueType).IsInEnum().WithErrorCode(ErrorCodes.ValidationError);
         RuleFor(request => request.ResourceId).NotEqual(Guid.Empty)

@@ -625,8 +625,9 @@ public class SpacePermissionHttpTests
             };
             foreach (var (year, month, day, value, type, consumption, reset) in entries)
             {
+                var description = month == 2 ? $" New fridge {day} " : null;
                 db.Add(Consumption.Create("Reading", meter, new DateTime(year, month, day, 0, 0, 0, DateTimeKind.Utc),
-                    new ConsumptionReading(value, type, consumption, reset)));
+                    new ConsumptionReading(value, type, consumption, reset), description));
             }
             var relativeOnly = new Resource { Name = "Relative only", Unit = resource.Unit, Color = "#334455", Icon = "flame", CreatorType = CreatorType.User, Space = space };
             db.Add(Consumption.Create("No baseline", Meter.Create(space, relativeOnly), new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc),
@@ -645,6 +646,8 @@ public class SpacePermissionHttpTests
         await Assert.That(readings[1].MeterReading).IsEqualTo(1010m);
         await Assert.That(readings[2].Value).IsEqualTo(35m);
         await Assert.That(readings[2].MeterReading).IsEqualTo(1045m);
+        await Assert.That(string.Join('|', readings[2].Descriptions)).IsEqualTo("New fridge 1|New fridge 2");
+        await Assert.That(readings[1].Descriptions).IsEmpty();
         await Assert.That(readings[4].Value).IsEqualTo(7m);
         await Assert.That(readings[4].MeterReading).IsEqualTo(107m);
         await Assert.That(readings[9].MeterReading).IsEqualTo(117m);
