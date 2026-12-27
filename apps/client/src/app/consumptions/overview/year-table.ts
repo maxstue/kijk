@@ -88,6 +88,11 @@ export function isTotal({ scopes }: YearColumn) {
   return scopes.length > 0;
 }
 
+/** Whether the year table of the entries shows single meters next to totals. */
+export function hasSingleMeters(consumptions: Consumption[]) {
+  return !createYearTable(consumptions, []).columns.every(isTotal);
+}
+
 /** The strictest active monthly limit that the month of the column reaches; the limits are the current ones. */
 export function findReachedLimit(column: YearColumn, monthIndex: number, limits: Limit[]) {
   const value = column.months[monthIndex];

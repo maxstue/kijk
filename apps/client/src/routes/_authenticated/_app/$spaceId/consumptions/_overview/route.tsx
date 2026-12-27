@@ -4,38 +4,29 @@ import * as limitsOptions from '@kijk/api/limits/options';
 import { SpacePermissions } from '@kijk/api/spaces/permissions';
 import { Button } from '@kijk/ui/components/button';
 import { Skeleton } from '@kijk/ui/components/skeleton';
-import { Switch } from '@kijk/ui/components/switch';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Link, Outlet, createFileRoute } from '@tanstack/react-router';
 import { zodValidator } from '@tanstack/zod-adapter';
-import { CalendarDays, CalendarRange, HousePlug, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { Suspense } from 'react';
 import { z } from 'zod';
 
 import { ConsumptionExportMenuItem } from '@/app/consumptions/export-menu-item';
 import { getEntryMonth } from '@/app/consumptions/helpers';
 import { ConsumptionMoreActions } from '@/app/consumptions/more-actions';
+import { ConsumptionDisplay } from '@/app/consumptions/overview/display';
+import { ConsumptionFilter } from '@/app/consumptions/overview/filter';
 import { ConsumptionMonthNav } from '@/app/consumptions/overview/month-nav';
 import { ConsumptionMonthView } from '@/app/consumptions/overview/month-view';
 import { ConsumptionYearSwitcher } from '@/app/consumptions/overview/year-switcher';
-import { createYearTable, isTotal } from '@/app/consumptions/overview/year-table';
 import { ConsumptionYearView } from '@/app/consumptions/overview/year-view';
 import { LimitWarnings } from '@/app/limits/warnings';
-import { DisplayMenu, DisplayOption, DisplayViews } from '@/shared/components/display-menu';
-import type { Filter } from '@/shared/components/filter-menu';
-import { FilterMenu } from '@/shared/components/filter-menu';
 import { NotFound } from '@/shared/components/not-found';
 import { PageToolbarControls, PageToolbarActions, PageToolbar } from '@/shared/components/page-toolbar';
-import { ResourceIcon } from '@/shared/components/resource-icon';
 import { Loader } from '@/shared/components/ui/loaders/loader';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
 import { getMonthFromDate, getMonthNumber, monthSchema } from '@/shared/utils/months';
-
-const viewOptions = [
-  { icon: CalendarDays, label: 'Month', value: 'month' },
-  { icon: CalendarRange, label: 'Year', value: 'year' },
-] as const;
 
 const searchSchema = z.object({
   resourceId: z.string().max(100).optional().catch(undefined),
@@ -91,22 +82,6 @@ function UsagePage() {
   const consumptions = (view === 'month' ? monthlyConsumptions : yearlyConsumptions).filter(
     (item) => !selectedResourceId || item.resource.id === selectedResourceId,
   );
-  const hasSingleMeters = view === 'year' && !createYearTable(consumptions, []).columns.every(isTotal);
-
-  const filters: Filter[] = [];
-  if (resources.length > 1) {
-    filters.push({
-      icon: HousePlug,
-      label: 'Resource',
-      options: resources.map(({ color, icon, id, name }) => ({
-        icon: <ResourceIcon color={color} name={icon} />,
-        label: name,
-        value: id,
-      })),
-      value: selectedResourceId,
-      onChange: (value) => void navigate({ search: (previous) => ({ ...previous, resourceId: value }) }),
-    });
-  }
 
   return (
     <div data-guide='consumptions' className='space-y-6 pt-6'>
@@ -115,27 +90,24 @@ function UsagePage() {
           <Suspense fallback={<Skeleton className='h-9 w-52' />}>
             {view === 'month' ? <ConsumptionMonthNav /> : <ConsumptionYearSwitcher />}
           </Suspense>
-          <FilterMenu filters={filters} />
+          <ConsumptionFilter
+            resourceId={selectedResourceId}
+            resources={resources}
+            onResourceIdChange={(value) =>
+              void navigate({ search: (previous) => ({ ...previous, resourceId: value }) })
+            }
+          />
         </PageToolbarControls>
         <PageToolbarActions>
-          <DisplayMenu>
-            <DisplayViews
-              label='Period'
-              options={viewOptions}
-              value={view}
-              onChange={(value) => void navigate({ search: (previous) => ({ ...previous, view: value }) })}
-            />
-            {hasSingleMeters ? (
-              <DisplayOption label='Only totals'>
-                <Switch
-                  checked={onlyTotals ?? false}
-                  onCheckedChange={(checked) =>
-                    void navigate({ search: (previous) => ({ ...previous, onlyTotals: checked || undefined }) })
-                  }
-                />
-              </DisplayOption>
-            ) : null}
-          </DisplayMenu>
+          <ConsumptionDisplay
+            consumptions={consumptions}
+            onlyTotals={onlyTotals ?? false}
+            view={view}
+            onOnlyTotalsChange={(value) =>
+              void navigate({ search: (previous) => ({ ...previous, onlyTotals: value || undefined }) })
+            }
+            onViewChange={(value) => void navigate({ search: (previous) => ({ ...previous, view: value }) })}
+          />
           <ConsumptionMoreActions>
             {view === 'month' && monthlyConsumptions.length > 0 ? (
               <ConsumptionExportMenuItem target={{ month, year }}>Export month as CSV</ConsumptionExportMenuItem>

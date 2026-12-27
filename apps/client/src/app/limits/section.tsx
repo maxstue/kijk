@@ -16,7 +16,7 @@ import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { CalendarDays, Gauge, HousePlug, LayoutGrid, List } from 'lucide-react';
 import { useState } from 'react';
 
-import { DisplayMenu, DisplayOption, DisplayViews } from '@/shared/components/display-menu';
+import { DisplayMenu, DisplayViews } from '@/shared/components/display-menu';
 import { FilterMenu } from '@/shared/components/filter-menu';
 import { ListPagination } from '@/shared/components/list-pagination';
 import type { ListOption } from '@/shared/components/list-sort';
@@ -106,13 +106,11 @@ export function LimitsSection({ view, onViewChange, query, onQueryChange }: Prop
         <PageToolbarActions>
           <DisplayMenu>
             <DisplayViews label='Limits view' options={viewOptions} value={view} onChange={onViewChange} />
-            <DisplayOption label='Sort by'>
-              <ListSort
-                value={query.sort ?? 'Resource'}
-                options={limitSortOptions}
-                onChange={(sort) => update({ sort })}
-              />
-            </DisplayOption>
+            <ListSort
+              value={query.sort ?? 'Resource'}
+              options={limitSortOptions}
+              onChange={(sort) => update({ sort })}
+            />
           </DisplayMenu>
           <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
             <DialogTrigger

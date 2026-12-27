@@ -140,8 +140,8 @@ function getSelected({ multiple, options, value }: Filter): Pick<FilterOption, '
     return { label: `${value.length} selected` };
   }
   const id = multiple ? value.at(0) : value;
-  // A deleted option of several still filters, so its chip has to stay removable.
-  return options.find((option) => option.value === id) ?? (multiple && id ? { label: '1 selected' } : undefined);
+  // A deleted option still filters, so its chip has to stay removable.
+  return options.find((option) => option.value === id) ?? (id ? { label: '1 selected' } : undefined);
 }
 
 interface FilterOptionsProps {

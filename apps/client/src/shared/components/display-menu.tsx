@@ -4,14 +4,12 @@ import { Popover, PopoverContent, PopoverTrigger } from '@kijk/ui/components/pop
 import { ToggleGroup, ToggleGroupItem } from '@kijk/ui/components/toggle-group';
 import type { LucideIcon } from 'lucide-react';
 import { SlidersHorizontal } from 'lucide-react';
-import type { ReactNode } from 'react';
+import type { PropsWithChildren } from 'react';
 
-interface DisplayMenuProps {
-  children: ReactNode;
-}
+interface Props extends Required<PropsWithChildren> {}
 
 /** One button for how a page shows its data; what it shows belongs into the filter menu. */
-export function DisplayMenu({ children }: DisplayMenuProps) {
+export function DisplayMenu({ children }: Props) {
   return (
     <Popover>
       <PopoverTrigger render={<Button variant='ghost' />}>
@@ -24,9 +22,15 @@ export function DisplayMenu({ children }: DisplayMenuProps) {
   );
 }
 
+interface DisplayView<TValue extends string> {
+  icon: LucideIcon;
+  label: string;
+  value: TValue;
+}
+
 interface DisplayViewsProps<TValue extends string> {
   label: string;
-  options: ReadonlyArray<{ icon: LucideIcon; label: string; value: TValue }>;
+  options: ReadonlyArray<DisplayView<TValue>>;
   value: TValue;
   onChange: (value: TValue) => void;
 }
@@ -48,7 +52,11 @@ export function DisplayViews<TValue extends string>({ label, onChange, options, 
       }}
     >
       {options.map((option) => (
-        <ToggleGroupItem key={option.value} className='flex-1' value={option.value}>
+        <ToggleGroupItem
+          key={option.value}
+          className='text-muted-foreground aria-pressed:text-foreground flex-1'
+          value={option.value}
+        >
           <option.icon /> {option.label}
         </ToggleGroupItem>
       ))}
@@ -56,17 +64,15 @@ export function DisplayViews<TValue extends string>({ label, onChange, options, 
   );
 }
 
-interface DisplayOptionProps {
-  /** The control of the option. */
-  children: ReactNode;
+interface DisplayOptionProps extends Required<PropsWithChildren> {
   label: string;
 }
 
-/** A labelled option of the display menu. */
+/** An option of the display menu; its children are the control. */
 export function DisplayOption({ children, label }: DisplayOptionProps) {
   return (
-    <Label className='text-muted-foreground min-h-9 justify-between gap-4 font-normal'>
-      {label}
+    <Label className='min-h-9 justify-between gap-4 font-normal'>
+      <span className='text-muted-foreground'>{label}</span>
       {children}
     </Label>
   );
