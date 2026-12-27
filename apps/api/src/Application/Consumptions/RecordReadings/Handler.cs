@@ -68,6 +68,9 @@ public sealed class RecordReadingsHandler(
                 recorded.Add(consumption);
             }
 
+            // A replacement creates several entries; the last one is the current reading.
+            recorded[^1].Describe(reading.Description);
+
             var timeline = existing.Concat(recorded).Where(item => item.MeterId == meter.Value.Id);
             var calculation = ConsumptionTimelineCalculator.Recalculate(timeline);
             if (calculation.IsError)

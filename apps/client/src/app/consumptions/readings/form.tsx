@@ -86,7 +86,7 @@ export function ReadingsForm({ autoFocus, initialDate, meterId, onSaved, resourc
 
   function onSubmit({ date, readings }: ReadingsFormSchema) {
     const entered = readings.flatMap(
-      ({ finalReading, initialReading, meterId, replaced, resourceId, value, valueType }) =>
+      ({ description, finalReading, initialReading, meterId, replaced, resourceId, value, valueType }) =>
         value === undefined
           ? []
           : {
@@ -98,6 +98,7 @@ export function ReadingsForm({ autoFocus, initialDate, meterId, onSaved, resourc
                 replaced && finalReading !== undefined && initialReading !== undefined
                   ? { finalReading, initialReading }
                   : null,
+              description,
             },
     );
     mutate(

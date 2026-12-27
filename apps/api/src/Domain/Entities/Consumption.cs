@@ -25,8 +25,8 @@ public sealed class Consumption : BaseEntity
 {
     /// <summary>Gets or sets the display name of the entry.</summary>
     public required string Name { get; set; }
-    /// <summary>Gets or sets an optional description.</summary>
-    public string? Description { get; set; }
+    /// <summary>Gets the optional description; it is changed through <see cref="Describe" />.</summary>
+    public string? Description { get; private set; }
 
     /// <summary>
     /// The value of the consumption.
@@ -86,11 +86,11 @@ public sealed class Consumption : BaseEntity
         Meter meter,
         DateTime date,
         ConsumptionReading reading,
-        string? description = null) =>
-        new()
+        string? description = null)
+    {
+        var consumption = new Consumption
         {
             Name = name,
-            Description = description,
             Resource = meter.Resource,
             ResourceId = meter.ResourceId,
             Meter = meter,
@@ -103,6 +103,14 @@ public sealed class Consumption : BaseEntity
             Space = meter.Space,
             SpaceId = meter.SpaceId
         };
+        consumption.Describe(description);
+        return consumption;
+    }
+
+    /// <summary>Changes the description; a blank one becomes <see langword="null" />.</summary>
+    /// <param name="description">The new description.</param>
+    public void Describe(string? description) =>
+        Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
 
     /// <summary>Moves the entry to another meter of the same space and takes over its resource.</summary>
     /// <param name="meter">The new meter.</param>

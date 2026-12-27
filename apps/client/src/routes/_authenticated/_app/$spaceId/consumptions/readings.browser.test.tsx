@@ -134,6 +134,45 @@ test('rejects a reading below the last one unless the meter was replaced', async
   expect(router.state.location.pathname).toBe('/space/consumptions/readings');
 });
 
+test('saves a description with the reading and asks for a value first', async () => {
+  const bodies: unknown[] = [];
+  worker.use(
+    http.get(`${api}/consumptions`, () => HttpResponse.json(consumptions)),
+    http.get(`${api}/meters`, () => HttpResponse.json(meters)),
+    http.post(`${api}/consumptions/readings`, async ({ request }) => {
+      bodies.push(await request.json());
+      return HttpResponse.json([]);
+    }),
+  );
+  const { router, screen } = await renderPage();
+  await screen.getByRole('button', { name: 'Options for Electricity' }).click();
+  await screen.getByRole('menuitem', { name: 'Add a description' }).click();
+  await screen.getByRole('textbox', { name: 'Description (optional)' }).fill(' New fridge ');
+  await screen.getByRole('textbox', { name: 'Water · Cold' }).fill('660');
+  await screen.getByRole('button', { name: 'Save entry' }).click();
+  await expect.element(screen.getByText('Enter a value to save the description')).toBeVisible();
+  await screen.getByRole('textbox', { name: 'Electricity' }).fill('590');
+  await screen.getByRole('button', { name: 'Save 2 entries' }).click();
+
+  await expect.poll(() => router.state.location.pathname).toBe('/space/consumptions');
+  expect(bodies).toEqual([
+    {
+      date: '2026-01-31T00:00:00.000Z',
+      readings: [
+        {
+          resourceId: powerId,
+          meterId: powerMeterId,
+          value: 590,
+          valueType: 'Absolute',
+          replacement: null,
+          description: 'New fridge',
+        },
+        { resourceId: waterId, meterId: coldId, value: 660, valueType: 'Absolute', replacement: null },
+      ],
+    },
+  ]);
+});
+
 test('records the consumed amount without a meter reading', async () => {
   const bodies: unknown[] = [];
   // The latest entry of the warm meter is an amount, so its row starts with one.

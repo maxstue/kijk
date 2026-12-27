@@ -1,6 +1,7 @@
 using Kijk.Application.Consumptions.List;
 using Kijk.Application.Consumptions.RecordReadings;
 using Kijk.Application.Consumptions.Shared;
+using Kijk.Application.Consumptions.Update;
 using Kijk.Domain.Entities;
 using Kijk.Infrastructure.Persistence;
 using Kijk.Shared;
@@ -105,6 +106,28 @@ public partial class ConsumptionWorkflowTests
         dbContext.ChangeTracker.Clear();
         var list = await new ListHandler(dbContext, fixture.CurrentUser).HandleAsync(2026, CancellationToken.None);
         await Assert.That(list.Value.First(item => item.Meter.Id == read.Id).CalculatedMeterReading).IsEqualTo(620m);
+    }
+
+    [Test]
+    public async Task ADescriptionBelongsToTheCurrentReadingAndCanBeChangedAndRemoved()
+    {
+        await using var dbContext = PostgreSqlTestDatabase.CreateDbContext();
+        var fixture = await CreateFixtureAsync(dbContext);
+        await RecordReadingAsync(dbContext, fixture, 900m, UtcDate(2026, 10, 31));
+
+        var recorded = await RecordReadingsAsync(
+            dbContext,
+            fixture,
+            new MeterReadingRequest(fixture.Resource.Id, 12m, Replacement: new MeterReplacementRequest(950m, 2m), Description: " New fridge "));
+
+        await Assert.That(string.Join('|', recorded.Value.Select(item => item.Description))).IsEqualTo("||New fridge");
+        var id = recorded.Value[^1].Id;
+        var unchanged = await UpdateAsync(dbContext, fixture, id, new UpdateConsumptionRequest(null, 13m, null, null, null));
+        await Assert.That(unchanged.Value.Description).IsEqualTo("New fridge");
+        var changed = await UpdateAsync(dbContext, fixture, id, new UpdateConsumptionRequest(null, null, null, null, null, Description: "New freezer"));
+        await Assert.That(changed.Value.Description).IsEqualTo("New freezer");
+        var removed = await UpdateAsync(dbContext, fixture, id, new UpdateConsumptionRequest(null, null, null, null, null, Description: " "));
+        await Assert.That(removed.Value.Description).IsNull();
     }
 
     [Test]

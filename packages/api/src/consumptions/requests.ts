@@ -72,6 +72,7 @@ export async function update(spaceId: string, id: string, data: Partial<Consumpt
     body: {
       date: data.date ? serializeConsumptionDate(data.date) : null,
       name: data.name ?? null,
+      description: data.description ?? null,
       resourceId: data.resourceId ?? null,
       meterId: data.meterId ?? null,
       value: data.value ?? null,

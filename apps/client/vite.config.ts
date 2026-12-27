@@ -22,7 +22,7 @@ export default defineConfig(({ mode }) => {
         '@clerk/tanstack-react-start/legacy',
         '@clerk/tanstack-react-start > @clerk/react/internal',
         '@tanstack/charts',
-        '@tanstack/charts/react',
+        '@tanstack/charts/react/tooltip',
         '@tanstack/charts/scales/band',
         '@tanstack/charts/scales/linear',
         '@tanstack/charts/tooltip',

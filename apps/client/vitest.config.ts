@@ -61,7 +61,7 @@ export default defineConfig({
             '@hookform/resolvers/zod',
             '@sentry/react',
             '@tanstack/charts',
-            '@tanstack/charts/react',
+            '@tanstack/charts/react/tooltip',
             '@tanstack/charts/scales/band',
             '@tanstack/charts/scales/linear',
             '@tanstack/charts/tooltip',
