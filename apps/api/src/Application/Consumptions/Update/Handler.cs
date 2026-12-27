@@ -70,8 +70,9 @@ public class UpdateHandler(
             destinationMeter = selection.Value;
         }
 
-        // Limits cover whole resources, so every entry of the affected ones is needed.
+        // Limits cover whole resources or rooms, so every entry of the affected ones is needed.
         var affected = await dbContext.Consumptions
+            .Include(item => item.Meter)
             .Where(item => item.SpaceId == currentUser.ActiveSpaceId
                            && (item.ResourceId == originalResourceId || item.ResourceId == resourceId))
             .ToListAsync(cancellationToken);

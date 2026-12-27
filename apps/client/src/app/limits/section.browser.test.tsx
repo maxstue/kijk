@@ -1,10 +1,11 @@
+import type { LimitsQuery } from '@kijk/api/limits/types';
 import { queryKeys } from '@kijk/api/query-keys';
 import { SpacePermissions } from '@kijk/api/spaces/permissions';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { useState } from 'react';
 import { expect, test, vi } from 'vite-plus/test';
-import { page } from 'vite-plus/test/browser';
+import { page, userEvent } from 'vite-plus/test/browser';
 
 import { listPage } from '@/test/list-page';
 import { worker } from '@/test/mocks/browser';
@@ -112,12 +113,13 @@ test.each([375, 1280])('switches views and preserves history dialogs at %i px', 
   await expect.element(screen.getByRole('columnheader', { name: 'History', exact: true })).not.toBeInTheDocument();
   await expect.element(screen.getByText('Limit reached in 1 of 2 completed recorded periods')).not.toBeInTheDocument();
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
-  await expect.element(screen.getByRole('button', { name: 'List view' })).toHaveAttribute('aria-pressed', 'true');
-  await screen.getByRole('button', { name: 'Card view' }).click();
+  await screen.getByRole('button', { name: 'Display' }).click();
+  await expect.element(screen.getByRole('button', { name: 'List' })).toHaveAttribute('aria-pressed', 'true');
+  await screen.getByRole('button', { name: 'Cards' }).click();
   await expect.element(screen.getByRole('list', { name: 'Consumption limits' })).toBeVisible();
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
   await expect.element(screen.getByRole('table', { name: 'Consumption limits' })).not.toBeInTheDocument();
-  await expect.element(screen.getByRole('button', { name: 'Card view' })).toHaveAttribute('aria-pressed', 'true');
+  await expect.element(screen.getByRole('button', { name: 'Cards' })).toHaveAttribute('aria-pressed', 'true');
   await expect.element(screen.getByText('Limit reached in 1 of 2 completed recorded periods')).not.toBeInTheDocument();
   await openAction(screen, 'History');
   const dialog = screen.getByRole('dialog');
@@ -287,3 +289,28 @@ function TestLimitsSection({ viewOverride }: TestLimitsSectionProps) {
   const [query, setQuery] = useState<import('@kijk/api/limits/types').LimitsQuery>({ page: 1, pageSize: 10 });
   return <LimitsSection query={query} onQueryChange={setQuery} view={viewOverride ?? view} onViewChange={setView} />;
 }
+
+test('sorts in the display menu and keeps the filter of a deleted resource removable', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  const query = { page: 1, pageSize: 10, resourceId: 'deleted' };
+  client.setQueryData(queryKeys.resources.list('space'), listPage([]));
+  client.setQueryData(queryKeys.users.me, { user: { spaces: [{ id: 'space', role: { permissions: [] } }] } });
+  client.setQueryData(queryKeys.limits.list('space', query), listPage([]));
+  const onQueryChange = vi.fn<(query: LimitsQuery) => void>();
+  const screen = await render(
+    <QueryClientProvider client={client}>
+      <LimitsSection view='list' query={query} onQueryChange={onQueryChange} onViewChange={vi.fn<() => void>()} />
+    </QueryClientProvider>,
+  );
+
+  await screen.getByRole('button', { name: 'Display' }).click();
+  await screen.getByRole('combobox', { name: 'Sort by' }).click();
+  await screen.getByRole('option', { name: 'Period' }).click();
+  expect(onQueryChange).toHaveBeenLastCalledWith({ ...query, sort: 'Period' });
+  await userEvent.keyboard('{Escape}');
+
+  await screen.getByRole('button', { name: 'Remove Resource filter' }).click();
+  expect(onQueryChange).toHaveBeenLastCalledWith({ ...query, resourceId: undefined });
+  await screen.unmount();
+  client.clear();
+});

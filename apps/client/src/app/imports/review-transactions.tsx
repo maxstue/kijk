@@ -1,9 +1,9 @@
 import { Button } from '@kijk/ui/components/button';
 import { CardContent } from '@kijk/ui/components/card';
-import { X, Sparkles } from 'lucide-react';
+import { CircleDashed, X, Sparkles } from 'lucide-react';
 import { use } from 'react';
 
-import { ListFilter } from '@/shared/components/list-filter';
+import { FilterMenu } from '@/shared/components/filter-menu';
 import { SearchInput } from '@/shared/components/search-input';
 import { useFeature } from '@/shared/hooks/use-feature';
 
@@ -11,6 +11,12 @@ import { ImportCandidateTable } from './candidate-table';
 import { CardSettlements } from './card-settlements';
 import { CategorizationProgress } from './review-adjustments';
 import { ImportReviewContext } from './review-context';
+
+const rowOptions = [
+  { value: 'Uncategorized', label: 'Uncategorized' },
+  { value: 'Errors', label: 'Unreadable' },
+  { value: 'Excluded', label: 'Excluded' },
+] as const;
 
 export function ImportReviewTransactions() {
   const context = use(ImportReviewContext);
@@ -64,15 +70,17 @@ export function ImportReviewTransactions() {
           value={filters.search ?? ''}
           onSearch={(search) => onFilterChange({ search })}
         />
-        <ListFilter
-          label='Review rows'
-          value={filters.filter}
-          options={[
-            { value: 'Uncategorized', label: 'Uncategorized' },
-            { value: 'Errors', label: 'Unreadable' },
-            { value: 'Excluded', label: 'Excluded' },
+        <FilterMenu
+          filters={[
+            {
+              icon: CircleDashed,
+              label: 'Status',
+              options: rowOptions,
+              value: filters.filter,
+              onChange: (value) =>
+                onFilterChange({ filter: rowOptions.find((option) => option.value === value)?.value }),
+            },
           ]}
-          onChange={(filter) => onFilterChange({ filter })}
         />
       </div>
       {filters.filter === 'Errors' && (

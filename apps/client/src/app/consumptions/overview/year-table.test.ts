@@ -1,8 +1,9 @@
+import type { Limit } from '@kijk/api/limits/types';
 import { describe, expect, test } from 'vite-plus/test';
 
 import type { Consumption } from '@/shared/types/domain';
 
-import { createYearTable } from './year-table';
+import { createYearTable, findReachedLimit, isTotal } from './year-table';
 
 test('keeps the entries behind the sum of each month', () => {
   const entry = (id: string, date: string, calculatedConsumption: number) =>
@@ -23,6 +24,91 @@ test('keeps the entries behind the sum of each month', () => {
   expect(entries.slice(0, 3).map((items) => items.map(({ id }) => id))).toEqual([['unused'], [], ['late', 'early']]);
   // An entry without consumption is not the same as no entry.
   expect(months.slice(0, 3)).toEqual([0, undefined, 30]);
+});
+
+describe('rooms of a single resource', () => {
+  const entry = (room: string | null, name: string, calculatedConsumption: number) =>
+    ({
+      calculatedConsumption,
+      date: '2026-01-31T00:00:00Z',
+      id: `${room}-${name}`,
+      meter: { id: `${room}-${name}`, name, room },
+      resource: { id: 'water', name: 'Water' },
+    }) as Consumption;
+  const limit = (room: string | null, values: Partial<Limit> = {}) =>
+    ({
+      active: true,
+      history: [
+        { isExceeded: true, periodStart: '2026-01-01T00:00:00Z' },
+        { isExceeded: false, periodStart: '2026-02-01T00:00:00Z' },
+      ],
+      limit: 40,
+      period: 'Month',
+      resource: { id: 'water' },
+      room,
+      ...values,
+    }) as Limit;
+  const labels = (entries: Consumption[]) => createYearTable(entries, []).columns.map(({ label }) => label);
+  const bathroomAndKitchen = [
+    entry('Bathroom', 'Cold', 30),
+    entry('Bathroom', 'Warm', 10),
+    entry('Kitchen', 'Sink', 5),
+    entry(null, 'Garden', 7),
+  ];
+
+  test('have a total when there are several meters in it and other rooms', () => {
+    expect(labels(bathroomAndKitchen)).toEqual([
+      'Bathroom · Cold',
+      'Bathroom · Warm',
+      'Bathroom · Total',
+      'Garden',
+      'Kitchen · Sink',
+      'Total',
+    ]);
+    expect(createYearTable(bathroomAndKitchen, []).columns[2].total).toBe(40);
+    expect(labels(bathroomAndKitchen.slice(0, 2))).toEqual(['Bathroom · Cold', 'Bathroom · Warm', 'Total']);
+  });
+
+  test('are compared only with the same resource of the previous year', () => {
+    const power = { ...entry('Bathroom', 'Heater', 180), resource: { id: 'power', name: 'Power' } } as Consumption;
+    const { columns } = createYearTable(bathroomAndKitchen, [...bathroomAndKitchen, power]);
+
+    expect(columns.map(({ change }) => change)).toEqual([0, 0, 0, 0, 0, 0]);
+  });
+
+  test('leave one column per room and the overall total as totals', () => {
+    const { columns } = createYearTable(bathroomAndKitchen, []);
+
+    expect(columns.filter(isTotal).map(({ label }) => label)).toEqual(['Bathroom · Total', 'Kitchen · Sink', 'Total']);
+  });
+
+  test('are the same regardless of case', () => {
+    const entries = [entry('Bathroom', 'Cold', 60), entry('bathroom', 'Warm', 60), entry('Kitchen', 'Sink', 5)];
+    const { columns } = createYearTable(entries, []);
+
+    expect(columns.filter((column) => findReachedLimit(column, [limit('BATHROOM')], 2026, 0))).toEqual([
+      expect.objectContaining({ label: 'Bathroom · Total', total: 120 }),
+    ]);
+  });
+
+  test('compare their limit with the column that shows the whole room', () => {
+    const reached = (entries: Consumption[], limits: Limit[]) =>
+      createYearTable(entries, [])
+        .columns.filter((column) => findReachedLimit(column, limits, 2026, 0))
+        .map(({ label }) => label);
+
+    expect(reached(bathroomAndKitchen, [limit('Bathroom')])).toEqual(['Bathroom · Total']);
+    expect(reached(bathroomAndKitchen, [limit('Kitchen')])).toEqual(['Kitchen · Sink']);
+    expect(reached(bathroomAndKitchen, [limit(null)])).toEqual(['Total']);
+    expect(reached(bathroomAndKitchen.slice(0, 2), [limit('Bathroom')])).toEqual(['Total']);
+    expect(
+      reached(bathroomAndKitchen, [
+        limit(null, { active: false }),
+        limit(null, { history: [] }),
+        limit(null, { period: 'Year' }),
+      ]),
+    ).toEqual([]);
+  });
 });
 
 describe('change of a year from the previous one', () => {

@@ -5,28 +5,36 @@ import { MonthEntryActions } from '@/app/consumptions/overview/month-entry-actio
 import type { Consumption } from '@/shared/types/domain';
 import { ValueTypes } from '@/shared/types/domain';
 import { formatEntryDate } from '@/shared/utils/format';
+import { getRoomKey } from '@/shared/utils/meters';
 
 interface Props {
   entries: Consumption[];
 }
 
-/** Entries of one resource in a month, grouped by the room of their meter. */
+/** Entries of one resource in a month, grouped by the room of their meter with its total. */
 export function MonthEntries({ entries }: Props) {
   const sorted = entries.toSorted(
     (left, right) =>
       (left.meter.name ?? '').localeCompare(right.meter.name ?? '') || left.date.localeCompare(right.date),
   );
-  const rooms = [...Map.groupBy(sorted, (entry) => entry.meter.room ?? '')].toSorted(([left], [right]) =>
-    left.localeCompare(right),
-  );
+  const rooms = [...Map.groupBy(sorted, (entry) => getRoomKey(entry.meter.room))]
+    .map(([key, roomEntries]) => ({
+      key,
+      room: roomEntries[0].meter.room ?? '',
+      roomEntries,
+    }))
+    .toSorted((left, right) => left.room.localeCompare(right.room));
 
   return (
     <div className='space-y-3 py-3 pr-4 pl-4 sm:pl-12'>
-      {rooms.map(([room, roomEntries]) => (
-        <section key={room} aria-label={room || 'Without a room'}>
+      {rooms.map(({ key, room, roomEntries }) => (
+        <section key={key} aria-label={room || 'Without a room'}>
           {/* The heading only helps when there are rooms to tell apart. */}
           {room || rooms.length > 1 ? (
-            <h4 className='text-muted-foreground text-xs font-medium'>{room || 'Without a room'}</h4>
+            <h4 className='text-muted-foreground flex justify-between gap-4 text-xs font-medium'>
+              {room || 'Without a room'}
+              {rooms.length > 1 ? <span className='tabular-nums'>{formatTotal(roomEntries)}</span> : null}
+            </h4>
           ) : null}
           <ul className='divide-y'>
             {roomEntries.map((entry) => (
@@ -39,6 +47,11 @@ export function MonthEntries({ entries }: Props) {
       ))}
     </div>
   );
+}
+
+function formatTotal(entries: Consumption[]) {
+  const total = entries.reduce((sum, entry) => sum + Number(entry.calculatedConsumption), 0);
+  return `${total.toLocaleString()} ${entries[0].resource.unit}`;
 }
 
 interface MonthEntryProps {

@@ -4,18 +4,28 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { TriangleAlert } from 'lucide-react';
 
 import { useSpaceId } from '@/shared/hooks/use-active-space';
+import type { Meter } from '@/shared/types/domain';
+import { getRoomKey } from '@/shared/utils/meters';
 
 interface Props {
+  /** Only warns about limits that cover this meter; about all limits of the resource when missing. */
+  meter?: Pick<Meter, 'room'>;
   resourceId: string;
 }
 
 /** Warning icon with tooltip when an active limit of the resource is exceeded. */
-export function LimitWarning({ resourceId }: Props) {
+export function LimitWarning({ meter, resourceId }: Props) {
   const spaceId = useSpaceId();
   const {
     data: { items: data },
   } = useSuspenseQuery(limitsOptions.listQueryOptions(spaceId));
-  const exceededLimits = data.filter((limit) => limit.active && limit.isExceeded && limit.resource.id === resourceId);
+  const exceededLimits = data.filter(
+    (limit) =>
+      limit.active &&
+      limit.isExceeded &&
+      limit.resource.id === resourceId &&
+      (!meter || !limit.room || getRoomKey(limit.room) === getRoomKey(meter.room)),
+  );
 
   if (exceededLimits.length === 0) {
     return null;
@@ -35,7 +45,7 @@ export function LimitWarning({ resourceId }: Props) {
         {exceededLimits.map((limit) => (
           <p key={limit.id}>
             {limit.name}: {Number(limit.actualValue).toLocaleString()} of {Number(limit.limit).toLocaleString()}{' '}
-            {limit.resource.unit} used this {limit.period.toLowerCase()}.
+            {limit.resource.unit} used{limit.room ? ` in ${limit.room}` : ''} this {limit.period.toLowerCase()}.
           </p>
         ))}
       </TooltipContent>

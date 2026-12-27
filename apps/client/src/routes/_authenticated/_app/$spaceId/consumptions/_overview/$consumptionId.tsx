@@ -45,7 +45,7 @@ function ConsumptionEditContent({ onClose }: ConsumptionEditContentProps) {
       <DialogHeader>
         <DialogTitle className='flex items-center gap-2'>
           Edit {consumption.resource.name} consumption
-          <LimitWarning resourceId={consumption.resource.id} />
+          <LimitWarning meter={consumption.meter} resourceId={consumption.resource.id} />
         </DialogTitle>
         <DialogDescription>Later entries of the meter are recalculated.</DialogDescription>
       </DialogHeader>

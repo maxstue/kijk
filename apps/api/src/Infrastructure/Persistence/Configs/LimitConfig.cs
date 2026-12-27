@@ -12,9 +12,13 @@ public class LimitConfig : IEntityTypeConfiguration<Limit>
     {
         builder.HasKey(x => x.Id);
         builder.HasIndex(x => x.Name);
-        builder.HasIndex(x => new { x.SpaceId, x.ResourceId, x.Period }).IsUnique();
+        // A limit without a room covers the whole resource; there is only one of those per period as well.
+        builder.HasIndex(x => new { x.SpaceId, x.ResourceId, x.Period, x.Room })
+            .IsUnique()
+            .AreNullsDistinct(false);
         builder.Property(x => x.Name).HasMaxLength(100);
         builder.Property(x => x.Description).HasMaxLength(250);
+        builder.Property(x => x.Room).HasMaxLength(Meter.RoomMaximumLength).UseCollation(AppDbContext.CaseInsensitiveCollation);
 
         builder.Property(m => m.CreatedAt)
             .IsRequired()

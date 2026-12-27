@@ -9,6 +9,7 @@ import { Route as appRoute } from '@/routes/_authenticated/_app/route';
 import type { Consumption } from '@/shared/types/domain';
 import { listPage } from '@/test/list-page';
 import { worker } from '@/test/mocks/browser';
+import { openFilter } from '@/test/open-filter';
 import { renderRoute } from '@/test/render-route';
 
 const api = 'http://localhost:5000/api/spaces/space';
@@ -37,6 +38,85 @@ test('shows the meters of a single resource', async () => {
     )
     .toEqual(['Month', 'Bathroom · Coldl', 'Bathroom · Warml', 'Totall']);
   await expect.element(screen.getByRole('row', { name: /^January/ })).toMatchTextContent(/^January10050150$/);
+});
+
+test('hides the single meters of a resource and keeps that for other years', async () => {
+  const { router, screen } = await renderYear('/space/consumptions?view=year&year=2026');
+  const headers = () =>
+    screen
+      .getByRole('columnheader')
+      .all()
+      .map((header) => header.element().textContent);
+
+  await openFilter('Resource');
+  await screen.getByRole('menuitemradio', { name: 'Water' }).click();
+  await expect.poll(headers).toHaveLength(4);
+  await screen.getByRole('button', { name: 'Display' }).click();
+  await screen.getByRole('switch', { name: 'Only totals' }).click();
+  await expect.poll(headers).toEqual(['Month', 'Totall']);
+  await expect.element(screen.getByRole('row', { name: /^January/ })).toMatchTextContent(/^January150$/);
+
+  await screen.getByRole('button', { name: 'Previous year' }).click();
+  await expect.poll(() => router.state.location.search).toMatchObject({ onlyTotals: true, year: 2025 });
+  // Without a single resource, every column is a total already.
+  await expect.element(screen.getByRole('columnheader', { name: /Electricity/ })).toBeVisible();
+  await expect.element(screen.getByRole('switch')).not.toBeInTheDocument();
+});
+
+test('changes and removes filters with their chips', async () => {
+  const { router, screen } = await renderYear('/space/consumptions?view=year&year=2026&resourceId=water');
+
+  await screen.getByRole('button', { name: 'Change Resource filter: Water' }).click();
+  await screen.getByRole('menuitemradio', { name: 'Electricity' }).click();
+  await expect.poll(() => router.state.location.search).toMatchObject({ resourceId: 'electricity' });
+
+  await screen.getByRole('button', { name: 'Remove Resource filter' }).click();
+  await expect.element(screen.getByRole('button', { name: 'Filter', exact: true })).toHaveFocus();
+  await expect.element(screen.getByRole('columnheader', { name: /Water/ })).toBeVisible();
+  expect(router.state.location.search).not.toHaveProperty('resourceId');
+});
+
+test('switches between the month and the year in the display menu', async () => {
+  const { router, screen } = await renderYear('/space/consumptions?view=year&year=2026&month=january');
+
+  await screen.getByRole('button', { name: 'Display' }).click();
+  await expect
+    .element(screen.getByRole('button', { name: 'Year', exact: true }))
+    .toHaveAttribute('aria-pressed', 'true');
+  await screen.getByRole('button', { name: 'Month', exact: true }).click();
+
+  await expect.poll(() => router.state.location.search).toMatchObject({ view: 'month', year: 2026 });
+  await expect.element(screen.getByRole('table', { name: 'Annual overview' })).not.toBeInTheDocument();
+});
+
+test('marks the months that reach a monthly limit', async () => {
+  const limit = { active: true, period: 'Month', room: null };
+  const january2026 = { periodStart: '2026-01-01T00:00:00Z' };
+  const { screen } = await renderRoute({
+    initialEntry: '/space/consumptions?view=year&year=2026',
+    overviewRoute: appRoute,
+    seedQueryClient(client) {
+      seedQueryClient(client);
+      client.setQueryData(
+        queryKeys.limits.list('space'),
+        listPage([
+          { ...limit, id: 'reached', limit: 150, resource: water, history: [{ ...january2026, isExceeded: true }] },
+          {
+            ...limit,
+            id: 'not-reached',
+            limit: 91,
+            resource: electricity,
+            history: [{ ...january2026, isExceeded: false }],
+          },
+        ]),
+      );
+    },
+  });
+
+  const january = screen.getByRole('row', { name: /^January/ });
+  await expect.element(january.getByRole('cell').nth(1)).toMatchTextContent(/^150Reaches the limit of 150 l$/);
+  await expect.element(january.getByRole('cell').nth(0)).toMatchTextContent(/^90$/);
+  await expect.element(screen.getByText(/^Reaches an active monthly limit\./)).toBeVisible();
 });
 
 test('opens the entries of a month and keeps the resource filter', async () => {

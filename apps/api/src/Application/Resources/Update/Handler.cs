@@ -123,7 +123,7 @@ public class UpdateHandler(
                 return converted.Error;
             }
 
-            limit.Update(limit.Name, limit.Description, converted.Value, limit.Period, limit.Active);
+            limit.Update(new LimitSettings(limit.Name, limit.Description, converted.Value, limit.Period, limit.Active, limit.Room));
         }
 
         return null;

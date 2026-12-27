@@ -11,6 +11,7 @@ const limit: Limit = {
   name: 'Electricity',
   description: null,
   period: 'Month',
+  room: null,
   active: true,
   resource: { id: 'resource', name: 'Electricity', unit: 'kWh', color: '#123456' },
   actualValue: 120,

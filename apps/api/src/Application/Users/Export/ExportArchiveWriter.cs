@@ -107,6 +107,7 @@ public static class ExportArchiveWriter
                 ("Name", limit => Text(limit.Name)),
                 ("Description", limit => Text(limit.Description)),
                 ("Resource", limit => Text(limit.ResourceName)),
+                ("Room", limit => Text(limit.Room)),
                 ("Unit", limit => Text(limit.Unit)),
                 ("Threshold", limit => Number(limit.Threshold)),
                 ("Period", limit => limit.Period.ToString()),

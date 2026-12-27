@@ -22,6 +22,7 @@ public class DeleteHandler(
     public async Task<Result<bool>> HandleAsync(Guid id, CancellationToken cancellationToken)
     {
         var foundEntity = await dbContext.Consumptions
+            .Include(item => item.Meter)
             .FirstOrDefaultAsync(x => x.Id == id && x.SpaceId == currentUser.ActiveSpaceId, cancellationToken);
         if (foundEntity == null)
         {
@@ -30,6 +31,7 @@ public class DeleteHandler(
         }
 
         var remainingConsumptions = await dbContext.Consumptions
+            .Include(item => item.Meter)
             .Where(item => item.SpaceId == currentUser.ActiveSpaceId
                            && item.ResourceId == foundEntity.ResourceId
                            && item.Id != foundEntity.Id)

@@ -41,6 +41,7 @@ public sealed class RecordReadingsHandler(
             .Where(item => resourceIds.Contains(item.Id))
             .ToDictionaryAsync(item => item.Id, cancellationToken);
         var existing = await dbContext.Consumptions
+            .Include(item => item.Meter)
             .Where(item => item.SpaceId == space.Id && resourceIds.Contains(item.ResourceId))
             .ToListAsync(cancellationToken);
         var before = LimitOccurrence.Capture(existing);

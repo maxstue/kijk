@@ -969,6 +969,12 @@ namespace Kijk.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("resource_id");
 
+                    b.Property<string>("Room")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("room")
+                        .UseCollation("case_insensitive");
+
                     b.Property<Guid>("SpaceId")
                         .HasColumnType("uuid")
                         .HasColumnName("space_id");
@@ -994,9 +1000,11 @@ namespace Kijk.Infrastructure.Persistence.Migrations
                     b.HasIndex("ResourceId")
                         .HasDatabaseName("ix_limits_resource_id");
 
-                    b.HasIndex("SpaceId", "ResourceId", "Period")
+                    b.HasIndex("SpaceId", "ResourceId", "Period", "Room")
                         .IsUnique()
-                        .HasDatabaseName("ix_limits_space_id_resource_id_period");
+                        .HasDatabaseName("ix_limits_space_id_resource_id_period_room");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("SpaceId", "ResourceId", "Period", "Room"), false);
 
                     b.ToTable("limits", (string)null);
                 });

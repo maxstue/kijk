@@ -14,7 +14,7 @@ export function LimitWarnings() {
   } = useSuspenseQuery(limitsOptions.listQueryOptions(spaceId));
   const warnings = data.map((limit) => ({
     active: limit.active && limit.isExceeded,
-    description: `${Number(limit.actualValue).toLocaleString()} of ${Number(limit.limit).toLocaleString()} ${limit.resource.unit} used this ${limit.period.toLowerCase()}.`,
+    description: `${Number(limit.actualValue).toLocaleString()} of ${Number(limit.limit).toLocaleString()} ${limit.resource.unit} used${limit.room ? ` in ${limit.room}` : ''} this ${limit.period.toLowerCase()}.`,
     id: `limit-${spaceId}-${limit.id}`,
     title: `${limit.name} has been reached`,
   }));

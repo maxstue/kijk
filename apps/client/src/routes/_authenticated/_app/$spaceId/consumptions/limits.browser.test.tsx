@@ -18,11 +18,12 @@ test('defaults to the list and restores the chosen view through navigation and r
   });
 
   await expect.element(screen.getByRole('table', { name: 'Consumption limits' })).toBeVisible();
-  await screen.getByRole('button', { name: 'Card view' }).click();
+  await screen.getByRole('button', { name: 'Display' }).click();
+  await screen.getByRole('button', { name: 'Cards' }).click();
   await expect.element(screen.getByRole('list', { name: 'Consumption limits' })).toBeVisible();
   expect(router.state.location.search).toMatchObject({ view: 'cards' });
   await router.invalidate();
-  await expect.element(screen.getByRole('button', { name: 'Card view' })).toHaveAttribute('aria-pressed', 'true');
+  await expect.element(screen.getByRole('button', { name: 'Cards' })).toHaveAttribute('aria-pressed', 'true');
   router.history.back();
   await expect.element(screen.getByRole('table', { name: 'Consumption limits' })).toBeVisible();
   router.history.forward();
@@ -63,6 +64,7 @@ function seedQueryClient(client: QueryClient) {
     ]),
   );
   client.setQueryData(queryKeys.resources.list('space'), listPage([]));
+  client.setQueryData(queryKeys.meters.all('space'), []);
 }
 
 test('combines server search, period and paging and restores them from the URL', async () => {
