@@ -30,6 +30,7 @@ const exceededLimit = {
   periodStart: '2026-09-01T00:00:00Z',
   remainingValue: 0,
   resource: { color: '#123456', id: resourceId, name: 'Electricity', unit: 'kWh' },
+  room: 'Bathroom',
   utilizationPercentage: 125,
 };
 
@@ -48,14 +49,14 @@ test('renders exceeded limits returned by the API', async () => {
   const warning = screen.getByRole('img', { name: 'Limit(s) exceeded' });
   await expect.element(warning).toBeVisible();
   await warning.hover();
-  await expect.element(screen.getByText(/Monthly electricity: 125 of 100 kWh used this month\./)).toBeVisible();
+  await expect
+    .element(screen.getByText(/Monthly electricity: 125 of 100 kWh used in Bathroom this month\./))
+    .toBeVisible();
 });
 
 test('warns only about limits that cover the room of the meter', async () => {
   worker.use(
-    http.get('http://localhost:5000/api/spaces/space/limits', () =>
-      HttpResponse.json(listPage([{ ...exceededLimit, room: 'Bathroom' }])),
-    ),
+    http.get('http://localhost:5000/api/spaces/space/limits', () => HttpResponse.json(listPage([exceededLimit]))),
   );
   const kitchen = await renderWarning({ room: 'Kitchen' });
   await expect.element(kitchen.getByText('Entry')).toBeVisible();
@@ -63,10 +64,7 @@ test('warns only about limits that cover the room of the meter', async () => {
   await kitchen.unmount();
 
   const bathroom = await renderWarning({ room: 'bathroom' });
-  // The pointer may still rest where the icon appears, which does not count as hovering.
-  await bathroom.getByText('Entry').hover();
-  await bathroom.getByRole('img', { name: 'Limit(s) exceeded' }).hover();
-  await expect.element(bathroom.getByText(/125 of 100 kWh used in Bathroom this month\./)).toBeVisible();
+  await expect.element(bathroom.getByRole('img', { name: 'Limit(s) exceeded' })).toBeVisible();
 });
 
 function renderWarning(meter?: Pick<Meter, 'room'>) {
