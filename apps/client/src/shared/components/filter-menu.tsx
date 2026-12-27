@@ -1,5 +1,6 @@
 import { Button } from '@kijk/ui/components/button';
 import { ButtonGroup } from '@kijk/ui/components/button-group';
+import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '@kijk/ui/components/command';
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -14,7 +15,10 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { ListFilterIcon, XIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
+
+/** Longer lists of options get a search field. */
+const maxOptionsWithoutSearch = 8;
 
 interface FilterOption {
   icon?: ReactNode;
@@ -52,13 +56,14 @@ interface Props {
 /** One button for all filters of a page; each active filter follows as a chip that changes or removes it. */
 export function FilterMenu({ filters }: Props) {
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const [isOpen, setIsOpen] = useState(false);
   if (filters.length === 0) {
     return null;
   }
 
   return (
     <>
-      <DropdownMenu>
+      <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
         <DropdownMenuTrigger render={<Button ref={buttonRef} variant='ghost' />}>
           <ListFilterIcon /> Filter
         </DropdownMenuTrigger>
@@ -70,7 +75,7 @@ export function FilterMenu({ filters }: Props) {
                 {filter.label}
               </DropdownMenuSubTrigger>
               <DropdownMenuSubContent>
-                <FilterOptions filter={filter} />
+                <FilterOptions filter={filter} onClose={() => setIsOpen(false)} />
               </DropdownMenuSubContent>
             </DropdownMenuSub>
           ))}
@@ -101,6 +106,7 @@ interface FilterChipProps {
 }
 
 function FilterChip({ filter, onRemove }: FilterChipProps) {
+  const [isOpen, setIsOpen] = useState(false);
   const selected = getSelected(filter);
   if (!selected) {
     return null;
@@ -108,7 +114,7 @@ function FilterChip({ filter, onRemove }: FilterChipProps) {
 
   return (
     <ButtonGroup aria-label={`${filter.label} filter`} className='max-w-full'>
-      <DropdownMenu>
+      <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
         <DropdownMenuTrigger
           render={
             <Button
@@ -124,7 +130,7 @@ function FilterChip({ filter, onRemove }: FilterChipProps) {
           <span className='truncate font-medium'>{selected.label}</span>
         </DropdownMenuTrigger>
         <DropdownMenuContent>
-          <FilterOptions filter={filter} />
+          <FilterOptions filter={filter} onClose={() => setIsOpen(false)} />
         </DropdownMenuContent>
       </DropdownMenu>
       <Button aria-label={`Remove ${filter.label} filter`} size='icon' variant='outline' onClick={onRemove}>
@@ -146,9 +152,15 @@ function getSelected({ multiple, options, value }: Filter): Pick<FilterOption, '
 
 interface FilterOptionsProps {
   filter: Filter;
+  /** Closes the menu after the only possible option is chosen. */
+  onClose: () => void;
 }
 
-function FilterOptions({ filter }: FilterOptionsProps) {
+function FilterOptions({ filter, onClose }: FilterOptionsProps) {
+  if (filter.options.length > maxOptionsWithoutSearch) {
+    return <SearchableOptions filter={filter} onClose={onClose} />;
+  }
+
   if (filter.multiple) {
     const { onChange, options, value } = filter;
     return options.map((option) => (
@@ -175,5 +187,52 @@ function FilterOptions({ filter }: FilterOptionsProps) {
         </DropdownMenuRadioItem>
       ))}
     </DropdownMenuRadioGroup>
+  );
+}
+
+function SearchableOptions({ filter, onClose }: FilterOptionsProps) {
+  const selected = filter.multiple ? filter.value : [filter.value];
+
+  function select(id: string) {
+    if (filter.multiple) {
+      filter.onChange(filter.value.includes(id) ? filter.value.filter((item) => item !== id) : [...filter.value, id]);
+      return;
+    }
+    filter.onChange(id);
+    onClose();
+  }
+
+  return (
+    <Command
+      className='p-0'
+      filter={(_, search, labels = []) =>
+        Number(labels.some((label) => label.toLowerCase().includes(search.trim().toLowerCase())))
+      }
+      label={filter.label}
+      onKeyDown={(event) => {
+        // The menu would take typed letters and arrows for its own navigation.
+        if (event.key !== 'Escape') {
+          event.stopPropagation();
+        }
+      }}
+    >
+      <CommandInput autoFocus placeholder='Search…' />
+      <CommandList className='p-1'>
+        <CommandEmpty>No matches</CommandEmpty>
+        {filter.options.map(({ icon, label, value }) => (
+          <CommandItem
+            key={value}
+            aria-checked={selected.includes(value)}
+            data-checked={selected.includes(value)}
+            keywords={[label]}
+            value={value}
+            onSelect={select}
+          >
+            {icon}
+            <span className='truncate'>{label}</span>
+          </CommandItem>
+        ))}
+      </CommandList>
+    </Command>
   );
 }
