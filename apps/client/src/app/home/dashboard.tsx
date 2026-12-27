@@ -14,6 +14,7 @@ import { CustomizeMenu } from './customize-menu';
 import { FeaturesPlaceholder } from './features-placeholder';
 import { Finances } from './finances';
 import { Limits } from './limits';
+import { MissingEntries } from './missing-entries';
 import type { ConsumptionView } from './types';
 import { useVisibleSections } from './use-visible-sections';
 
@@ -56,13 +57,16 @@ export function Dashboard({ spaceId, year, month, resourceId, view, onResourceCh
         />
       </div>
       {shown.has('consumptions') && (
-        <Consumptions
-          {...period}
-          resourceId={resourceId}
-          view={view}
-          onResourceChange={onResourceChange}
-          onViewChange={onViewChange}
-        />
+        <>
+          <MissingEntries spaceId={spaceId} />
+          <Consumptions
+            {...period}
+            resourceId={resourceId}
+            view={view}
+            onResourceChange={onResourceChange}
+            onViewChange={onViewChange}
+          />
+        </>
       )}
       {shown.has('costs') && <Costs {...period} />}
       <div

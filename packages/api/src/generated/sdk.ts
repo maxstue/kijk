@@ -75,6 +75,8 @@ import type {
   DashboardFinancesResponses,
   DashboardLimitsOptions,
   DashboardLimitsResponses,
+  DashboardMissingEntriesOptions,
+  DashboardMissingEntriesResponses,
   ImportsAiDataPreviewOptions,
   ImportsAiDataPreviewResponses,
   ImportsCancelOptions,
@@ -982,6 +984,24 @@ export function dashboardLimits<ThrowOnError extends boolean = true>(
     apiClient<DashboardLimitsResponses, ThrowOnError>({
       method: 'GET',
       url: '/api/spaces/{spaceId}/dashboard/limits',
+      security: [securitySchemes.Bearer],
+      ...config,
+      throwOnError: resolveThrowOnError(config.throwOnError, true),
+    }),
+    resolveThrowOnError(config.throwOnError, true),
+  );
+}
+
+/** `GET /api/spaces/{spaceId}/dashboard/missing-entries` */
+export function dashboardMissingEntries<ThrowOnError extends boolean = true>(
+  options: Options<DashboardMissingEntriesOptions, ThrowOnError>,
+): Promise<UnwrappedResult<DashboardMissingEntriesResponses, ThrowOnError>> {
+  const { client: apiClient = client, ...config } = options;
+
+  return unwrapResult(
+    apiClient<DashboardMissingEntriesResponses, ThrowOnError>({
+      method: 'GET',
+      url: '/api/spaces/{spaceId}/dashboard/missing-entries',
       security: [securitySchemes.Bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),

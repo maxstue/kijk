@@ -1629,6 +1629,36 @@ export type MeterResponse = {
   isArchived: boolean;
 };
 
+/** A meter whose entry is overdue. */
+export type MissingMeterResponse = {
+  /**
+   * The meter id.
+   *
+   * Format: `uuid`
+   */
+  id: string;
+  /** The name of the measured resource. */
+  resourceName: string;
+};
+
+/** The meters without an entry for the last month. */
+export type MissingEntriesResponse = {
+  /**
+   * The year of the last month.
+   *
+   * Format: `int32`
+   */
+  year: number | string;
+  /**
+   * The last month from 1 to 12.
+   *
+   * Format: `int32`
+   */
+  month: number | string;
+  /** The meters whose entry is overdue, ordered by resource; empty when nothing is missing. */
+  meters: MissingMeterResponse[];
+};
+
 /** The rows of a list endpoint; a single page holding every row when the request names no page. */
 export type PageResponseOfAccountResponse = {
   /** The rows of the page. */
@@ -4015,6 +4045,47 @@ export type DashboardLimitsResponses = {
 
 /** Union of all possible responses */
 export type DashboardLimitsResponse = DashboardLimitsStatus200;
+
+export type DashboardMissingEntriesPath = {
+  /**
+   * The space the request works on.
+   *
+   * Format: `uuid`
+   */
+  spaceId: string;
+};
+
+/** The meters without an entry for the last month. */
+export type DashboardMissingEntriesStatus200 = MissingEntriesResponse;
+
+export type DashboardMissingEntriesStatus401 = Problem;
+
+export type DashboardMissingEntriesStatus403 = Problem;
+
+export type DashboardMissingEntriesStatus404 = ProblemDetails;
+
+export type DashboardMissingEntriesStatus429 = Problem;
+
+export type DashboardMissingEntriesStatus500 = Problem;
+
+export type DashboardMissingEntriesOptions = {
+  body?: never;
+  path: DashboardMissingEntriesPath;
+  query?: never;
+  headers?: never;
+};
+
+export type DashboardMissingEntriesResponses = {
+  '200': DashboardMissingEntriesStatus200;
+  '401': DashboardMissingEntriesStatus401;
+  '403': DashboardMissingEntriesStatus403;
+  '404': DashboardMissingEntriesStatus404;
+  '429': DashboardMissingEntriesStatus429;
+  '500': DashboardMissingEntriesStatus500;
+};
+
+/** Union of all possible responses */
+export type DashboardMissingEntriesResponse = DashboardMissingEntriesStatus200;
 
 export type ImportsListPath = {
   /**

@@ -1,7 +1,7 @@
 import { queryKeys } from '@kijk/api/query-keys';
 import { queryOptions } from '@tanstack/react-query';
 
-import { getBudgets, getConsumptions, getFinances, getLimits } from './requests';
+import { getBudgets, getConsumptions, getFinances, getLimits, getMissingEntries } from './requests';
 
 /** Shared finance totals for January through December. */
 export const financesQueryOptions = (spaceId: string, year: number) =>
@@ -33,4 +33,11 @@ export const budgetsQueryOptions = (spaceId: string, year: number, month: number
     queryFn: ({ signal }) => getBudgets(spaceId, year, month, signal),
     placeholderData: (previousData, previousQuery) =>
       previousQuery?.queryKey[1] === spaceId ? previousData : undefined,
+  });
+
+/** The meters without an entry for the last month; only for members who can record consumptions. */
+export const missingEntriesQueryOptions = (spaceId: string) =>
+  queryOptions({
+    queryKey: queryKeys.dashboard.missingEntries(spaceId),
+    queryFn: ({ signal }) => getMissingEntries(spaceId, signal),
   });

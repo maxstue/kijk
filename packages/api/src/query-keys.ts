@@ -116,6 +116,7 @@ export const queryKeys = {
       [...space(spaceId), 'dashboard', 'budgets', year, month] as const,
     finances: (spaceId: string, year: number) => [...space(spaceId), 'dashboard', 'finances', year] as const,
     consumptions: (spaceId: string, year: number) => [...space(spaceId), 'dashboard', 'consumptions', year] as const,
+    missingEntries: (spaceId: string) => [...space(spaceId), 'dashboard', 'missing-entries'] as const,
     limits: (spaceId: string, year: number, month: number) =>
       [...space(spaceId), 'dashboard', 'limits', year, month] as const,
   },

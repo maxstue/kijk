@@ -23,7 +23,7 @@ export const createMutationOptions = (spaceId: string) =>
 export const updateMutationOptions = (spaceId: string) =>
   mutationOptions({
     mutationFn: (data: UpdateMeterData) => update(spaceId, data),
-    // Consumptions show the name and room of their meter, and limits can cover a room.
+    // Consumptions show the name and room of their meter, limits can cover a room, and the dashboard shows both.
     onSuccess: (_data, _variables, _result, { client }) =>
       invalidate(
         client,

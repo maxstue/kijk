@@ -7,9 +7,11 @@ using Kijk.Application.Consumptions.RecordReadings;
 using Kijk.Application.Consumptions.Shared;
 using Kijk.Application.Consumptions.Statistics;
 using Kijk.Application.Consumptions.Update;
+using Kijk.Application.Dashboard.MissingEntries;
 using Kijk.Application.Spaces.Shared;
 using Kijk.Application.Units.Shared;
 using Kijk.Domain.Entities;
+using Kijk.Domain.ValueObjects;
 using Kijk.Infrastructure.Persistence;
 using Kijk.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -230,6 +232,44 @@ public partial class ConsumptionWorkflowTests
         var both = await dashboard.ConsumptionsAsync(2026, CancellationToken.None);
         await Assert.That(both.Value.All(item => item.MeterReading is null)).IsTrue();
         await Assert.That(both.Value.Sum(item => item.Value)).IsEqualTo(10m);
+    }
+
+    [Test]
+    public async Task MissingEntriesListsOverdueActiveMetersOfTheSpace()
+    {
+        await using var dbContext = PostgreSqlTestDatabase.CreateDbContext();
+        var fixture = await CreateFixtureAsync(dbContext);
+        var overdue = Meter.Create(fixture.Space, fixture.Resource, "Overdue");
+        var recorded = Meter.Create(fixture.Space, fixture.Resource, "Recorded");
+        var archived = Meter.Create(fixture.Space, fixture.Resource, "Archived");
+        var unused = Meter.Create(fixture.Space, fixture.Resource, "Unused");
+        dbContext.AddRange(overdue, recorded, archived, unused);
+        await dbContext.SaveChangesAsync();
+        await RecordReadingAsync(dbContext, fixture, 5m, UtcDate(2026, 9, 30), overdue.Id);
+        await RecordReadingAsync(dbContext, fixture, 5m, UtcDate(2026, 10, 31), recorded.Id);
+        await RecordReadingAsync(dbContext, fixture, 5m, UtcDate(2026, 9, 30), archived.Id);
+        archived.Update("Archived", null, isArchived: true);
+        var otherSpace = Space.Create("Other space");
+        var otherResource = new Resource
+        {
+            Name = "Other electricity",
+            Unit = fixture.Resource.Unit,
+            Color = "#445566",
+            Icon = "zap",
+            CreatorType = CreatorType.User,
+            Space = otherSpace
+        };
+        dbContext.AddRange(otherSpace, otherResource, Consumption.Create(
+            "Foreign",
+            Meter.Create(otherSpace, otherResource),
+            UtcDate(2026, 9, 30),
+            new ConsumptionReading(5m, ConsumptionValueType.Relative, 5m)));
+        await dbContext.SaveChangesAsync();
+
+        var result = await new MissingEntriesHandler(dbContext, fixture.CurrentUser, MeterClock).HandleAsync(CancellationToken.None);
+
+        await Assert.That((result.Value.Year, result.Value.Month)).IsEqualTo((2026, 10));
+        await Assert.That(result.Value.Meters.Single()).IsEqualTo(new MissingMeterResponse(overdue.Id, fixture.Resource.Name));
     }
 
     [Test]
