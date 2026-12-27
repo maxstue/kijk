@@ -9,16 +9,16 @@ import { DialogFooter } from '@kijk/ui/components/dialog';
 import { SpinnerIcon } from '@kijk/ui/components/icons';
 import { Input } from '@kijk/ui/components/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@kijk/ui/components/select';
-import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useForm, useFormContext, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { DatePicker } from '@/app/consumptions/date-picker';
 import { getSelectableMeters } from '@/app/consumptions/helpers';
-import { ReferencesError } from '@/app/consumptions/references-error';
 import type { ConsumptionUpdateFormSchema } from '@/app/consumptions/schemas';
 import { createUpdateSchema, descriptionMaxLength } from '@/app/consumptions/schemas';
+import { useReferences } from '@/app/consumptions/use-references';
 import { ValueField } from '@/app/consumptions/value-field';
 import {
   Form,
@@ -49,12 +49,7 @@ export function ConsumptionUpdateForm({ initialData, onClose }: Props) {
   const [initialDate] = useState(() => (initialData.date ? new Date(initialData.date) : new Date()));
   // The day the value is compared for; without a valid date, the last one stays.
   const [date, setDate] = useState(initialDate);
-  const {
-    data: references,
-    isError,
-    isFetching,
-    refetch,
-  } = useQuery(consumptionsOptions.referencesQueryOptions(spaceId, date, initialData.id));
+  const { data: references, isFetching } = useReferences(date, initialData.id);
   const form = useForm<ConsumptionUpdateFormSchema>({
     defaultValues: {
       id: initialData.id,
@@ -120,7 +115,6 @@ export function ConsumptionUpdateForm({ initialData, onClose }: Props) {
             </FormItem>
           )}
         />
-        {isError ? <ReferencesError onRetry={() => void refetch()} /> : null}
         <ValueField entry={initialData} references={references} />
         {valueType === ValueTypes.ABSOLUTE ? (
           <FormField

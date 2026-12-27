@@ -1,10 +1,13 @@
 import type { ConsumptionReference } from '@kijk/api/consumptions/types';
 import { queryKeys } from '@kijk/api/query-keys';
 import { SpacePermissions } from '@kijk/api/spaces/permissions';
+import { Toaster } from '@kijk/ui/components/toaster';
 import type { QueryClient } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
+import { toast } from 'sonner';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { page, userEvent } from 'vite-plus/test/browser';
+import { render } from 'vitest-browser-react';
 
 import { Route as overviewRoute } from '@/routes/_authenticated/_app/$spaceId/consumptions/_overview/route';
 import { listPage } from '@/test/list-page';
@@ -321,6 +324,9 @@ test('compares the entered values with the readings before another day', async (
         : HttpResponse.json([reference(powerMeterId, 450)]);
     }),
   );
+  // Without the toasts of the tests before.
+  toast.dismiss();
+  await render(<Toaster position='top-right' />);
   const { screen } = await renderPage();
   const reading = screen.getByRole('textbox', { name: 'Electricity' });
   await reading.fill('480');
@@ -329,11 +335,10 @@ test('compares the entered values with the readings before another day', async (
   await screen.getByRole('button', { name: /December 15th, 2025/ }).click();
   await userEvent.keyboard('{Escape}');
 
-  await expect.element(screen.getByRole('alert')).toMatchTextContent(/last readings could not be loaded/);
-  await screen.getByRole('button', { name: 'Try again' }).click();
+  await page.getByRole('button', { name: 'Try again' }).click();
 
   await expect.element(screen.getByText('+30 kWh')).toBeVisible();
-  await expect.element(screen.getByRole('alert')).not.toBeInTheDocument();
+  await expect.element(page.getByText('The last readings could not be loaded')).not.toBeInTheDocument();
   await expect.element(reading).toHaveValue('480');
   await expect.element(screen.getByRole('button', { name: 'Save entry' })).toBeEnabled();
   await reading.fill('440');

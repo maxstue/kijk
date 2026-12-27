@@ -5,7 +5,7 @@ import * as resourcesOptions from '@kijk/api/resources/options';
 import { SpacePermissions } from '@kijk/api/spaces/permissions';
 import { Button } from '@kijk/ui/components/button';
 import { SpinnerIcon } from '@kijk/ui/components/icons';
-import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import type { PropsWithChildren } from 'react';
 import { useState } from 'react';
@@ -19,7 +19,7 @@ import { LeaveGuard } from '@/app/consumptions/readings/leave-guard';
 import { ReadingRow } from '@/app/consumptions/readings/row';
 import type { ReadingsFormSchema } from '@/app/consumptions/readings/schemas';
 import { createReadingsSchema } from '@/app/consumptions/readings/schemas';
-import { ReferencesError } from '@/app/consumptions/references-error';
+import { useReferences } from '@/app/consumptions/use-references';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/shared/components/form';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
@@ -46,13 +46,7 @@ export function ReadingsForm({ autoFocus, initialDate, meterId, onSaved, resourc
   const canRecord = useSpacePermission(SpacePermissions.consumptions.record);
   // The day the entered values are compared for; without a valid date, the last one stays.
   const [date, setDate] = useState(initialDate);
-  // Not suspending, so the entered values stay visible while another day loads.
-  const {
-    data: references,
-    isError,
-    isFetching,
-    refetch,
-  } = useQuery(consumptionsOptions.referencesQueryOptions(spaceId, date));
+  const { data: references, isFetching } = useReferences(date);
   const { data: meters } = useSuspenseQuery(metersOptions.listQueryOptions(spaceId));
   const { data: resources } = useSuspenseQuery(resourcesOptions.listQueryOptions(spaceId));
   const { isPending, mutate } = useMutation(consumptionsOptions.recordReadingsMutationOptions(spaceId));
@@ -156,7 +150,6 @@ export function ReadingsForm({ autoFocus, initialDate, meterId, onSaved, resourc
             </FormItem>
           )}
         />
-        {isError ? <ReferencesError onRetry={() => void refetch()} /> : null}
         {rooms.map(([room, roomRows]) => (
           <ReadingSection key={room} title={room || (rooms.length > 1 ? 'Without a room' : 'Meters')}>
             {roomRows.map(({ index, row }) => (
