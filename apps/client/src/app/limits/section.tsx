@@ -14,15 +14,16 @@ import {
 } from '@kijk/ui/components/dialog';
 import { ToggleGroup, ToggleGroupItem } from '@kijk/ui/components/toggle-group';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { Gauge, LayoutGrid, List } from 'lucide-react';
+import { CalendarDays, Gauge, HousePlug, LayoutGrid, List } from 'lucide-react';
 import { useState } from 'react';
 
-import { ListFilter } from '@/shared/components/list-filter';
-import type { ListOption } from '@/shared/components/list-filter';
+import { FilterMenu } from '@/shared/components/filter-menu';
 import { ListPagination } from '@/shared/components/list-pagination';
+import type { ListOption } from '@/shared/components/list-sort';
 import { ListSort } from '@/shared/components/list-sort';
 import { PageAddButton } from '@/shared/components/page-header';
 import { PageToolbar, PageToolbarActions, PageToolbarControls } from '@/shared/components/page-toolbar';
+import { ResourceIcon } from '@/shared/components/resource-icon';
 import { SearchInput } from '@/shared/components/search-input';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
@@ -74,18 +75,6 @@ export function LimitsSection({ view, onViewChange, query, onQueryChange }: Prop
             placeholder='Search limit or resource…'
             onSearch={(search) => update({ search })}
           />
-          <ListFilter
-            label='Resources'
-            value={query.resourceId}
-            options={resources.items.map((resource) => ({ value: resource.id, label: resource.name }))}
-            onChange={(resourceId) => update({ resourceId })}
-          />
-          <ListFilter
-            label='Periods'
-            value={query.period}
-            options={periods.map((value) => ({ value, label: value }))}
-            onChange={(period) => update({ period })}
-          />
           <ListSort value={query.sort ?? 'Resource'} options={limitSortOptions} onChange={(sort) => update({ sort })} />
           <ToggleGroup
             aria-label='Limits view'
@@ -107,6 +96,28 @@ export function LimitsSection({ view, onViewChange, query, onQueryChange }: Prop
               <LayoutGrid data-icon='inline-start' /> Cards
             </ToggleGroupItem>
           </ToggleGroup>
+          <FilterMenu
+            filters={[
+              {
+                icon: HousePlug,
+                label: 'Resource',
+                options: resources.items.map(({ color, icon, id, name }) => ({
+                  icon: <ResourceIcon color={color} name={icon} />,
+                  label: name,
+                  value: id,
+                })),
+                value: query.resourceId,
+                onChange: (resourceId) => update({ resourceId }),
+              },
+              {
+                icon: CalendarDays,
+                label: 'Period',
+                options: periods.map((value) => ({ label: value, value })),
+                value: query.period,
+                onChange: (value) => update({ period: periods.find((period) => period === value) }),
+              },
+            ]}
+          />
         </PageToolbarControls>
         <PageToolbarActions>
           <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>

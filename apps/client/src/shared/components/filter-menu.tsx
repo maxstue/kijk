@@ -2,6 +2,7 @@ import { Button } from '@kijk/ui/components/button';
 import { ButtonGroup } from '@kijk/ui/components/button-group';
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -21,14 +22,28 @@ interface FilterOption {
   value: string;
 }
 
-/** A property to filter by, with at most one chosen option. */
-export interface Filter {
+interface FilterProperty {
   icon: LucideIcon;
   label: string;
-  options: FilterOption[];
+  options: readonly FilterOption[];
+}
+
+/** Filters by at most one option. */
+interface SingleFilter extends FilterProperty {
+  multiple?: false;
   value?: string;
   onChange: (value: string | undefined) => void;
 }
+
+/** Filters by any number of options; none means all. */
+interface MultipleFilter extends FilterProperty {
+  multiple: true;
+  value: string[];
+  onChange: (value: string[]) => void;
+}
+
+/** A property to filter by. */
+export type Filter = SingleFilter | MultipleFilter;
 
 interface Props {
   filters: Filter[];
@@ -66,7 +81,11 @@ export function FilterMenu({ filters }: Props) {
           key={filter.label}
           filter={filter}
           onRemove={() => {
-            filter.onChange(undefined);
+            if (filter.multiple) {
+              filter.onChange([]);
+            } else {
+              filter.onChange(undefined);
+            }
             // The chip disappears together with its focused button.
             buttonRef.current?.focus();
           }}
@@ -82,7 +101,7 @@ interface FilterChipProps {
 }
 
 function FilterChip({ filter, onRemove }: FilterChipProps) {
-  const selected = filter.options.find(({ value }) => value === filter.value);
+  const selected = getSelected(filter);
   if (!selected) {
     return null;
   }
@@ -115,11 +134,38 @@ function FilterChip({ filter, onRemove }: FilterChipProps) {
   );
 }
 
+/** What the chip shows: the chosen option, or how many there are. */
+function getSelected({ multiple, options, value }: Filter): Pick<FilterOption, 'icon' | 'label'> | undefined {
+  if (multiple && value.length > 1) {
+    return { label: `${value.length} selected` };
+  }
+  const id = multiple ? value.at(0) : value;
+  // A deleted option of several still filters, so its chip has to stay removable.
+  return options.find((option) => option.value === id) ?? (multiple && id ? { label: '1 selected' } : undefined);
+}
+
 interface FilterOptionsProps {
   filter: Filter;
 }
 
-function FilterOptions({ filter: { onChange, options, value } }: FilterOptionsProps) {
+function FilterOptions({ filter }: FilterOptionsProps) {
+  if (filter.multiple) {
+    const { onChange, options, value } = filter;
+    return options.map((option) => (
+      <DropdownMenuCheckboxItem
+        key={option.value}
+        checked={value.includes(option.value)}
+        onCheckedChange={(checked) =>
+          onChange(checked ? [...value, option.value] : value.filter((item) => item !== option.value))
+        }
+      >
+        {option.icon}
+        {option.label}
+      </DropdownMenuCheckboxItem>
+    ));
+  }
+
+  const { onChange, options, value } = filter;
   return (
     <DropdownMenuRadioGroup value={value ?? null} onValueChange={onChange}>
       {options.map((option) => (

@@ -6,9 +6,10 @@ import { Card, CardContent } from '@kijk/ui/components/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@kijk/ui/components/table';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
+import { CircleDashed, Landmark } from 'lucide-react';
 
 import { ImportStatusBadge } from '@/app/imports/status-badge';
-import { ListFilter } from '@/shared/components/list-filter';
+import { FilterMenu } from '@/shared/components/filter-menu';
 import { ListPagination } from '@/shared/components/list-pagination';
 import { ListSort } from '@/shared/components/list-sort';
 import { SearchInput } from '@/shared/components/search-input';
@@ -45,18 +46,6 @@ export function ImportList({ query, onQueryChange }: Props) {
             placeholder='Search file or account…'
             onSearch={(search) => update({ search })}
           />
-          <ListFilter
-            label='Statuses'
-            value={query.status}
-            options={importStatusOptions}
-            onChange={(status) => update({ status })}
-          />
-          <ListFilter
-            label='Accounts'
-            value={query.accountId}
-            options={accounts.items.map((account) => ({ value: account.id, label: account.name }))}
-            onChange={(accountId) => update({ accountId })}
-          />
           <ListSort
             value={sortOrder}
             options={sortOrderKeys.map((value) => ({ value, label: importSortOrders[value].label }))}
@@ -64,6 +53,25 @@ export function ImportList({ query, onQueryChange }: Props) {
               const { sort, descending } = importSortOrders[value];
               update({ sort, descending });
             }}
+          />
+          <FilterMenu
+            filters={[
+              {
+                icon: CircleDashed,
+                label: 'Status',
+                options: importStatusOptions,
+                value: query.status,
+                onChange: (value) =>
+                  update({ status: importStatusOptions.find((option) => option.value === value)?.value }),
+              },
+              {
+                icon: Landmark,
+                label: 'Account',
+                options: accounts.items.map(({ id, name }) => ({ label: name, value: id })),
+                value: query.accountId,
+                onChange: (accountId) => update({ accountId }),
+              },
+            ]}
           />
         </div>
         {isPending && <output>Loading imports…</output>}

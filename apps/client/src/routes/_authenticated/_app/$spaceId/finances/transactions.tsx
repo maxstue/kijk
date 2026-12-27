@@ -19,12 +19,12 @@ import { BudgetWarnings } from '@/app/budgets/warnings';
 import { defaultTransactionPageSize, transactionPageSizes } from '@/app/transactions/constants';
 import { CreateTransactionDialog } from '@/app/transactions/create-dialog';
 import { TransactionExportMenuItem } from '@/app/transactions/export-menu-item';
-import { TransactionFilterControls } from '@/app/transactions/filter-controls';
+import { TransactionFilter } from '@/app/transactions/filter';
 import { TransactionList } from '@/app/transactions/list';
-import { ResponsiveTransactionFilters } from '@/app/transactions/responsive-filters';
 import { RuleSuggestions } from '@/app/transactions/rule-suggestions';
 import { TransactionViewTabs } from '@/app/transactions/view-tabs';
 import { RouteError } from '@/shared/components/errors/route-error';
+import { MonthSwitcher } from '@/shared/components/month-switcher';
 import { PageAddButton } from '@/shared/components/page-header';
 import { PageToolbarControls, PageToolbarActions, PageToolbar } from '@/shared/components/page-toolbar';
 import { SearchInput } from '@/shared/components/search-input';
@@ -107,10 +107,11 @@ function TransactionsPage() {
       <PageToolbar>
         <PageToolbarControls>
           <TransactionViewTabs />
-
-          <ResponsiveTransactionFilters mobile={<TransactionFilterControls compact={false} />}>
-            <TransactionFilterControls />
-          </ResponsiveTransactionFilters>
+          <MonthSwitcher
+            month={search.month}
+            year={search.year}
+            onChange={(value) => navigate({ search: (previous) => ({ ...previous, ...value, page: undefined }) })}
+          />
           <SearchInput
             aria-label='Search transactions'
             placeholder='Search counterparty or purpose...'
@@ -119,6 +120,21 @@ function TransactionsPage() {
               navigate({ search: (previous) => ({ ...previous, page: undefined, search: value || undefined }) })
             }
           />
+          {/* Uncategorized transactions have no category to filter by. */}
+          {search.uncategorized ? null : (
+            <TransactionFilter
+              categoryIds={search.categoryIds ?? []}
+              onCategoryIdsChange={(categoryIds) =>
+                navigate({
+                  search: (previous) => ({
+                    ...previous,
+                    categoryIds: categoryIds.length > 0 ? categoryIds : undefined,
+                    page: undefined,
+                  }),
+                })
+              }
+            />
+          )}
         </PageToolbarControls>
         <PageToolbarActions>
           <>

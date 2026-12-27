@@ -1,6 +1,10 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@kijk/ui/components/select';
 
-import type { ListOption } from '@/shared/components/list-filter';
+/** A sort order to choose. */
+export interface ListOption<TValue extends string> {
+  value: TValue;
+  label: string;
+}
 
 interface Props<TValue extends string> {
   value: TValue;
