@@ -98,8 +98,7 @@ export function ReadingsForm({ autoFocus, initialDate, meterId, onSaved, resourc
                 replaced && finalReading !== undefined && initialReading !== undefined
                   ? { finalReading, initialReading }
                   : null,
-              // Omitted without a description.
-              description: description || undefined,
+              description,
             },
     );
     mutate(

@@ -17,16 +17,16 @@ export function AnnualChart({ series, year, month, unit }: AnnualChartProps) {
         definition={definition}
         height={300}
         renderTooltipBody={({ points, defaultBody }) => (
-          <div className='bg-popover text-popover-foreground max-w-64 rounded-[0.625rem] border px-2.5 py-2 font-medium shadow-md'>
+          <>
             {defaultBody}
             {series
               .flatMap(({ descriptions }) => descriptions?.[points[0].datum.month - 1] ?? [])
               .map((description) => (
-                <p key={description} className='mt-1.5 font-normal wrap-anywhere'>
+                <p key={description} className='mt-1.5 font-normal'>
                   {description}
                 </p>
               ))}
-          </div>
+          </>
         )}
       />
       <AnnualValuesTable groups={series} year={year} month={month} unit={unit} now={now} />

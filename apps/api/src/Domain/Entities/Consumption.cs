@@ -25,7 +25,7 @@ public sealed class Consumption : BaseEntity
 {
     /// <summary>Gets or sets the display name of the entry.</summary>
     public required string Name { get; set; }
-    /// <summary>Gets or sets an optional description.</summary>
+    /// <summary>Gets the optional description; it is changed through <see cref="Describe" />.</summary>
     public string? Description { get; private set; }
 
     /// <summary>

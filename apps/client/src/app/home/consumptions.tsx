@@ -37,7 +37,7 @@ export function Consumptions({ spaceId, year, month, resourceId, view, onResourc
           label: selected.name,
           color: selected.color,
           values: getMonthlyValues(query.data, selected.id, view),
-          descriptions: getMonthlyDescriptions(query.data, selected.id),
+          descriptions: getMonthlyRows(query.data, selected.id).map((row) => row?.descriptions ?? []),
         },
         ...getPreviousYearSeries(previousYear.data, selected.id, view, year - 1),
       ]
@@ -137,19 +137,17 @@ function getPreviousYearSeries(
   return [{ label: String(year), color: 'var(--muted-foreground)', values, isReference: true }];
 }
 
+/** Rows of a resource from January to December; `undefined` for months without one. */
+function getMonthlyRows(rows: ConsumptionMonth[] | undefined, resourceId: string) {
+  return months.map((_, monthIndex) =>
+    rows?.find((item) => item.resourceId === resourceId && item.month === monthIndex + 1),
+  );
+}
+
 /** Values of a resource from January to December; `null` for months without one. */
 function getMonthlyValues(rows: ConsumptionMonth[] | undefined, resourceId: string, view: ConsumptionView) {
-  return months.map((_, monthIndex) => {
-    const row = rows?.find((item) => item.resourceId === resourceId && item.month === monthIndex + 1);
+  return getMonthlyRows(rows, resourceId).map((row) => {
     const value = view === 'meter' ? row?.meterReading : row?.value;
     return value == null ? null : Number(value);
   });
-}
-
-/** Descriptions of a resource's entries from January to December; empty for months without one. */
-function getMonthlyDescriptions(rows: ConsumptionMonth[] | undefined, resourceId: string) {
-  return months.map(
-    (_, monthIndex) =>
-      rows?.find((item) => item.resourceId === resourceId && item.month === monthIndex + 1)?.descriptions ?? [],
-  );
 }
