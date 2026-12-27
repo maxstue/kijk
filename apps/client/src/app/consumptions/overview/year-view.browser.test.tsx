@@ -9,6 +9,7 @@ import { Route as appRoute } from '@/routes/_authenticated/_app/route';
 import type { Consumption } from '@/shared/types/domain';
 import { listPage } from '@/test/list-page';
 import { worker } from '@/test/mocks/browser';
+import { openFilter } from '@/test/open-filter';
 import { renderRoute } from '@/test/render-route';
 
 const api = 'http://localhost:5000/api/spaces/space';
@@ -47,12 +48,10 @@ test('hides the single meters of a resource and keeps that for other years', asy
       .all()
       .map((header) => header.element().textContent);
 
-  await screen.getByRole('button', { name: 'Filter', exact: true }).click();
-  await screen.getByRole('menuitem', { name: 'Resource' }).click();
+  await openFilter('Resource');
   await screen.getByRole('menuitemradio', { name: 'Water' }).click();
   await expect.poll(headers).toHaveLength(4);
-  await screen.getByRole('button', { name: 'Filter', exact: true }).click();
-  await screen.getByRole('menuitem', { name: 'Columns' }).click();
+  await openFilter('Columns');
   await screen.getByRole('menuitemradio', { name: 'Only totals' }).click();
   await expect.poll(headers).toEqual(['Month', 'Totall']);
   await expect.element(screen.getByRole('row', { name: /^January/ })).toMatchTextContent(/^January150$/);

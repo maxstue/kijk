@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { expect, test, vi } from 'vite-plus/test';
 
 import { listPage } from '@/test/list-page';
+import { openFilter } from '@/test/open-filter';
 import { render } from '@/test/render-space';
 
 import { TransactionFilter } from './filter';
@@ -34,8 +35,7 @@ test('adds a category to the selection', async () => {
   const screen = await renderFilter(['groceries'], onChange);
 
   await expect.element(screen.getByRole('button', { name: 'Change Category filter: Groceries' })).toBeVisible();
-  await screen.getByRole('button', { name: 'Filter', exact: true }).click();
-  await screen.getByRole('menuitem', { name: 'Category' }).click();
+  await openFilter('Category');
   await expect.element(screen.getByRole('menuitemcheckbox', { name: 'Groceries' })).toBeChecked();
   await screen.getByRole('menuitemcheckbox', { name: 'Housing' }).click();
 
