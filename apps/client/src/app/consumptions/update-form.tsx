@@ -52,8 +52,7 @@ export function ConsumptionUpdateForm({ initialData, onClose }: Props) {
   const {
     data: references,
     isError,
-    isPending: isLoading,
-    isPlaceholderData,
+    isFetching,
     refetch,
   } = useQuery(consumptionsOptions.referencesQueryOptions(spaceId, date, initialData.id));
   const form = useForm<ConsumptionUpdateFormSchema>({
@@ -112,6 +111,8 @@ export function ConsumptionUpdateForm({ initialData, onClose }: Props) {
                   setDate={(nextDate) => {
                     field.onChange(nextDate);
                     setDate((current) => nextDate ?? current);
+                    // The previous reading depends on the date.
+                    form.clearErrors('value');
                   }}
                 />
               </FormControl>
@@ -157,7 +158,7 @@ export function ConsumptionUpdateForm({ initialData, onClose }: Props) {
             Cancel
           </Button>
           <Button
-            disabled={!canRecord || isPending || isLoading || isPlaceholderData}
+            disabled={!canRecord || isPending || isFetching}
             title={canRecord ? undefined : 'Your role in this space does not allow recording consumptions'}
             type='submit'
           >

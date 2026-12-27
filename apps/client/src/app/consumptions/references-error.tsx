@@ -7,11 +7,11 @@ interface Props {
 /** Says that the previous readings are missing; the entered values stay and the API still checks them. */
 export function ReferencesError({ onRetry }: Props) {
   return (
-    <p className='text-destructive text-sm' role='alert'>
-      The last readings could not be loaded.{' '}
-      <Button className='h-auto p-0 underline' type='button' variant='link' onClick={onRetry}>
+    <div className='flex flex-wrap items-center gap-3' role='alert'>
+      <p className='text-destructive text-sm'>The last readings could not be loaded.</p>
+      <Button size='sm' type='button' variant='outline' onClick={onRetry}>
         Try again
       </Button>
-    </p>
+    </div>
   );
 }

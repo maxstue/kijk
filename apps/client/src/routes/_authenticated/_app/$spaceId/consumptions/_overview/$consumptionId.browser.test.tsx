@@ -2,6 +2,7 @@ import { queryKeys } from '@kijk/api/query-keys';
 import { SpacePermissions } from '@kijk/api/spaces/permissions';
 import { http, HttpResponse } from 'msw';
 import { expect, test, vi } from 'vite-plus/test';
+import { userEvent } from 'vite-plus/test/browser';
 
 import { Route as consumptionsRoute } from '@/routes/_authenticated/_app/$spaceId/consumptions/_overview/route';
 import { listPage } from '@/test/list-page';
@@ -109,6 +110,12 @@ test('shows the resulting consumption and saves a changed entry type', async () 
   await value.fill('400');
   await screen.getByRole('button', { name: 'Save changes' }).click();
   await expect.element(screen.getByText('Must be at least 500, the last reading')).toBeVisible();
+  // Another day can have another previous reading.
+  await screen.getByRole('button', { name: 'Jan 31, 2026' }).click();
+  await screen.getByRole('button', { name: /January 30th, 2026/ }).click();
+  await userEvent.keyboard('{Escape}');
+  await expect.element(screen.getByText('Must be at least 500, the last reading')).not.toBeInTheDocument();
+  await expect.poll(() => requested).toContain(`?date=2026-01-30&entryId=${id}`);
   await value.fill('7100');
   await expect.element(screen.getByText(/Unusually high/)).toBeVisible();
   await value.fill('710,0');

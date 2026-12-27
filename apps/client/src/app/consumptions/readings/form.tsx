@@ -50,8 +50,7 @@ export function ReadingsForm({ autoFocus, initialDate, meterId, onSaved, resourc
   const {
     data: references,
     isError,
-    isPending: isLoading,
-    isPlaceholderData,
+    isFetching,
     refetch,
   } = useQuery(consumptionsOptions.referencesQueryOptions(spaceId, date));
   const { data: meters } = useSuspenseQuery(metersOptions.listQueryOptions(spaceId));
@@ -194,7 +193,7 @@ export function ReadingsForm({ autoFocus, initialDate, meterId, onSaved, resourc
         </p>
         <Button
           className='max-sm:w-full'
-          disabled={!canRecord || isPending || isLoading || isPlaceholderData || enteredCount === 0}
+          disabled={!canRecord || isPending || isFetching || enteredCount === 0}
           title={canRecord ? undefined : 'Your role in this space does not allow recording consumptions'}
           type='submit'
         >
