@@ -11,6 +11,7 @@ using Kijk.Application.Dashboard.MissingEntries;
 using Kijk.Application.Spaces.Shared;
 using Kijk.Application.Units.Shared;
 using Kijk.Domain.Entities;
+using Kijk.Domain.ValueObjects;
 using Kijk.Infrastructure.Persistence;
 using Kijk.Shared;
 using Microsoft.EntityFrameworkCore;
