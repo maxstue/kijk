@@ -1,3 +1,4 @@
+import type { Limit } from '@kijk/api/limits/types';
 import { queryKeys } from '@kijk/api/query-keys';
 import { SpacePermissions } from '@kijk/api/spaces/permissions';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -59,6 +60,32 @@ test('limits one room of a resource and resets the room with the resource', asyn
 
   await expect.poll(() => onClose.mock.calls.length).toBe(1);
   expect(bodies).toEqual([expect.objectContaining({ limit: 4500, resourceId: 'water', room: 'Bathroom' })]);
+  await screen.unmount();
+  client.clear();
+});
+
+test('keeps the saved room selectable when its meters have moved', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  const resource = { id: 'water', name: 'Water', unit: 'l' };
+  client.setQueryData(queryKeys.resources.list('space'), listPage([resource]));
+  client.setQueryData(queryKeys.meters.all('space'), []);
+  client.setQueryData(queryKeys.users.me, {
+    user: { spaces: [{ id: 'space', role: { permissions: [SpacePermissions.limits.plan] } }] },
+  });
+  const limit = { active: true, id: 'limit', limit: 10, name: 'Spa', period: 'Month', resource, room: 'Spa' } as Limit;
+  const screen = await render(
+    <QueryClientProvider client={client}>
+      <LimitForm initialData={limit} onClose={vi.fn<() => void>()} />
+    </QueryClientProvider>,
+  );
+  const room = screen.getByRole('combobox', { name: 'Room' });
+
+  await room.click();
+  await screen.getByRole('option', { name: 'All rooms' }).click();
+  await room.click();
+  await screen.getByRole('option', { name: 'Spa' }).click();
+
+  await expect.element(room).toMatchTextContent(/Spa/);
   await screen.unmount();
   client.clear();
 });

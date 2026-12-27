@@ -23,6 +23,9 @@ export interface YearColumn {
   total: number;
 }
 
+/** A column before it is known whether it sums up a resource or room. */
+type UnscopedColumn = Omit<YearColumn, 'scopes'>;
+
 /** Consumption of a year by month. */
 export interface YearTable {
   /** Whether the columns are the meters of one resource, the totals of their rooms and the overall total. */
@@ -40,27 +43,33 @@ export function createYearTable(consumptions: Consumption[], previousYear: Consu
     previousYear,
     (item) => item.resource.id,
     (item) => item.resource.name,
-  );
+  ).map((column) => ({ ...column, scopes: getScopes(column.entries.flat()) }));
   if (resources.length !== 1) {
     return { byMeter: false, columns: resources };
   }
 
+  // Other resources can have meters in the same rooms.
+  const previousOfResource = previousYear.filter((item) => item.resource.id === resources[0].id);
   const meters = createColumns(
     consumptions,
-    previousYear,
+    previousOfResource,
     (item) => item.meter.id,
     (item) => getMeterLabel(item.meter),
   );
   return meters.length > 1
     ? {
         byMeter: true,
-        columns: [...addRoomTotals(meters, consumptions, previousYear), { ...resources[0], label: 'Total' }],
+        columns: [...addRoomTotals(meters, consumptions, previousOfResource), { ...resources[0], label: 'Total' }],
       }
     : { byMeter: false, columns: resources };
 }
 
 /** Adds the total of every room behind its meters; a single meter or room needs none. */
-function addRoomTotals(meters: YearColumn[], consumptions: Consumption[], previousYear: Consumption[]) {
+function addRoomTotals(
+  meters: UnscopedColumn[],
+  consumptions: Consumption[],
+  previousYear: Consumption[],
+): YearColumn[] {
   const inRoom = (item: Consumption) => Boolean(item.meter.room);
   const totals = createColumns(
     consumptions.filter(inRoom),
@@ -93,13 +102,9 @@ export function hasSingleMeters(consumptions: Consumption[]) {
   return !createYearTable(consumptions, []).columns.every(isTotal);
 }
 
-/** The strictest active monthly limit that the month of the column reaches; the limits are the current ones. */
-export function findReachedLimit(column: YearColumn, monthIndex: number, limits: Limit[]) {
-  const value = column.months[monthIndex];
-  if (value === undefined) {
-    return undefined;
-  }
-
+/** The strictest active monthly limit that the column reached in the month, as evaluated by the API. */
+export function findReachedLimit(column: YearColumn, limits: Limit[], year: number, monthIndex: number) {
+  const month = `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
   return limits
     .filter(
       (limit) =>
@@ -107,8 +112,7 @@ export function findReachedLimit(column: YearColumn, monthIndex: number, limits:
         limit.period === 'Month' &&
         limit.resource.id === column.resource.id &&
         column.scopes.includes(getRoomKey(limit.room)) &&
-        // Sums of decimals can miss the limit by a tiny fraction.
-        value >= Number(limit.limit) - 1e-6,
+        limit.history.some(({ isExceeded, periodStart }) => isExceeded && periodStart.startsWith(month)),
     )
     .toSorted((left, right) => Number(left.limit) - Number(right.limit))
     .at(0);
@@ -119,7 +123,7 @@ function createColumns(
   previousYear: Consumption[],
   getId: (consumption: Consumption) => string,
   getLabel: (consumption: Consumption) => string,
-): YearColumn[] {
+): UnscopedColumn[] {
   const previousById = Map.groupBy(previousYear, getId);
   return [...Map.groupBy(consumptions, getId)]
     .map(([id, items]) => {
@@ -132,7 +136,6 @@ function createColumns(
         label: getLabel(items[0]),
         months,
         resource: items[0].resource,
-        scopes: getScopes(items),
         total: sum(months),
       };
     })

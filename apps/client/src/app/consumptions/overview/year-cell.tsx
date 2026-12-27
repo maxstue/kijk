@@ -40,6 +40,7 @@ export function YearCell({ column, editable, monthIndex, onAdd, reachedLimit, ye
   const limitText = reachedLimit
     ? `Reaches the limit of ${Number(reachedLimit.limit).toLocaleString()} ${resource.unit}`
     : undefined;
+  const withLimit = (text: string) => (limitText ? `${text}. ${limitText}` : text);
   const limitIcon = limitText ? (
     <TriangleAlert aria-hidden className='size-3 shrink-0 text-amber-700 dark:text-amber-400' />
   ) : null;
@@ -79,13 +80,11 @@ export function YearCell({ column, editable, monthIndex, onAdd, reachedLimit, ye
     <TableCell className={cn('p-0', limitText && reachedClassName)}>
       {entries.length === 1 ? (
         <Link
-          aria-label={[`Edit ${name} consumption for ${period}: ${value} ${resource.unit}`, limitText]
-            .filter(Boolean)
-            .join('. ')}
+          aria-label={withLimit(`Edit ${name} consumption for ${period}: ${value} ${resource.unit}`)}
           className={linkClassName}
           params={{ consumptionId: entries[0].id, spaceId }}
           search={(previous) => previous}
-          title={['Edit entry', limitText].filter(Boolean).join('. ')}
+          title={withLimit('Edit entry')}
           from='/$spaceId/consumptions'
           to='/$spaceId/consumptions/$consumptionId'
         >
@@ -94,13 +93,11 @@ export function YearCell({ column, editable, monthIndex, onAdd, reachedLimit, ye
         </Link>
       ) : (
         <Link
-          aria-label={[`Show ${entries.length} ${name} entries for ${period}: ${value} ${resource.unit}`, limitText]
-            .filter(Boolean)
-            .join('. ')}
+          aria-label={withLimit(`Show ${entries.length} ${name} entries for ${period}: ${value} ${resource.unit}`)}
           className={linkClassName}
           params={{ spaceId }}
           search={(previous) => ({ ...previous, month: getMonthFromIndex(monthIndex), view: 'month', year })}
-          title={[`Show ${entries.length} entries`, limitText].filter(Boolean).join('. ')}
+          title={withLimit(`Show ${entries.length} entries`)}
           to='/$spaceId/consumptions'
         >
           {limitIcon}

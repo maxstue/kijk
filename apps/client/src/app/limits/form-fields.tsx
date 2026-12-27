@@ -89,9 +89,10 @@ export function RoomField() {
   const form = useFormContext<LimitFormValues>();
   const spaceId = useSpaceId();
   const { data: meters } = useSuspenseQuery(metersOptions.listQueryOptions(spaceId));
-  const [resourceId, currentRoom] = useWatch({ control: form.control, name: ['resourceId', 'room'] });
-  // The current room stays selectable when its meters have moved.
-  const allRooms = [currentRoom, ...meters.filter((meter) => meter.resourceId === resourceId).map(({ room }) => room)];
+  const resourceId = useWatch({ control: form.control, name: 'resourceId' });
+  // The saved room stays selectable when its meters have moved.
+  const savedRoom = form.formState.defaultValues?.room;
+  const allRooms = [savedRoom, ...meters.filter((meter) => meter.resourceId === resourceId).map(({ room }) => room)];
   const rooms = [
     ...new Map(
       allRooms

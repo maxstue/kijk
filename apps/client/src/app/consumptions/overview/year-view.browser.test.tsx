@@ -91,6 +91,7 @@ test('switches between the month and the year in the display menu', async () => 
 
 test('marks the months that reach a monthly limit', async () => {
   const limit = { active: true, period: 'Month', room: null };
+  const january2026 = { periodStart: '2026-01-01T00:00:00Z' };
   const { screen } = await renderRoute({
     initialEntry: '/space/consumptions?view=year&year=2026',
     overviewRoute: appRoute,
@@ -99,8 +100,14 @@ test('marks the months that reach a monthly limit', async () => {
       client.setQueryData(
         queryKeys.limits.list('space'),
         listPage([
-          { ...limit, id: 'reached', limit: 150, resource: water },
-          { ...limit, id: 'not-reached', limit: 91, resource: electricity },
+          { ...limit, id: 'reached', limit: 150, resource: water, history: [{ ...january2026, isExceeded: true }] },
+          {
+            ...limit,
+            id: 'not-reached',
+            limit: 91,
+            resource: electricity,
+            history: [{ ...january2026, isExceeded: false }],
+          },
         ]),
       );
     },

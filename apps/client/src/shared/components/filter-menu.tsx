@@ -179,7 +179,7 @@ function FilterOptions({ filter, onClose }: FilterOptionsProps) {
 
   const { onChange, options, value } = filter;
   return (
-    <DropdownMenuRadioGroup value={value ?? null} onValueChange={onChange}>
+    <DropdownMenuRadioGroup value={value ?? null} onValueChange={(next: string) => onChange(next)}>
       {options.map((option) => (
         <DropdownMenuRadioItem key={option.value} closeOnClick value={option.value}>
           {option.icon}

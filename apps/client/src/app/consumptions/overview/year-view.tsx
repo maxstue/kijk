@@ -75,7 +75,7 @@ function YearTable({ consumptions, costs, onlyTotals, year }: YearTableProps) {
   const { byMeter, columns: allColumns } = createYearTable(consumptions, previousYear);
   const columns = onlyTotals ? allColumns.filter(isTotal) : allColumns;
   const hasReachedLimits = columns.some((column) =>
-    column.months.some((_, index) => findReachedLimit(column, index, limits)),
+    column.months.some((_, index) => findReachedLimit(column, limits, year, index)),
   );
   const canRecord = useSpacePermission(SpacePermissions.consumptions.record);
   // The target stays set while the dialog closes, so its content does not disappear before the dialog does.
@@ -159,7 +159,7 @@ function YearTable({ consumptions, costs, onlyTotals, year }: YearTableProps) {
                       column={column}
                       editable={canRecord && !isFutureMonth(year, getMonthFromIndex(index))}
                       monthIndex={index}
-                      reachedLimit={findReachedLimit(column, index, limits)}
+                      reachedLimit={findReachedLimit(column, limits, year, index)}
                       year={year}
                       onAdd={(button) => openReadings(button, column, getMonthFromIndex(index))}
                     />
