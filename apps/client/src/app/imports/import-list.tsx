@@ -9,6 +9,7 @@ import { Link } from '@tanstack/react-router';
 import { CircleDashed, Landmark } from 'lucide-react';
 
 import { ImportStatusBadge } from '@/app/imports/status-badge';
+import { DisplayMenu, DisplayOption } from '@/shared/components/display-menu';
 import { FilterMenu } from '@/shared/components/filter-menu';
 import { ListPagination } from '@/shared/components/list-pagination';
 import { ListSort } from '@/shared/components/list-sort';
@@ -46,14 +47,6 @@ export function ImportList({ query, onQueryChange }: Props) {
             placeholder='Search file or account…'
             onSearch={(search) => update({ search })}
           />
-          <ListSort
-            value={sortOrder}
-            options={sortOrderKeys.map((value) => ({ value, label: importSortOrders[value].label }))}
-            onChange={(value) => {
-              const { sort, descending } = importSortOrders[value];
-              update({ sort, descending });
-            }}
-          />
           <FilterMenu
             filters={[
               {
@@ -73,6 +66,20 @@ export function ImportList({ query, onQueryChange }: Props) {
               },
             ]}
           />
+          <div className='ml-auto'>
+            <DisplayMenu>
+              <DisplayOption label='Sort by'>
+                <ListSort
+                  value={sortOrder}
+                  options={sortOrderKeys.map((value) => ({ value, label: importSortOrders[value].label }))}
+                  onChange={(value) => {
+                    const { sort, descending } = importSortOrders[value];
+                    update({ sort, descending });
+                  }}
+                />
+              </DisplayOption>
+            </DisplayMenu>
+          </div>
         </div>
         {isPending && <output>Loading imports…</output>}
         {isError && (

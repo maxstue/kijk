@@ -12,11 +12,11 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@kijk/ui/components/dialog';
-import { ToggleGroup, ToggleGroupItem } from '@kijk/ui/components/toggle-group';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { CalendarDays, Gauge, HousePlug, LayoutGrid, List } from 'lucide-react';
 import { useState } from 'react';
 
+import { DisplayMenu, DisplayOption, DisplayViews } from '@/shared/components/display-menu';
 import { FilterMenu } from '@/shared/components/filter-menu';
 import { ListPagination } from '@/shared/components/list-pagination';
 import type { ListOption } from '@/shared/components/list-sort';
@@ -39,6 +39,11 @@ const limitSortOptions = [
   { value: 'Name', label: 'Name' },
   { value: 'Period', label: 'Period' },
 ] as const satisfies ReadonlyArray<ListOption<LimitSort>>;
+
+const viewOptions = [
+  { icon: List, label: 'List', value: 'list' },
+  { icon: LayoutGrid, label: 'Cards', value: 'cards' },
+] as const;
 
 interface Props {
   view: LimitsView;
@@ -75,27 +80,6 @@ export function LimitsSection({ view, onViewChange, query, onQueryChange }: Prop
             placeholder='Search limit or resource…'
             onSearch={(search) => update({ search })}
           />
-          <ListSort value={query.sort ?? 'Resource'} options={limitSortOptions} onChange={(sort) => update({ sort })} />
-          <ToggleGroup
-            aria-label='Limits view'
-            variant='outline'
-            size='sm'
-            spacing={0}
-            value={[view]}
-            onValueChange={(values) => {
-              const nextView = values[0];
-              if (nextView === 'list' || nextView === 'cards') {
-                onViewChange(nextView);
-              }
-            }}
-          >
-            <ToggleGroupItem value='list' aria-label='List view'>
-              <List data-icon='inline-start' /> List
-            </ToggleGroupItem>
-            <ToggleGroupItem value='cards' aria-label='Card view'>
-              <LayoutGrid data-icon='inline-start' /> Cards
-            </ToggleGroupItem>
-          </ToggleGroup>
           <FilterMenu
             filters={[
               {
@@ -120,6 +104,16 @@ export function LimitsSection({ view, onViewChange, query, onQueryChange }: Prop
           />
         </PageToolbarControls>
         <PageToolbarActions>
+          <DisplayMenu>
+            <DisplayViews label='Limits view' options={viewOptions} value={view} onChange={onViewChange} />
+            <DisplayOption label='Sort by'>
+              <ListSort
+                value={query.sort ?? 'Resource'}
+                options={limitSortOptions}
+                onChange={(sort) => update({ sort })}
+              />
+            </DisplayOption>
+          </DisplayMenu>
           <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
             <DialogTrigger
               render={

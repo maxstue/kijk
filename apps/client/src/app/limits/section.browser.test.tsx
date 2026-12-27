@@ -112,12 +112,13 @@ test.each([375, 1280])('switches views and preserves history dialogs at %i px', 
   await expect.element(screen.getByRole('columnheader', { name: 'History', exact: true })).not.toBeInTheDocument();
   await expect.element(screen.getByText('Limit reached in 1 of 2 completed recorded periods')).not.toBeInTheDocument();
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
-  await expect.element(screen.getByRole('button', { name: 'List view' })).toHaveAttribute('aria-pressed', 'true');
-  await screen.getByRole('button', { name: 'Card view' }).click();
+  await screen.getByRole('button', { name: 'Display' }).click();
+  await expect.element(screen.getByRole('button', { name: 'List' })).toHaveAttribute('aria-pressed', 'true');
+  await screen.getByRole('button', { name: 'Cards' }).click();
   await expect.element(screen.getByRole('list', { name: 'Consumption limits' })).toBeVisible();
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
   await expect.element(screen.getByRole('table', { name: 'Consumption limits' })).not.toBeInTheDocument();
-  await expect.element(screen.getByRole('button', { name: 'Card view' })).toHaveAttribute('aria-pressed', 'true');
+  await expect.element(screen.getByRole('button', { name: 'Cards' })).toHaveAttribute('aria-pressed', 'true');
   await expect.element(screen.getByText('Limit reached in 1 of 2 completed recorded periods')).not.toBeInTheDocument();
   await openAction(screen, 'History');
   const dialog = screen.getByRole('dialog');

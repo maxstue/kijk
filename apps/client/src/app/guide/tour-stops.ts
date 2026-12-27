@@ -53,7 +53,7 @@ export function getTourStops(
           'consumptions',
           'Consumptions',
           'This navigation entry opens your recorded values. Select Next to explore the page.',
-          'Switch between Month and Year to explore your history. Use the arrows for older entries, or select the period to jump. An empty month does not mean your older readings are gone.',
+          'Use Display to switch between Month and Year. Use the arrows for older entries, or select the period to jump. An empty month does not mean your older readings are gone.',
         );
         if (options.canRecord) {
           stops.push({
@@ -81,7 +81,7 @@ export function getTourStops(
           'limits',
           'Limits',
           'Limits helps you compare usage with a threshold. Select Next to see the limits in this space.',
-          'Limits compare a resource’s consumption with a threshold over a chosen period. Switch between list and cards to review them. Creating a limit is optional and depends on your role.',
+          'Limits compare a resource’s consumption with a threshold over a chosen period. Use Display to switch between list and cards. Creating a limit is optional and depends on your role.',
         );
         break;
       case 'finances':
