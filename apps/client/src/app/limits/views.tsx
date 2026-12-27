@@ -28,9 +28,7 @@ export function LimitsList({ limits, canPlan, onAction }: LimitsViewProps) {
                   <span className='w-full truncate font-medium' title={limit.name}>
                     {limit.name}
                   </span>
-                  <span className='text-muted-foreground text-xs'>
-                    {limit.resource.name} · {limit.period}
-                  </span>
+                  <span className='text-muted-foreground text-xs'>{getLimitScope(limit)}</span>
                   <LimitStatus limit={limit} />
                   <div className='w-full sm:hidden'>
                     <LimitUsage limit={limit} />
@@ -80,9 +78,7 @@ function LimitCard({ limit, canPlan, onAction }: LimitActionsProps) {
             <CardTitle className='truncate' title={limit.name}>
               {limit.name}
             </CardTitle>
-            <p className='text-muted-foreground text-sm'>
-              {limit.resource.name} · {limit.period}
-            </p>
+            <p className='text-muted-foreground text-sm'>{getLimitScope(limit)}</p>
           </div>
           <div className='flex items-center gap-1'>
             <LimitStatus limit={limit} />
@@ -147,4 +143,9 @@ function LimitUsage({ limit }: LimitDetailsProps) {
       </p>
     </div>
   );
+}
+
+/** What the limit covers, e.g. "Water · Bathroom · Month". */
+function getLimitScope({ period, resource, room }: Limit) {
+  return [resource.name, room, period].filter(Boolean).join(' · ');
 }

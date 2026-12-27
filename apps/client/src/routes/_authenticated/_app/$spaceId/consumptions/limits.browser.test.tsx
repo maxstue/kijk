@@ -63,6 +63,7 @@ function seedQueryClient(client: QueryClient) {
     ]),
   );
   client.setQueryData(queryKeys.resources.list('space'), listPage([]));
+  client.setQueryData(queryKeys.meters.all('space'), []);
 }
 
 test('combines server search, period and paging and restores them from the URL', async () => {

@@ -1,4 +1,5 @@
 import * as limitsOptions from '@kijk/api/limits/options';
+import * as metersOptions from '@kijk/api/meters/options';
 import * as resourcesOptions from '@kijk/api/resources/options';
 import { createFileRoute, stripSearchParams } from '@tanstack/react-router';
 import { z } from 'zod';
@@ -26,6 +27,8 @@ export const Route = createFileRoute('/_authenticated/_app/$spaceId/consumptions
         ...limitsOptions.listQueryOptions(spaceId, { ...query, pageSize: tablePageSize }),
         staleTime: 'static',
       }),
+      // The form offers the rooms of the meters.
+      queryClient.query({ ...metersOptions.listQueryOptions(spaceId), staleTime: 'static' }),
       queryClient.query({ ...resourcesOptions.listQueryOptions(spaceId), staleTime: 'static' }),
     ]);
   },

@@ -10,7 +10,7 @@ interface Props {
   entries: Consumption[];
 }
 
-/** Entries of one resource in a month, grouped by the room of their meter. */
+/** Entries of one resource in a month, grouped by the room of their meter with its total. */
 export function MonthEntries({ entries }: Props) {
   const sorted = entries.toSorted(
     (left, right) =>
@@ -26,7 +26,10 @@ export function MonthEntries({ entries }: Props) {
         <section key={room} aria-label={room || 'Without a room'}>
           {/* The heading only helps when there are rooms to tell apart. */}
           {room || rooms.length > 1 ? (
-            <h4 className='text-muted-foreground text-xs font-medium'>{room || 'Without a room'}</h4>
+            <h4 className='text-muted-foreground flex justify-between gap-4 text-xs font-medium'>
+              {room || 'Without a room'}
+              {rooms.length > 1 ? <span className='tabular-nums'>{formatTotal(roomEntries)}</span> : null}
+            </h4>
           ) : null}
           <ul className='divide-y'>
             {roomEntries.map((entry) => (
@@ -39,6 +42,11 @@ export function MonthEntries({ entries }: Props) {
       ))}
     </div>
   );
+}
+
+function formatTotal(entries: Consumption[]) {
+  const total = entries.reduce((sum, entry) => sum + Number(entry.calculatedConsumption), 0);
+  return `${total.toLocaleString()} ${entries[0].resource.unit}`;
 }
 
 interface MonthEntryProps {

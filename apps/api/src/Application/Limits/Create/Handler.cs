@@ -39,12 +39,18 @@ public sealed class CreateHandler(
             return Error.NotFound("Resource is not available in the active space");
         }
 
+        var room = await LimitRoom.ResolveAsync(dbContext, space.Id, resource.Id, request.Room, cancellationToken);
+        if (room.IsError)
+        {
+            return room.Error;
+        }
+
         var exists = await dbContext.Limits.AnyAsync(
-            item => item.SpaceId == space.Id && item.ResourceId == resource.Id && item.Period == request.Period,
+            item => item.SpaceId == space.Id && item.ResourceId == resource.Id && item.Period == request.Period && item.Room == room.Value.Name,
             cancellationToken);
         if (exists)
         {
-            return Error.Conflict("A consumption limit already exists for this resource and period");
+            return Error.Conflict("A consumption limit already exists for this resource, room and period");
         }
 
         var utcNow = timeProvider.GetUtcNow().UtcDateTime;
@@ -54,10 +60,12 @@ public sealed class CreateHandler(
                 request.Description?.Trim(),
                 request.Limit,
                 request.Period,
-                request.Active),
+                request.Active,
+                room.Value.Name),
             resource, user, space);
 
         var consumptions = await dbContext.Consumptions
+            .Include(item => item.Meter)
             .Where(item => item.SpaceId == space.Id
                            && item.ResourceId == resource.Id)
             .AsNoTracking()
@@ -77,14 +85,15 @@ public sealed class CreateHandler(
                 .AnyAsync(
                     item => item.SpaceId == space.Id
                             && item.ResourceId == resource.Id
-                            && item.Period == request.Period,
+                            && item.Period == request.Period
+                            && item.Room == room.Value.Name,
                     cancellationToken);
             if (!duplicateExists)
             {
                 throw;
             }
 
-            return Error.Conflict("A consumption limit already exists for this resource and period");
+            return Error.Conflict("A consumption limit already exists for this resource, room and period");
         }
 
         return LimitEvaluation.ToResponse(limit, consumptions, utcNow);

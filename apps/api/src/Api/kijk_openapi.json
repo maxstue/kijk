@@ -8604,13 +8604,15 @@
         "type": "object",
         "properties": {
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "The display name."
           },
           "description": {
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "An optional description."
           },
           "limit": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
@@ -8618,17 +8620,28 @@
               "number",
               "string"
             ],
+            "description": "The amount that should not be exceeded within the period.",
             "format": "double"
           },
           "period": {
+            "description": "The recurring calendar period.",
             "$ref": "#/components/schemas/Period"
           },
           "active": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether the limit is part of the warnings."
           },
           "resourceId": {
             "type": "string",
+            "description": "The limited resource.",
             "format": "uuid"
+          },
+          "room": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The room whose meters the limit covers; all meters of the resource when omitted."
           }
         },
         "description": "Request for creating a consumption limit."
@@ -10231,6 +10244,7 @@
           "period",
           "active",
           "resource",
+          "room",
           "actualValue",
           "remainingValue",
           "utilizationPercentage",
@@ -10271,6 +10285,12 @@
           },
           "resource": {
             "$ref": "#/components/schemas/LimitResourceResponse"
+          },
+          "room": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "actualValue": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
@@ -10321,7 +10341,7 @@
             }
           }
         },
-        "description": "A consumption limit together with its current evaluation data."
+        "description": "A consumption limit together with its current evaluation data. A limit with a room covers only the meters in it."
       },
       "LimitSort": {
         "enum": [
@@ -11659,13 +11679,15 @@
         "type": "object",
         "properties": {
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "The display name."
           },
           "description": {
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "An optional description."
           },
           "limit": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
@@ -11673,13 +11695,23 @@
               "number",
               "string"
             ],
+            "description": "The amount that should not be exceeded within the period.",
             "format": "double"
           },
           "period": {
+            "description": "The recurring calendar period.",
             "$ref": "#/components/schemas/Period"
           },
           "active": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether the limit is part of the warnings."
+          },
+          "room": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The room whose meters the limit covers; all meters of the resource when omitted."
           }
         },
         "description": "Request for replacing the editable properties of a consumption limit."

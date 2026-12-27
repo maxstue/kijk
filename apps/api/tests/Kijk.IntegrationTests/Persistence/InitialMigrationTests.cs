@@ -122,7 +122,7 @@ public class InitialMigrationTests
             SELECT string_agg(row, E'\n' ORDER BY row) FROM (
                 SELECT (to_jsonb(consumptions) - 'meter_id')::text AS row FROM consumptions
                 UNION ALL
-                SELECT to_jsonb(limits)::text FROM limits) AS data
+                SELECT (to_jsonb(limits) - 'room')::text FROM limits) AS data
             """;
         var before = await ScalarAsync(database, rows);
 

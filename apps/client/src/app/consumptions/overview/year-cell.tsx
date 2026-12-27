@@ -1,8 +1,9 @@
+import type { Limit } from '@kijk/api/limits/types';
 import { buttonVariants } from '@kijk/ui/components/button';
 import { TableCell } from '@kijk/ui/components/table';
 import { Link } from '@tanstack/react-router';
 import { cn } from 'cn';
-import { PlusIcon } from 'lucide-react';
+import { PlusIcon, TriangleAlert } from 'lucide-react';
 
 import { ReadingsButton } from '@/app/consumptions/readings/button';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
@@ -14,6 +15,7 @@ import type { YearColumn } from './year-table';
 const actionClassName =
   'h-10 w-full justify-end rounded-none px-4 font-normal hover:bg-foreground/10 focus-visible:ring-inset active:bg-foreground/10 dark:hover:bg-foreground/10 dark:active:bg-foreground/10';
 const linkClassName = cn(buttonVariants({ variant: 'ghost' }), actionClassName);
+const reachedClassName = 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200';
 
 interface Props {
   column: YearColumn;
@@ -21,21 +23,36 @@ interface Props {
   editable: boolean;
   /** 0-based index of the month. */
   monthIndex: number;
+  /** The monthly limit that the consumption reaches, if any. */
+  reachedLimit?: Limit;
   year: number;
   /** Called with the button of an empty cell once the readings form can open. */
   onAdd: (button: HTMLElement) => void;
 }
 
 /** Consumption of a month: adds the first entry, edits the only one, or leads to the month with all of them. */
-export function YearCell({ column, editable, monthIndex, onAdd, year }: Props) {
+export function YearCell({ column, editable, monthIndex, onAdd, reachedLimit, year }: Props) {
   const spaceId = useSpaceId();
   const { id, label, resource } = column;
   const entries = column.entries[monthIndex];
   const value = column.months[monthIndex]?.toLocaleString();
 
+  const limitText = reachedLimit
+    ? `Reaches the limit of ${Number(reachedLimit.limit).toLocaleString()} ${resource.unit}`
+    : undefined;
+  const limitIcon = limitText ? (
+    <TriangleAlert aria-hidden className='size-3 shrink-0 text-amber-700 dark:text-amber-400' />
+  ) : null;
+
   if (!editable) {
     return (
-      <TableCell className='px-4 text-right'>{value ?? <span className='text-muted-foreground'>–</span>}</TableCell>
+      <TableCell className={cn('px-4 text-right', limitText && reachedClassName)} title={limitText}>
+        <span className='inline-flex items-center gap-1.5'>
+          {limitIcon}
+          {value ?? <span className='text-muted-foreground'>–</span>}
+          {limitText ? <span className='sr-only'>{limitText}</span> : null}
+        </span>
+      </TableCell>
     );
   }
 
@@ -59,28 +76,34 @@ export function YearCell({ column, editable, monthIndex, onAdd, year }: Props) {
   }
 
   return (
-    <TableCell className='p-0'>
+    <TableCell className={cn('p-0', limitText && reachedClassName)}>
       {entries.length === 1 ? (
         <Link
-          aria-label={`Edit ${name} consumption for ${period}: ${value} ${resource.unit}`}
+          aria-label={[`Edit ${name} consumption for ${period}: ${value} ${resource.unit}`, limitText]
+            .filter(Boolean)
+            .join('. ')}
           className={linkClassName}
           params={{ consumptionId: entries[0].id, spaceId }}
           search={(previous) => previous}
-          title='Edit entry'
+          title={['Edit entry', limitText].filter(Boolean).join('. ')}
           from='/$spaceId/consumptions'
           to='/$spaceId/consumptions/$consumptionId'
         >
+          {limitIcon}
           {value}
         </Link>
       ) : (
         <Link
-          aria-label={`Show ${entries.length} ${name} entries for ${period}: ${value} ${resource.unit}`}
+          aria-label={[`Show ${entries.length} ${name} entries for ${period}: ${value} ${resource.unit}`, limitText]
+            .filter(Boolean)
+            .join('. ')}
           className={linkClassName}
           params={{ spaceId }}
           search={(previous) => ({ ...previous, month: getMonthFromIndex(monthIndex), view: 'month', year })}
-          title={`Show ${entries.length} entries`}
+          title={[`Show ${entries.length} entries`, limitText].filter(Boolean).join('. ')}
           to='/$spaceId/consumptions'
         >
+          {limitIcon}
           {value}
         </Link>
       )}

@@ -39,6 +39,29 @@ test('shows the meters of a single resource', async () => {
   await expect.element(screen.getByRole('row', { name: /^January/ })).toMatchTextContent(/^January10050150$/);
 });
 
+test('marks the months that reach a monthly limit', async () => {
+  const limit = { active: true, period: 'Month', room: null };
+  const { screen } = await renderRoute({
+    initialEntry: '/space/consumptions?view=year&year=2026',
+    overviewRoute: appRoute,
+    seedQueryClient(client) {
+      seedQueryClient(client);
+      client.setQueryData(
+        queryKeys.limits.list('space'),
+        listPage([
+          { ...limit, id: 'reached', limit: 150, resource: water },
+          { ...limit, id: 'not-reached', limit: 91, resource: electricity },
+        ]),
+      );
+    },
+  });
+
+  const january = screen.getByRole('row', { name: /^January/ });
+  await expect.element(january.getByRole('cell').nth(1)).toMatchTextContent(/^150Reaches the limit of 150 l$/);
+  await expect.element(january.getByRole('cell').nth(0)).toMatchTextContent(/^90$/);
+  await expect.element(screen.getByText(/^Reaches an active monthly limit\./)).toBeVisible();
+});
+
 test('opens the entries of a month and keeps the resource filter', async () => {
   const { router, screen } = await renderYear('/space/consumptions?view=year&year=2026&resourceId=water');
 

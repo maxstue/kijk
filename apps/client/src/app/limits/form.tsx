@@ -15,6 +15,7 @@ import { useSpacePermission } from '@/shared/hooks/use-space-permission';
 import {
   NameField,
   ResourceField,
+  RoomField,
   LimitField,
   PeriodField,
   DescriptionField,
@@ -34,6 +35,7 @@ const createDefaultValues: LimitFormValues = {
   name: '',
   period: 'Month',
   resourceId: '',
+  room: '',
 };
 
 /** Form to create a limit, or to edit `initialData` when given. */
@@ -52,6 +54,7 @@ export function LimitForm({ initialData, onClose }: Props) {
     if (!canPlan) {
       return;
     }
+    const data = { ...values, room: values.room || null };
     const onError = (error: Error) => toast.error(error.name, { description: error.message });
     const onSuccess = () => {
       toast.success(initialData ? 'Limit updated' : 'Limit created');
@@ -59,12 +62,12 @@ export function LimitForm({ initialData, onClose }: Props) {
     };
 
     if (initialData) {
-      const { resourceId: _, ...limit } = values;
+      const { resourceId: _, ...limit } = data;
       updateMutation.mutate({ id: initialData.id, limit }, { onError, onSuccess });
       return;
     }
 
-    createMutation.mutate(values, { onError, onSuccess });
+    createMutation.mutate(data, { onError, onSuccess });
   }
 
   return (
@@ -72,6 +75,7 @@ export function LimitForm({ initialData, onClose }: Props) {
       <form className='grid gap-4' onSubmit={form.handleSubmit(onSubmit)} noValidate>
         <NameField />
         <ResourceField disabled={Boolean(initialData)} />
+        <RoomField />
         <div className='grid gap-4 sm:grid-cols-2'>
           <LimitField />
           <PeriodField />
@@ -92,5 +96,6 @@ function getUpdateDefaultValues(initialData: Limit): LimitFormValues {
     name: initialData.name,
     period: initialData.period,
     resourceId: initialData.resource.id,
+    room: initialData.room ?? '',
   };
 }

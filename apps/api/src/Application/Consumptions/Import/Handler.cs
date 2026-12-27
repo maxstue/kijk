@@ -58,6 +58,7 @@ public sealed class ImportHandler(IAppDbContext dbContext, CurrentUser currentUs
 
         var resourceIds = rows.Select(item => item.Meter.ResourceId).Distinct().ToList();
         var existing = await dbContext.Consumptions
+            .Include(item => item.Meter)
             .Where(item => item.SpaceId == space.Id && resourceIds.Contains(item.ResourceId))
             .ToListAsync(cancellationToken);
 

@@ -10,6 +10,8 @@ export const limitSchema = z.object({
   limit: z.number({ error: 'Enter a limit' }).positive('Limit must be greater than zero'),
   name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100, 'Name must be at most 100 characters'),
   period: z.enum(periods),
+  /** Empty for all rooms. */
+  room: z.string(),
   resourceId: z.string().min(1, 'Select a resource'),
 });
 

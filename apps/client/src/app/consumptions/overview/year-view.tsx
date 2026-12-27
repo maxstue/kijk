@@ -1,11 +1,12 @@
 import * as consumptionsOptions from '@kijk/api/consumptions/options';
 import * as costsOptions from '@kijk/api/costs/options';
 import type { Cost } from '@kijk/api/costs/types';
+import * as limitsOptions from '@kijk/api/limits/options';
 import { SpacePermissions } from '@kijk/api/spaces/permissions';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@kijk/ui/components/table';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { ChevronRight, PlusIcon } from 'lucide-react';
+import { ChevronRight, PlusIcon, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 
 import { YearCostRows } from '@/app/consumptions/costs/year-cost-rows';
@@ -23,7 +24,7 @@ import { getMonthFromIndex } from '@/shared/utils/months';
 
 import { YearCell } from './year-cell';
 import type { YearColumn } from './year-table';
-import { createYearTable } from './year-table';
+import { createYearTable, findReachedLimit } from './year-table';
 
 const monthFormatter = new Intl.DateTimeFormat(undefined, { month: 'long' });
 const monthLabels = Array.from({ length: 12 }, (_, index) => monthFormatter.format(new Date(2000, index)));
@@ -62,21 +63,27 @@ interface ReadingsTarget {
   resource: Consumption['resource'];
 }
 
-/** Consumption per month and resource, or per meter when only one resource is shown. */
+/** Consumption per month and resource, or per meter and room when only one resource is shown. */
 function YearTable({ consumptions, costs, year }: YearTableProps) {
   const spaceId = useSpaceId();
   const { data: previousYear } = useSuspenseQuery(consumptionsOptions.listQueryOptions(spaceId, year - 1));
+  const {
+    data: { items: limits },
+  } = useSuspenseQuery(limitsOptions.listQueryOptions(spaceId));
   const { byMeter, columns } = createYearTable(consumptions, previousYear);
+  const hasReachedLimits = columns.some((column) =>
+    column.months.some((_, index) => findReachedLimit(column, index, limits)),
+  );
   const canRecord = useSpacePermission(SpacePermissions.consumptions.record);
   // The target stays set while the dialog closes, so its content does not disappear before the dialog does.
   const [readings, setReadings] = useState<ReadingsTarget>();
   const [isReadingsOpen, setIsReadingsOpen] = useState(false);
 
-  function openReadings(button: HTMLElement, { id, resource }: YearColumn, month: Months) {
+  function openReadings(button: HTMLElement, { meterId, resource }: YearColumn, month: Months) {
     setReadings({
       cell: button.closest('td, th'),
       date: getEntryDate(year, month),
-      meterId: byMeter ? id : undefined,
+      meterId,
       resource,
     });
     setIsReadingsOpen(true);
@@ -149,6 +156,7 @@ function YearTable({ consumptions, costs, year }: YearTableProps) {
                       column={column}
                       editable={canRecord && !isFutureMonth(year, getMonthFromIndex(index))}
                       monthIndex={index}
+                      reachedLimit={findReachedLimit(column, index, limits)}
                       year={year}
                       onAdd={(button) => openReadings(button, column, getMonthFromIndex(index))}
                     />
@@ -182,6 +190,12 @@ function YearTable({ consumptions, costs, year }: YearTableProps) {
           </Table>
         </div>
       )}
+      {hasReachedLimits ? (
+        <p className='text-muted-foreground flex items-start gap-1.5 text-xs'>
+          <TriangleAlert aria-hidden className='mt-0.5 size-3 shrink-0 text-amber-700 dark:text-amber-400' />
+          Reaches an active monthly limit. Earlier months are compared with the current limit as well.
+        </p>
+      ) : null}
       {columns.some(({ change }) => change !== undefined) ? (
         <p className='text-muted-foreground text-xs'>
           The change from {year - 1} only covers the months that both years have reached.

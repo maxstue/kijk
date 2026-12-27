@@ -29,11 +29,12 @@ internal static class LimitEvaluation
         return (start, end);
     }
 
+    /// <summary>Evaluates a limit; the consumptions need their meters, which decide about the room.</summary>
     internal static LimitResponse ToResponse(Limit limit, IEnumerable<Consumption> consumptions, DateTime utcNow)
     {
         var (start, end) = GetPeriodRange(limit.Period, utcNow);
         var history = consumptions
-            .Where(consumption => consumption.ResourceId == limit.ResourceId && consumption.Date < end)
+            .Where(consumption => limit.Covers(consumption.ResourceId, consumption.Meter.Room) && consumption.Date < end)
             .GroupBy(consumption => GetPeriodRange(limit.Period, consumption.Date))
             .OrderByDescending(group => group.Key.Start)
             .Select(group =>
@@ -54,6 +55,7 @@ internal static class LimitEvaluation
             limit.Period,
             limit.Active,
             new LimitResourceResponse(limit.Resource.Id, limit.Resource.Name, limit.Resource.Unit.Symbol, limit.Resource.Color),
+            limit.Room,
             actualValue,
             remainingValue,
             utilizationPercentage,

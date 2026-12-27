@@ -747,15 +747,28 @@ export type Period = 'Month' | 'Quarter' | 'Year';
 
 /** Request for creating a consumption limit. */
 export type CreateLimitRequest = {
+  /** The display name. */
   name: string;
+  /** An optional description. */
   description: string | null;
-  /** Format: `double` */
+  /**
+   * The amount that should not be exceeded within the period.
+   *
+   * Format: `double`
+   */
   limit: number | string;
-  /** Represents a period of time. */
+  /** The recurring calendar period. */
   period: Period;
+  /** Whether the limit is part of the warnings. */
   active: boolean;
-  /** Format: `uuid` */
+  /**
+   * The limited resource.
+   *
+   * Format: `uuid`
+   */
   resourceId: string;
+  /** The room whose meters the limit covers; all meters of the resource when omitted. */
+  room?: string | null;
 };
 
 /** The data of a new meter. */
@@ -1515,7 +1528,7 @@ export type LimitResourceResponse = {
   color: string;
 };
 
-/** A consumption limit together with its current evaluation data. */
+/** A consumption limit together with its current evaluation data. A limit with a room covers only the meters in it. */
 export type LimitResponse = {
   /** Format: `uuid` */
   id: string;
@@ -1528,6 +1541,7 @@ export type LimitResponse = {
   active: boolean;
   /** The resource governed by a consumption limit. */
   resource: LimitResourceResponse;
+  room: string | null;
   /** Format: `double` */
   actualValue: number | string;
   /** Format: `double` */
@@ -2164,13 +2178,22 @@ export type UpdateImportSettingsRequest = {
 
 /** Request for replacing the editable properties of a consumption limit. */
 export type UpdateLimitRequest = {
+  /** The display name. */
   name: string;
+  /** An optional description. */
   description: string | null;
-  /** Format: `double` */
+  /**
+   * The amount that should not be exceeded within the period.
+   *
+   * Format: `double`
+   */
   limit: number | string;
-  /** Represents a period of time. */
+  /** The recurring calendar period. */
   period: Period;
+  /** Whether the limit is part of the warnings. */
   active: boolean;
+  /** The room whose meters the limit covers; all meters of the resource when omitted. */
+  room?: string | null;
 };
 
 /** The new state of a meter. */
@@ -4736,7 +4759,7 @@ export type LimitsCreatePath = {
   spaceId: string;
 };
 
-/** A consumption limit together with its current evaluation data. */
+/** A consumption limit together with its current evaluation data. A limit with a room covers only the meters in it. */
 export type LimitsCreateStatus201 = LimitResponse;
 
 export type LimitsCreateStatus400 = HttpValidationProblemDetails;
@@ -4785,7 +4808,7 @@ export type LimitsDetailsPath = {
   id: string;
 };
 
-/** A consumption limit together with its current evaluation data. */
+/** A consumption limit together with its current evaluation data. A limit with a room covers only the meters in it. */
 export type LimitsDetailsStatus200 = LimitResponse;
 
 export type LimitsDetailsStatus401 = Problem;
@@ -4828,7 +4851,7 @@ export type LimitsUpdatePath = {
   id: string;
 };
 
-/** A consumption limit together with its current evaluation data. */
+/** A consumption limit together with its current evaluation data. A limit with a room covers only the meters in it. */
 export type LimitsUpdateStatus200 = LimitResponse;
 
 export type LimitsUpdateStatus400 = HttpValidationProblemDetails;

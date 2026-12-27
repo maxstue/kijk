@@ -87,6 +87,7 @@ public sealed record ExportedLimit(
     string Name,
     string? Description,
     string ResourceName,
+    string? Room,
     string Unit,
     decimal Threshold,
     Period Period,

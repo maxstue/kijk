@@ -79,6 +79,7 @@ public sealed class QueriesHandler(IAppDbContext dbContext, CurrentUser currentU
         }
 
         return await dbContext.Consumptions
+            .Include(item => item.Meter)
             .Where(item => item.SpaceId == currentUser.ActiveSpaceId
                            && ids.Contains(item.ResourceId))
             .AsNoTracking()

@@ -27,6 +27,7 @@ test('shows one row per resource and opens the entries of its meters by room', a
   await row.click();
   await expect.element(screen.getByRole('region', { name: 'Bathroom' })).toMatchTextContent(/Cold/);
   await expect.element(screen.getByRole('region', { name: 'Bathroom' })).toMatchTextContent(/Meter reading 660 m³/);
+  await expect.element(screen.getByRole('region', { name: 'Bathroom' })).toMatchTextContent(/^Bathroom8 m³/);
   await expect.element(screen.getByRole('region', { name: 'Kitchen' })).toMatchTextContent(/Warm/);
   await row.click();
   await expect.element(screen.getByRole('region', { name: 'Bathroom' })).not.toBeInTheDocument();

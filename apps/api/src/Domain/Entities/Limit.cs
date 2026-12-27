@@ -3,7 +3,7 @@ using Kijk.Shared;
 namespace Kijk.Domain.Entities;
 
 /// <summary>
-/// Represents a limit that should not be exceeded per space for a specific resource and period.
+/// Represents a limit that should not be exceeded per space for a specific resource, optionally in one room, and period.
 /// </summary>
 public sealed class Limit : BaseEntity
 {
@@ -51,6 +51,12 @@ public sealed class Limit : BaseEntity
     /// </summary>
     public required Resource Resource { get; set; }
 
+    /// <summary>
+    /// The room whose meters the limit covers, or <see langword="null" /> for all meters of the resource. It refers to
+    /// <see cref="Meter.Room" /> by name.
+    /// </summary>
+    public string? Room { get; set; }
+
     /// <summary>Gets or sets the id of <see cref="CreatedBy" />.</summary>
     public Guid CreatedById { get; set; }
     /// <summary>
@@ -80,6 +86,7 @@ public sealed class Limit : BaseEntity
             Threshold = settings.Threshold,
             Period = settings.Period,
             Active = settings.Active,
+            Room = settings.Room,
             Resource = resource,
             CreatedBy = createdBy,
             Space = space
@@ -88,14 +95,22 @@ public sealed class Limit : BaseEntity
     /// <summary>
     /// Updates the editable properties of the consumption limit.
     /// </summary>
-    public void Update(string name, string? description, decimal threshold, Period period, bool active)
+    public void Update(LimitSettings settings)
     {
-        Name = name;
-        Description = description;
-        Threshold = threshold;
-        Period = period;
-        Active = active;
+        Name = settings.Name;
+        Description = settings.Description;
+        Threshold = settings.Threshold;
+        Period = settings.Period;
+        Active = settings.Active;
+        Room = settings.Room;
     }
+
+    /// <summary>Whether the consumption of a meter counts towards the limit.</summary>
+    /// <param name="resourceId">The resource of the meter.</param>
+    /// <param name="room">The room of the meter, if any.</param>
+    /// <returns><see langword="true" /> when the limit covers the meter.</returns>
+    public bool Covers(Guid resourceId, string? room) =>
+        ResourceId == resourceId && (Room is null || string.Equals(Room, room, StringComparison.OrdinalIgnoreCase));
 }
 
 /// <summary>
@@ -106,4 +121,5 @@ public sealed record LimitSettings(
     string? Description,
     decimal Threshold,
     Period Period,
-    bool Active);
+    bool Active,
+    string? Room = null);

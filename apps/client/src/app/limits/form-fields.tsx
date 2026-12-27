@@ -1,3 +1,4 @@
+import * as metersOptions from '@kijk/api/meters/options';
 import * as resourcesOptions from '@kijk/api/resources/options';
 import { SpacePermissions } from '@kijk/api/spaces/permissions';
 import { Button } from '@kijk/ui/components/button';
@@ -7,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@kijk/ui/components/switch';
 import { Textarea } from '@kijk/ui/components/textarea';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { useFormContext } from 'react-hook-form';
+import { useFormContext, useWatch } from 'react-hook-form';
 
 import type { LimitFormValues } from '@/app/limits/schemas';
 import { periods } from '@/app/limits/schemas';
@@ -56,7 +57,11 @@ export function ResourceField({ disabled }: ResourceFieldProps) {
             disabled={disabled}
             items={resources.map((resource) => ({ label: `${resource.name} (${resource.unit})`, value: resource.id }))}
             value={field.value}
-            onValueChange={field.onChange}
+            onValueChange={(resourceId) => {
+              field.onChange(resourceId);
+              // The rooms belong to the meters of the previous resource.
+              form.setValue('room', '');
+            }}
           >
             <FormControl>
               <SelectTrigger>
@@ -67,6 +72,51 @@ export function ResourceField({ disabled }: ResourceFieldProps) {
               {resources.map((resource) => (
                 <SelectItem key={resource.id} value={resource.id}>
                   {resource.name} ({resource.unit})
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+}
+
+/** Limits the meters of one room; hidden while the resource has no rooms. */
+export function RoomField() {
+  const form = useFormContext<LimitFormValues>();
+  const spaceId = useSpaceId();
+  const { data: meters } = useSuspenseQuery(metersOptions.listQueryOptions(spaceId));
+  const [resourceId, currentRoom] = useWatch({ control: form.control, name: ['resourceId', 'room'] });
+  // The current room stays selectable when its meters have moved.
+  const rooms = [
+    ...new Set([...meters.filter((meter) => meter.resourceId === resourceId).map(({ room }) => room), currentRoom]),
+  ]
+    .filter((room): room is string => Boolean(room))
+    .toSorted((left, right) => left.localeCompare(right));
+  if (rooms.length === 0) {
+    return null;
+  }
+
+  const options = [{ label: 'All rooms', value: '' }, ...rooms.map((room) => ({ label: room, value: room }))];
+  return (
+    <FormField
+      control={form.control}
+      name='room'
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>Room</FormLabel>
+          <Select items={options} value={field.value} onValueChange={field.onChange}>
+            <FormControl>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+            </FormControl>
+            <SelectContent>
+              {options.map(({ label, value }) => (
+                <SelectItem key={value} value={value}>
+                  {label}
                 </SelectItem>
               ))}
             </SelectContent>
