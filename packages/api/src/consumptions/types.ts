@@ -4,6 +4,9 @@ import type { Months } from '@kijk/api/months';
 /** A recorded consumption. */
 export type Consumption = Api.ConsumptionResponse;
 
+/** What a new or edited entry of a meter is compared with. */
+export type ConsumptionReference = Api.ConsumptionReferenceResponse;
+
 /** The result of a CSV import; nothing was saved when `errorCount` is greater than zero. */
 export type ConsumptionImportResult = Api.ConsumptionImportResponse;
 

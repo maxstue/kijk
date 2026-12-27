@@ -68,6 +68,7 @@ test('records all meters of a resource without leaving the year', async () => {
   const bodies: unknown[] = [];
   worker.use(
     http.get(`${api}/consumptions`, () => HttpResponse.json([])),
+    http.get(`${api}/consumptions/references`, () => HttpResponse.json([])),
     http.get(`${api}/meters`, () => HttpResponse.json(meters)),
     http.get(`${api}/resources`, () => HttpResponse.json(listPage([resource, electricity]))),
     http.post(`${api}/consumptions/readings`, async ({ request }) => {
@@ -125,6 +126,7 @@ describe('cells of the months', () => {
       http.get(`${api}/consumptions/years`, () => HttpResponse.json({ years: [2026] })),
       http.get(`${api}/costs`, () => HttpResponse.json([])),
       http.get(`${api}/limits`, () => HttpResponse.json(listPage([]))),
+      http.get(`${api}/consumptions/references`, () => HttpResponse.json([])),
       http.get(`${api}/meters`, () =>
         HttpResponse.json([{ id: meterId, isArchived: false, name: null, resourceId: waterId, room: null }]),
       ),
@@ -158,6 +160,7 @@ describe('cells of the months', () => {
     worker.use(
       http.get(`${api}/consumptions`, () => HttpResponse.json([january])),
       http.get(`${api}/consumptions/${january.id}`, () => HttpResponse.json(january)),
+      http.get(`${api}/consumptions/references`, () => HttpResponse.json([])),
       http.get(`${api}/meters`, () => HttpResponse.json([])),
       http.get(`${api}/resources`, () => HttpResponse.json(listPage([electricity]))),
     );
@@ -194,6 +197,7 @@ describe('cells of the months', () => {
     vi.useFakeTimers({ now: new Date(2026, 10, 12, 9), toFake: ['Date'] });
     worker.use(
       http.get(`${api}/consumptions`, () => HttpResponse.json([])),
+      http.get(`${api}/consumptions/references`, () => HttpResponse.json([])),
       http.get(`${api}/meters`, () => HttpResponse.json([])),
       http.get(`${api}/resources`, () => HttpResponse.json(listPage([electricity]))),
     );
@@ -217,6 +221,7 @@ describe('cells of the months', () => {
     });
     worker.use(
       http.get(`${api}/consumptions`, () => HttpResponse.json([])),
+      http.get(`${api}/consumptions/references`, () => HttpResponse.json([])),
       http.get(`${api}/meters`, () => HttpResponse.json([meter('Cold'), meter('Warm')])),
       http.get(`${api}/resources`, () => HttpResponse.json(listPage([water]))),
     );

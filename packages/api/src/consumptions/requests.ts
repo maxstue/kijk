@@ -9,6 +9,7 @@ import {
   consumptionsImportTemplate,
   consumptionsList,
   consumptionsRecordReadings,
+  consumptionsReferences,
   consumptionsStatistics,
   consumptionsUpdate,
   consumptionsYears,
@@ -21,6 +22,9 @@ function serializeConsumptionDate(date: Date) {
   return new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())).toISOString();
 }
 
+/** Calendar day of an entry as `yyyy-MM-dd`. */
+export const toConsumptionDay = (date: Date) => serializeConsumptionDate(date).slice(0, 10);
+
 /** A downloaded CSV file. */
 export type { FileDownload } from '@kijk/api/download';
 
@@ -29,9 +33,14 @@ export async function getYears(spaceId: string, signal?: AbortSignal) {
   return consumptionsYears({ client: apiClient(), path: { spaceId }, signal });
 }
 
-/** Loads the consumptions of a year, or of all years when omitted. */
-export async function list(spaceId: string, year?: string, signal?: AbortSignal) {
+/** Loads the consumptions of a year. */
+export async function list(spaceId: string, year: string, signal?: AbortSignal) {
   return consumptionsList({ client: apiClient(), path: { spaceId }, query: { year }, signal });
+}
+
+/** Loads what a new or edited entry of each meter is compared with; `day` is formatted as `yyyy-MM-dd`. */
+export async function getReferences(spaceId: string, day: string, entryId?: string, signal?: AbortSignal) {
+  return consumptionsReferences({ client: apiClient(), path: { spaceId }, query: { date: day, entryId }, signal });
 }
 
 /** Loads a single consumption. */

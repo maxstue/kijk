@@ -551,6 +551,60 @@ export type ConsumptionMonth = {
   descriptions: string[];
 };
 
+export type ConsumptionValueType = 'Absolute' | 'Relative';
+
+/** The meter reading before an entry. */
+export type PreviousReading = {
+  /**
+   * The effective meter reading.
+   *
+   * Format: `double`
+   */
+  value: number | string;
+  /**
+   * The UTC calendar day of the entry it results from.
+   *
+   * Format: `date-time`
+   */
+  date: string;
+};
+
+/** The highest consumption to expect for the period of an entry. */
+export type ExpectedMaximum = {
+  /**
+   * The highest amount to expect.
+   *
+   * Format: `double`
+   */
+  amount: number | string;
+  /**
+   * The length of the period in days.
+   *
+   * Format: `int32`
+   */
+  days: number | string;
+  /**
+   * The amount above which an entry is probably a typing error.
+   *
+   * Format: `double`
+   */
+  unusualAbove: number | string;
+};
+
+/** What a new or edited entry of a meter is compared with. */
+export type ConsumptionReferenceResponse = {
+  /**
+   * The meter id.
+   *
+   * Format: `uuid`
+   */
+  meterId: string;
+  /** How the value of the latest entry of the meter is interpreted. */
+  latestValueType: ConsumptionValueType;
+  previousReading: null | PreviousReading;
+  expectedMaximum: null | ExpectedMaximum;
+};
+
 /** The resource of a consumption entry. */
 export type ConsumptionResourceResponse = {
   /**
@@ -568,8 +622,6 @@ export type ConsumptionResourceResponse = {
   /** The icon name. */
   icon: string;
 };
-
-export type ConsumptionValueType = 'Absolute' | 'Relative';
 
 /** A consumption entry. */
 export type ConsumptionResponse = {
@@ -3526,6 +3578,53 @@ export type ConsumptionsListResponses = {
 
 /** Union of all possible responses */
 export type ConsumptionsListResponse = ConsumptionsListStatus200;
+
+export type ConsumptionsReferencesPath = {
+  /**
+   * The space the request works on.
+   *
+   * Format: `uuid`
+   */
+  spaceId: string;
+};
+
+export type ConsumptionsReferencesQuery = {
+  /** Format: `date` */
+  date: string;
+  /** Format: `uuid` */
+  entryId?: string;
+};
+
+export type ConsumptionsReferencesStatus200 = ConsumptionReferenceResponse[];
+
+export type ConsumptionsReferencesStatus401 = Problem;
+
+export type ConsumptionsReferencesStatus403 = Problem;
+
+export type ConsumptionsReferencesStatus404 = ProblemDetails;
+
+export type ConsumptionsReferencesStatus429 = Problem;
+
+export type ConsumptionsReferencesStatus500 = Problem;
+
+export type ConsumptionsReferencesOptions = {
+  body?: never;
+  path: ConsumptionsReferencesPath;
+  query: ConsumptionsReferencesQuery;
+  headers?: never;
+};
+
+export type ConsumptionsReferencesResponses = {
+  '200': ConsumptionsReferencesStatus200;
+  '401': ConsumptionsReferencesStatus401;
+  '403': ConsumptionsReferencesStatus403;
+  '404': ConsumptionsReferencesStatus404;
+  '429': ConsumptionsReferencesStatus429;
+  '500': ConsumptionsReferencesStatus500;
+};
+
+/** Union of all possible responses */
+export type ConsumptionsReferencesResponse = ConsumptionsReferencesStatus200;
 
 export type ConsumptionsStatisticsPath = {
   /**

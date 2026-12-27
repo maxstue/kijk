@@ -9,12 +9,14 @@ import { loadReadingsForm } from '@/app/consumptions/readings/options';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 
 interface Props extends Omit<ComponentProps<typeof Button>, 'disabled' | 'onClick'> {
+  /** Day of the new entries. */
+  date: Date;
   /** Called with the button once the data of the readings form is loaded. */
   onLoaded: (button: HTMLElement) => void;
 }
 
 /** Button that loads the data of the readings form before its dialog opens. */
-export function ReadingsButton({ children, onLoaded, ...props }: Props) {
+export function ReadingsButton({ children, date, onLoaded, ...props }: Props) {
   const spaceId = useSpaceId();
   const queryClient = useQueryClient();
   const [isLoading, startLoading] = useTransition();
@@ -22,7 +24,7 @@ export function ReadingsButton({ children, onLoaded, ...props }: Props) {
   function handleClick({ currentTarget }: MouseEvent<HTMLElement>) {
     startLoading(async () => {
       try {
-        await loadReadingsForm(queryClient, spaceId);
+        await loadReadingsForm(queryClient, spaceId, date);
         onLoaded(currentTarget);
       } catch (error) {
         toast.error('The form could not be loaded', {

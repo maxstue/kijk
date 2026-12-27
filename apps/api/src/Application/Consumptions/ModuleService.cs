@@ -5,6 +5,7 @@ using Kijk.Application.Consumptions.Import;
 using Kijk.Application.Consumptions.ImportTemplate;
 using Kijk.Application.Consumptions.List;
 using Kijk.Application.Consumptions.RecordReadings;
+using Kijk.Application.Consumptions.References;
 using Kijk.Application.Consumptions.Statistics;
 using Kijk.Application.Consumptions.Update;
 using Kijk.Application.Consumptions.Years;
@@ -25,6 +26,7 @@ public sealed class ModuleService : IModule
         services.AddScoped<ImportTemplateHandler>();
         services.AddScoped<DetailsHandler>();
         services.AddScoped<ListHandler>();
+        services.AddScoped<ReferencesHandler>();
         services.AddScoped<StatisticsHandler>();
         services.AddScoped<YearsHandler>();
         services.AddScoped<UpdateHandler>();

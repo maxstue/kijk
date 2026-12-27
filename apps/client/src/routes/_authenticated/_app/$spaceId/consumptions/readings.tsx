@@ -22,8 +22,9 @@ const searchSchema = z.object({
 /** `/consumptions/readings`: record readings or consumed amounts of all meters for the month in the search params. */
 export const Route = createFileRoute('/_authenticated/_app/$spaceId/consumptions/readings')({
   validateSearch: zodValidator(searchSchema),
-  loader: async ({ params: { spaceId }, context: { queryClient } }) => {
-    await loadReadingsForm(queryClient, spaceId);
+  loaderDeps: ({ search: { month, year } }) => ({ month, year }),
+  loader: async ({ params: { spaceId }, context: { queryClient }, deps: { month, year } }) => {
+    await loadReadingsForm(queryClient, spaceId, getEntryDate(year, month));
   },
   component: ReadingsPage,
   errorComponent: RouteError,

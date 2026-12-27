@@ -104,6 +104,7 @@ function YearTable({ consumptions, costs, year }: YearTableProps) {
                         <ReadingsButton
                           aria-label={`Add ${column.resource.name} consumption`}
                           className='text-muted-foreground'
+                          date={getEntryDate(year, 'december')}
                           size='icon-sm'
                           title={`Add ${column.resource.name} consumption`}
                           variant='ghost'

@@ -8,6 +8,7 @@ using Kijk.Application.Consumptions.Import;
 using Kijk.Application.Consumptions.ImportTemplate;
 using Kijk.Application.Consumptions.List;
 using Kijk.Application.Consumptions.RecordReadings;
+using Kijk.Application.Consumptions.References;
 using Kijk.Application.Consumptions.Shared;
 using Kijk.Application.Consumptions.Statistics;
 using Kijk.Application.Consumptions.Update;
@@ -69,6 +70,10 @@ public class ConsumptionsEndpoints : IEndpointGroup
         group.MapGet("/", List).WithName("Consumptions.List")
             .RequireSpacePermission(SpacePermissions.Consumptions.View)
             .WithSummary("Gets all consumptions for the current user by year");
+
+        group.MapGet("/references", References).WithName("Consumptions.References")
+            .RequireSpacePermission(SpacePermissions.Consumptions.View)
+            .WithSummary("Gets what a new or edited entry of each meter is compared with");
 
         group.MapGet("/statistics", Statistics).WithName("Consumptions.Statistics")
             .RequireSpacePermission(SpacePermissions.Consumptions.View)
@@ -177,6 +182,24 @@ public class ConsumptionsEndpoints : IEndpointGroup
     private static async Task<Results<Ok<List<ConsumptionResponse>>, ProblemHttpResult>> List(int? year, ListHandler handler, CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(year, cancellationToken);
+        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+    }
+
+    /// <summary>
+    /// Gets what a new or edited entry of each meter is compared with.
+    /// </summary>
+    /// <param name="date">The day of the entry.</param>
+    /// <param name="entryId">The edited entry, which is not compared with itself; omitted for a new one.</param>
+    /// <param name="handler">The handler.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>The meters with entries, or a problem response on failure.</returns>
+    private static async Task<Results<Ok<List<ConsumptionReferenceResponse>>, ProblemHttpResult>> References(
+        [FromQuery] DateOnly date,
+        [FromQuery] Guid? entryId,
+        ReferencesHandler handler,
+        CancellationToken cancellationToken)
+    {
+        var result = await handler.HandleAsync(date, entryId, cancellationToken);
         return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
     }
 

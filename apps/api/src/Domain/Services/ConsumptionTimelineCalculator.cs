@@ -104,7 +104,10 @@ public static class ConsumptionTimelineCalculator
             _ => throw new ArgumentOutOfRangeException(nameof(consumption), consumption.ValueType, "Unsupported consumption value type")
         };
 
-    private static IOrderedEnumerable<Consumption> OrderTimeline(IEnumerable<Consumption> consumptions) =>
+    /// <summary>Orders entries the way they are calculated: by day, then by creation.</summary>
+    /// <param name="consumptions">The entries of one meter.</param>
+    /// <returns>The entries, oldest first.</returns>
+    public static IOrderedEnumerable<Consumption> OrderTimeline(IEnumerable<Consumption> consumptions) =>
         consumptions
             .OrderBy(item => item.Date)
             .ThenBy(item => item.CreatedAt)

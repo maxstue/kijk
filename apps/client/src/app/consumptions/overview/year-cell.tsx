@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router';
 import { cn } from 'cn';
 import { PlusIcon } from 'lucide-react';
 
+import { getEntryDate } from '@/app/consumptions/helpers';
 import { ReadingsButton } from '@/app/consumptions/readings/button';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { formatMonthYear, getMonthFromIndex } from '@/shared/utils/months';
@@ -48,6 +49,7 @@ export function YearCell({ column, editable, monthIndex, onAdd, year }: Props) {
         <ReadingsButton
           aria-label={`Add ${name} consumption for ${period}`}
           className={actionClassName}
+          date={getEntryDate(year, getMonthFromIndex(monthIndex))}
           variant='ghost'
           onLoaded={onAdd}
         >

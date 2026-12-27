@@ -1979,6 +1979,86 @@
         ]
       }
     },
+    "/api/spaces/{spaceId}/consumptions/references": {
+      "get": {
+        "tags": [
+          "Consumptions"
+        ],
+        "summary": "Gets what a new or edited entry of each meter is compared with",
+        "operationId": "Consumptions.References",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "in": "path",
+            "description": "The space the request works on.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "entryId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ConsumptionReferenceResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/spaces/{spaceId}/consumptions/statistics": {
       "get": {
         "tags": [
@@ -8307,6 +8387,49 @@
         },
         "description": "Monthly consumption and the final effective meter reading; the reading is null until an absolute baseline exists and when several meters have entries in the year. Descriptions are the distinct ones of the entries in chronological order."
       },
+      "ConsumptionReferenceResponse": {
+        "required": [
+          "meterId",
+          "latestValueType",
+          "previousReading",
+          "expectedMaximum"
+        ],
+        "type": "object",
+        "properties": {
+          "meterId": {
+            "type": "string",
+            "description": "The meter id.",
+            "format": "uuid"
+          },
+          "latestValueType": {
+            "description": "How the value of the latest entry of the meter is interpreted.",
+            "$ref": "#/components/schemas/ConsumptionValueType"
+          },
+          "previousReading": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The reading before the entry, or `null` when the entry is the starting point.",
+                "$ref": "#/components/schemas/PreviousReading"
+              }
+            ]
+          },
+          "expectedMaximum": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The highest consumption to expect, or `null` when there are too few entries to compare with.",
+                "$ref": "#/components/schemas/ExpectedMaximum"
+              }
+            ]
+          }
+        },
+        "description": "What a new or edited entry of a meter is compared with."
+      },
       "ConsumptionResourceResponse": {
         "required": [
           "id",
@@ -9312,6 +9435,44 @@
           "Failed"
         ],
         "description": "Represents the state of a user's data export."
+      },
+      "ExpectedMaximum": {
+        "required": [
+          "amount",
+          "days",
+          "unusualAbove"
+        ],
+        "type": "object",
+        "properties": {
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The highest amount to expect.",
+            "format": "double"
+          },
+          "days": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The length of the period in days.",
+            "format": "int32"
+          },
+          "unusualAbove": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The amount above which an entry is probably a typing error.",
+            "format": "double"
+          }
+        },
+        "description": "The highest consumption to expect for the period of an entry."
       },
       "ExternalIdentityResponse": {
         "required": [
@@ -10874,6 +11035,30 @@
           "Year"
         ],
         "description": "Represents a period of time."
+      },
+      "PreviousReading": {
+        "required": [
+          "value",
+          "date"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The effective meter reading.",
+            "format": "double"
+          },
+          "date": {
+            "type": "string",
+            "description": "The UTC calendar day of the entry it results from.",
+            "format": "date-time"
+          }
+        },
+        "description": "The meter reading before an entry."
       },
       "Problem": {
         "type": "object",

@@ -37,8 +37,11 @@ const resources = {
 const consumptions = {
   all: (spaceId: string) => [...space(spaceId), 'consumptions'] as const,
   byAll: (spaceId: string) => [...consumptions.all(spaceId), 'usage', 'getBy'] as const,
-  by: (spaceId: string, year?: string) => [...consumptions.byAll(spaceId), year] as const,
+  by: (spaceId: string, year: string) => [...consumptions.byAll(spaceId), year] as const,
   detail: (spaceId: string, id: string) => [...consumptions.all(spaceId), 'detail', id] as const,
+  references: (spaceId: string, day: string, entryId?: string) =>
+    [...consumptions.referencesAll(spaceId), day, entryId] as const,
+  referencesAll: (spaceId: string) => [...consumptions.all(spaceId), 'references'] as const,
   stats: (spaceId: string, year?: string, month?: string) => [...consumptions.statsAll(spaceId), year, month] as const,
   statsAll: (spaceId: string) => [...consumptions.all(spaceId), 'stats'] as const,
   years: (spaceId: string) => [...consumptions.all(spaceId), 'years'] as const,

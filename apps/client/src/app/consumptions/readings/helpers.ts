@@ -24,11 +24,6 @@ export function createReadingRows(meters: Meter[], resources: Resource[]): Readi
   ];
 }
 
-/** Entry type a meter starts with: the one of its latest entry; expects `consumptions` newest first. */
-export function getInitialValueType(consumptions: Consumption[], meterId?: string) {
-  return consumptions.find((item) => item.meter.id === meterId)?.valueType ?? ValueTypes.ABSOLUTE;
-}
-
 /** Entered values of one meter. */
 interface ReadingValues {
   finalReading?: number;

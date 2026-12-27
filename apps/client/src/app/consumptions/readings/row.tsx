@@ -1,3 +1,4 @@
+import type { ConsumptionReference } from '@kijk/api/consumptions/types';
 import { Button } from '@kijk/ui/components/button';
 import {
   DropdownMenu,
@@ -11,7 +12,7 @@ import { MoreHorizontalIcon } from 'lucide-react';
 import type { ControllerRenderProps } from 'react-hook-form';
 import { useFormContext, useWatch } from 'react-hook-form';
 
-import { findPreviousReading } from '@/app/consumptions/helpers';
+import { findReference } from '@/app/consumptions/helpers';
 import type { ReadingRow as Row } from '@/app/consumptions/readings/helpers';
 import { calculateReadingConsumption } from '@/app/consumptions/readings/helpers';
 import type { ReadingsFormSchema } from '@/app/consumptions/readings/schemas';
@@ -20,36 +21,36 @@ import { UnusualAmountHint } from '@/app/consumptions/unusual-amount-hint';
 import { DecimalInput } from '@/shared/components/decimal-input';
 import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/shared/components/form';
 import { ResourceIcon } from '@/shared/components/resource-icon';
-import type { Consumption } from '@/shared/types/domain';
 import { ValueTypes } from '@/shared/types/domain';
 import { formatEntryDate } from '@/shared/utils/format';
 
 interface Props {
   /** Whether the value has the focus at first. */
   autoFocus?: boolean;
-  consumptions: Consumption[];
   /** Position of the reading in the form values. */
   index: number;
+  /** What the entries are compared with; missing when it could not be loaded. */
+  references?: ConsumptionReference[];
   row: Row;
 }
 
 /** One meter of the readings form with its last reading, the new reading or amount and the resulting consumption. */
-export function ReadingRow({ autoFocus, consumptions, index, row: { meter, resource } }: Props) {
+export function ReadingRow({ autoFocus, index, references, row: { meter, resource } }: Props) {
   const { clearErrors, control, setValue } = useFormContext<ReadingsFormSchema>();
-  const date = useWatch({ control, name: 'date' });
   const reading = useWatch({ control, name: `readings.${index}` });
-  const previousEntry = findPreviousReading(consumptions, meter?.id, date);
-  const previous = previousEntry ? Number(previousEntry.calculatedMeterReading) : undefined;
+  const reference = findReference(references, meter?.id);
+  const previousReading = reference?.previousReading;
+  const previous = previousReading ? Number(previousReading.value) : undefined;
   const consumption = calculateReadingConsumption(reading, previous);
 
   const isAmount = reading.valueType === ValueTypes.RELATIVE;
   const label = meter?.name ? `${resource.name} · ${meter.name}` : resource.name;
 
-  let description = 'The first reading is the starting point';
+  let description = references ? 'The first reading is the starting point' : 'Last reading –';
   if (isAmount) {
     description = 'Amount since the last entry';
-  } else if (previousEntry && previous !== undefined) {
-    description = `Last ${previous.toLocaleString()} ${resource.unit} · ${formatEntryDate(previousEntry.date)}`;
+  } else if (previousReading && previous !== undefined) {
+    description = `Last ${previous.toLocaleString()} ${resource.unit} · ${formatEntryDate(previousReading.date)}`;
   }
 
   function changeMode(mode: Partial<Pick<typeof reading, 'replaced' | 'valueType'>>) {
@@ -103,7 +104,7 @@ export function ReadingRow({ autoFocus, consumptions, index, row: { meter, resou
                     Enter amount instead
                   </DropdownMenuItem>
                   <DropdownMenuItem
-                    disabled={!previousEntry || reading.replaced}
+                    disabled={!previousReading || reading.replaced}
                     onClick={() => changeMode({ replaced: true })}
                   >
                     Meter was replaced
@@ -124,13 +125,7 @@ export function ReadingRow({ autoFocus, consumptions, index, row: { meter, resou
                 : `${consumption.toLocaleString(undefined, { signDisplay: 'exceptZero' })} ${resource.unit}`}
             </output>
             {fieldState.error ? <FormMessage className='col-span-full sm:text-right' /> : null}
-            <UnusualAmountHint
-              amount={consumption}
-              consumptions={consumptions}
-              date={date}
-              meterId={meter?.id}
-              unit={resource.unit}
-            />
+            <UnusualAmountHint amount={consumption} expectedMaximum={reference?.expectedMaximum} unit={resource.unit} />
           </FormItem>
         )}
       />
