@@ -121,16 +121,18 @@ public sealed class QueriesHandler(IAppDbContext dbContext, CurrentUser currentU
         var end = start.AddYears(1);
         var limits = await dbContext.Limits.Include(item => item.Resource.Unit)
             .Where(item => item.SpaceId == currentUser.ActiveSpaceId && item.Active)
-            .OrderBy(item => item.Name).AsNoTracking().ToListAsync(cancellationToken);
+            .OrderBy(item => item.Name).ThenBy(item => item.Room != null).ThenBy(item => item.Room).AsNoTracking().ToListAsync(cancellationToken);
         var consumptions = await dbContext.Consumptions.Include(item => item.Meter)
             .Where(item => item.SpaceId == currentUser.ActiveSpaceId && item.Date >= start && item.Date < end)
             .AsNoTracking().ToListAsync(cancellationToken);
         return limits.Select(limit =>
         {
-            var value = LimitEvaluation.ToResponse(limit, consumptions, reference);
-            return new DashboardLimit(value.Id, value.Name, value.Resource.Unit, value.Limit, value.ActualValue,
-                Math.Max(0, value.Limit - value.ActualValue), Math.Max(0, value.ActualValue - value.Limit),
-                value.Limit == 0 ? null : value.UtilizationPercentage, value.PeriodStart, value.PeriodEnd);
+            var value = LimitEvaluation.Evaluate(limit, consumptions, reference);
+            // The limits of rooms have the name of the limit they belong to.
+            var name = limit.Room is null ? limit.Name : $"{limit.Name} · {limit.Room}";
+            return new DashboardLimit(limit.Id, name, limit.Resource.Unit.Symbol, limit.Threshold, value.ActualValue,
+                value.RemainingValue, Math.Max(0, value.ActualValue - limit.Threshold),
+                limit.Threshold == 0 ? null : value.UtilizationPercentage, value.PeriodStart, value.PeriodEnd);
         }).ToList();
     }
 }

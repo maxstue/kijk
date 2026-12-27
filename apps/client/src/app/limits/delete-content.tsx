@@ -30,7 +30,8 @@ export function LimitDeleteContent({ limit, onClose }: LimitDeleteContentProps) 
       <AlertDialogHeader>
         <AlertDialogTitle>Delete {limit.name}?</AlertDialogTitle>
         <AlertDialogDescription>
-          This permanently deletes the limit and its warnings. Your resource and recorded consumption will be kept.
+          This permanently deletes the limit{limit.rooms.length > 0 ? ', the limits of its rooms' : ''} and its
+          warnings. Your resource and recorded consumption will be kept.
         </AlertDialogDescription>
       </AlertDialogHeader>
       <AlertDialogFooter>

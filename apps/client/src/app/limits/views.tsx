@@ -28,7 +28,9 @@ export function LimitsList({ limits, canPlan, onAction }: LimitsViewProps) {
                   <span className='w-full truncate font-medium' title={limit.name}>
                     {limit.name}
                   </span>
-                  <span className='text-muted-foreground text-xs'>{getLimitScope(limit)}</span>
+                  <span className='text-muted-foreground text-xs'>
+                    {limit.resource.name} · {limit.period}
+                  </span>
                   <LimitStatus limit={limit} />
                   <div className='w-full sm:hidden'>
                     <LimitUsage limit={limit} />
@@ -78,7 +80,9 @@ function LimitCard({ limit, canPlan, onAction }: LimitActionsProps) {
             <CardTitle className='truncate' title={limit.name}>
               {limit.name}
             </CardTitle>
-            <p className='text-muted-foreground text-sm'>{getLimitScope(limit)}</p>
+            <p className='text-muted-foreground text-sm'>
+              {limit.resource.name} · {limit.period}
+            </p>
           </div>
           <div className='flex items-center gap-1'>
             <LimitStatus limit={limit} />
@@ -105,10 +109,30 @@ function LimitStatus({ limit }: LimitDetailsProps) {
   if (limit.isExceeded) {
     return <Badge variant='destructive'>Limit reached</Badge>;
   }
+  const reachedRooms = limit.rooms.filter(({ isExceeded }) => isExceeded);
+  if (reachedRooms.length > 0) {
+    return (
+      <Badge className='max-w-full' variant='destructive'>
+        <span className='truncate'>
+          {reachedRooms.length === 1 ? reachedRooms[0].room : `${reachedRooms.length} rooms`} reached
+        </span>
+      </Badge>
+    );
+  }
   return <Badge variant='secondary'>Active</Badge>;
 }
 
+/** Usage of the whole resource, followed by the rooms with a limit of their own. */
 function LimitUsage({ limit }: LimitDetailsProps) {
+  return (
+    <div className='flex min-w-0 flex-col gap-4'>
+      <TotalUsage limit={limit} />
+      {limit.rooms.length > 0 ? <RoomUsages limit={limit} /> : null}
+    </div>
+  );
+}
+
+function TotalUsage({ limit }: LimitDetailsProps) {
   const percentage = Number(limit.utilizationPercentage);
   // The history omits periods without readings; their consumption is unknown, not zero.
   const hasReadings = limit.history?.some((period) => period.periodStart === limit.periodStart);
@@ -133,10 +157,10 @@ function LimitUsage({ limit }: LimitDetailsProps) {
           / {Number(limit.limit).toLocaleString()} {limit.resource.unit}
         </span>
       </p>
-      <Progress
-        aria-label={`${limit.name} utilization`}
-        value={Math.min(100, Math.max(0, percentage))}
-        className={cn(limit.active && limit.isExceeded && '[&_[data-slot=progress-indicator]]:bg-destructive')}
+      <LimitProgress
+        isReached={limit.active && limit.isExceeded}
+        label={`${limit.name} utilization`}
+        percentage={percentage}
       />
       <p className='text-muted-foreground text-xs tabular-nums'>
         {percentage.toLocaleString()}% used · {Number(limit.remainingValue).toLocaleString()} remaining
@@ -145,7 +169,43 @@ function LimitUsage({ limit }: LimitDetailsProps) {
   );
 }
 
-/** What the limit covers, e.g. "Water · Bathroom · Month". */
-function getLimitScope({ period, resource, room }: Limit) {
-  return [resource.name, room, period].filter(Boolean).join(' · ');
+function RoomUsages({ limit: { active, name, resource, rooms } }: LimitDetailsProps) {
+  return (
+    <ul aria-label={`Rooms of ${name}`} className='flex flex-col gap-3 border-l pl-3'>
+      {rooms.map(({ actualValue, isExceeded, limit, room, utilizationPercentage }) => (
+        <li key={room} className='flex min-w-0 flex-col gap-1.5'>
+          <p className='flex justify-between gap-3 text-xs tabular-nums'>
+            <span className='truncate' title={room}>
+              {room}
+            </span>
+            <span className='text-muted-foreground shrink-0'>
+              <span className='text-foreground font-medium'>{Number(actualValue).toLocaleString()}</span> /{' '}
+              {Number(limit).toLocaleString()} {resource.unit}
+            </span>
+          </p>
+          <LimitProgress
+            isReached={active && isExceeded}
+            label={`${name} utilization in ${room}`}
+            percentage={Number(utilizationPercentage)}
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+interface LimitProgressProps {
+  isReached: boolean;
+  label: string;
+  percentage: number;
+}
+
+function LimitProgress({ isReached, label, percentage }: LimitProgressProps) {
+  return (
+    <Progress
+      aria-label={label}
+      value={Math.min(100, Math.max(0, percentage))}
+      className={cn(isReached && '[&_[data-slot=progress-indicator]]:bg-destructive')}
+    />
+  );
 }

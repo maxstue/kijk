@@ -90,7 +90,7 @@ test('switches between the month and the year in the display menu', async () => 
 });
 
 test('marks the months that reach a monthly limit', async () => {
-  const limit = { active: true, period: 'Month', room: null };
+  const limit = { active: true, period: 'Month', rooms: [] };
   const january2026 = { periodStart: '2026-01-01T00:00:00Z' };
   const { screen } = await renderRoute({
     initialEntry: '/space/consumptions?view=year&year=2026',
@@ -107,6 +107,7 @@ test('marks the months that reach a monthly limit', async () => {
             limit: 91,
             resource: electricity,
             history: [{ ...january2026, isExceeded: false }],
+            rooms: [{ history: [{ ...january2026, isExceeded: true }], limit: 80, room: 'Office' }],
           },
         ]),
       );
@@ -115,8 +116,10 @@ test('marks the months that reach a monthly limit', async () => {
 
   const january = screen.getByRole('row', { name: /^January/ });
   await expect.element(january.getByRole('cell').nth(1)).toMatchTextContent(/^150Reaches the limit of 150 l$/);
-  await expect.element(january.getByRole('cell').nth(0)).toMatchTextContent(/^90$/);
-  await expect.element(screen.getByText(/^Reaches an active monthly limit\./)).toBeVisible();
+  await expect.element(january.getByRole('cell').nth(0)).toMatchTextContent(/^90Office reaches the limit of 80 kWh$/);
+  await expect
+    .element(screen.getByText(/^Reaches an active monthly limit\. Without color, only a room reaches its own limit\./))
+    .toBeVisible();
 });
 
 test('opens the entries of a month and keeps the resource filter', async () => {

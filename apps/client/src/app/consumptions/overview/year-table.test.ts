@@ -1,9 +1,9 @@
-import type { Limit } from '@kijk/api/limits/types';
 import { describe, expect, test } from 'vite-plus/test';
 
 import type { Consumption } from '@/shared/types/domain';
+import type { SingleLimit } from '@/shared/utils/limits';
 
-import { createYearTable, findReachedLimit, isTotal } from './year-table';
+import { createYearTable, findReachedLimits, isTotal } from './year-table';
 
 test('keeps the entries behind the sum of each month', () => {
   const entry = (id: string, date: string, calculatedConsumption: number) =>
@@ -35,7 +35,7 @@ describe('rooms of a single resource', () => {
       meter: { id: `${room}-${name}`, name, room },
       resource: { id: 'water', name: 'Water' },
     }) as Consumption;
-  const limit = (room: string | null, values: Partial<Limit> = {}) =>
+  const limit = (room: string | undefined, values: Partial<SingleLimit> = {}) =>
     ({
       active: true,
       history: [
@@ -47,7 +47,7 @@ describe('rooms of a single resource', () => {
       resource: { id: 'water' },
       room,
       ...values,
-    }) as Limit;
+    }) as SingleLimit;
   const labels = (entries: Consumption[]) => createYearTable(entries, []).columns.map(({ label }) => label);
   const bathroomAndKitchen = [
     entry('Bathroom', 'Cold', 30),
@@ -86,28 +86,41 @@ describe('rooms of a single resource', () => {
     const entries = [entry('Bathroom', 'Cold', 60), entry('bathroom', 'Warm', 60), entry('Kitchen', 'Sink', 5)];
     const { columns } = createYearTable(entries, []);
 
-    expect(columns.filter((column) => findReachedLimit(column, [limit('BATHROOM')], 2026, 0))).toEqual([
-      expect.objectContaining({ label: 'Bathroom · Total', total: 120 }),
-    ]);
+    expect(
+      columns.filter((column) => findReachedLimits(column, [limit('BATHROOM')], 2026, 0)?.onlyRooms === false),
+    ).toEqual([expect.objectContaining({ label: 'Bathroom · Total', total: 120 })]);
   });
 
   test('compare their limit with the column that shows the whole room', () => {
-    const reached = (entries: Consumption[], limits: Limit[]) =>
+    const reached = (entries: Consumption[], limits: SingleLimit[]) =>
       createYearTable(entries, [])
-        .columns.filter((column) => findReachedLimit(column, limits, 2026, 0))
+        .columns.filter((column) => findReachedLimits(column, limits, 2026, 0)?.onlyRooms === false)
         .map(({ label }) => label);
 
     expect(reached(bathroomAndKitchen, [limit('Bathroom')])).toEqual(['Bathroom · Total']);
     expect(reached(bathroomAndKitchen, [limit('Kitchen')])).toEqual(['Kitchen · Sink']);
-    expect(reached(bathroomAndKitchen, [limit(null)])).toEqual(['Total']);
+    expect(reached(bathroomAndKitchen, [limit(undefined)])).toEqual(['Total']);
     expect(reached(bathroomAndKitchen.slice(0, 2), [limit('Bathroom')])).toEqual(['Total']);
     expect(
       reached(bathroomAndKitchen, [
-        limit(null, { active: false }),
-        limit(null, { history: [] }),
-        limit(null, { period: 'Year' }),
+        limit(undefined, { active: false }),
+        limit(undefined, { history: [] }),
+        limit(undefined, { period: 'Year' }),
       ]),
     ).toEqual([]);
+  });
+
+  test('show in the whole resource which rooms reach their limit while it does not reach its own', () => {
+    const total = createYearTable(bathroomAndKitchen, []).columns.at(-1)!;
+    const bathroom = limit('Bathroom');
+    const kitchen = limit('Kitchen', { limit: 5 });
+
+    expect(findReachedLimits(total, [bathroom, kitchen], 2026, 0)).toEqual({
+      limits: [kitchen, bathroom],
+      onlyRooms: true,
+    });
+    expect(findReachedLimits(total, [bathroom, limit(undefined)], 2026, 0)).toMatchObject({ onlyRooms: false });
+    expect(findReachedLimits(total, [bathroom], 2026, 1)).toBeUndefined();
   });
 });
 

@@ -16,7 +16,7 @@ public sealed class CreateHandler(
     TimeProvider timeProvider,
     ILogger<CreateHandler> logger)
 {
-    /// <summary>Creates a consumption limit for the active space.</summary>
+    /// <summary>Creates the limit of a resource and those of its rooms.</summary>
     /// <param name="request">The limit data.</param>
     /// <param name="cancellationToken">The request cancellation token.</param>
     /// <returns>The created limit with its current evaluation.</returns>
@@ -39,30 +39,32 @@ public sealed class CreateHandler(
             return Error.NotFound("Resource is not available in the active space");
         }
 
-        var room = await LimitRoom.ResolveAsync(dbContext, space.Id, resource.Id, request.Room, cancellationToken);
-        if (room.IsError)
+        var rooms = await RoomLimits.ResolveAsync(dbContext, space.Id, resource.Id, request.Rooms, [], cancellationToken);
+        if (rooms.IsError)
         {
-            return room.Error;
+            return rooms.Error;
         }
 
+        // The limit of the resource stands for the limits of its rooms, too.
         var exists = await dbContext.Limits.AnyAsync(
-            item => item.SpaceId == space.Id && item.ResourceId == resource.Id && item.Period == request.Period && item.Room == room.Value.Name,
+            item => item.SpaceId == space.Id && item.ResourceId == resource.Id && item.Period == request.Period,
             cancellationToken);
         if (exists)
         {
-            return Error.Conflict("A consumption limit already exists for this resource, room and period");
+            return Error.Conflict("A consumption limit already exists for this resource and period");
         }
 
         var utcNow = timeProvider.GetUtcNow().UtcDateTime;
-        var limit = Limit.Create(
-            new LimitSettings(
-                request.Name.Trim(),
-                request.Description?.Trim(),
-                request.Limit,
-                request.Period,
-                request.Active,
-                room.Value.Name),
-            resource, user, space);
+        var settings = new LimitSettings(
+            request.Name.Trim(),
+            request.Description?.Trim(),
+            request.Limit,
+            request.Period,
+            request.Active);
+        var limit = Limit.Create(settings, resource, user, space);
+        var roomLimits = rooms.Value
+            .Select(item => Limit.Create(settings with { Threshold = item.Limit, Room = item.Room }, resource, user, space))
+            .ToList();
 
         var consumptions = await dbContext.Consumptions
             .Include(item => item.Meter)
@@ -71,9 +73,12 @@ public sealed class CreateHandler(
             .AsNoTracking()
             .ToListAsync(cancellationToken);
 
-        limit.RecordOccurrence(false, LimitEvaluation.ToResponse(limit, consumptions, utcNow).IsExceeded, utcNow);
+        foreach (var item in roomLimits.Prepend(limit))
+        {
+            item.RecordOccurrence(false, LimitEvaluation.Evaluate(item, consumptions, utcNow).IsExceeded, utcNow);
+            dbContext.Limits.Add(item);
+        }
 
-        dbContext.Limits.Add(limit);
         try
         {
             await dbContext.SaveChangesAsync(cancellationToken);
@@ -85,17 +90,16 @@ public sealed class CreateHandler(
                 .AnyAsync(
                     item => item.SpaceId == space.Id
                             && item.ResourceId == resource.Id
-                            && item.Period == request.Period
-                            && item.Room == room.Value.Name,
+                            && item.Period == request.Period,
                     cancellationToken);
             if (!duplicateExists)
             {
                 throw;
             }
 
-            return Error.Conflict("A consumption limit already exists for this resource, room and period");
+            return Error.Conflict("A consumption limit already exists for this resource and period");
         }
 
-        return LimitEvaluation.ToResponse(limit, consumptions, utcNow);
+        return LimitEvaluation.ToResponse(limit, roomLimits, consumptions, utcNow);
     }
 }

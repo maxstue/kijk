@@ -98,7 +98,7 @@ export function LimitDialogs({ limit, selection, onClose }: LimitDialogsProps) {
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Edit consumption limit</DialogTitle>
-              <DialogDescription>Update the target, period or warning status.</DialogDescription>
+              <DialogDescription>Update the target, its rooms, the period or the warning status.</DialogDescription>
             </DialogHeader>
             <LimitForm initialData={limit} onClose={onClose} />
           </DialogContent>

@@ -1,4 +1,3 @@
-import type { Limit } from '@kijk/api/limits/types';
 import { buttonVariants } from '@kijk/ui/components/button';
 import { TableCell } from '@kijk/ui/components/table';
 import { Link } from '@tanstack/react-router';
@@ -10,7 +9,7 @@ import { ReadingsButton } from '@/app/consumptions/readings/button';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { formatMonthYear, getMonthFromIndex } from '@/shared/utils/months';
 
-import type { YearColumn } from './year-table';
+import type { ReachedLimits, YearColumn } from './year-table';
 
 /** Fills the cell; the row already has the usual hover color of a button. */
 const actionClassName =
@@ -24,23 +23,28 @@ interface Props {
   editable: boolean;
   /** 0-based index of the month. */
   monthIndex: number;
-  /** The monthly limit that the consumption reaches, if any. */
-  reachedLimit?: Limit;
+  /** The monthly limits that the consumption reaches, if any. */
+  reachedLimits?: ReachedLimits;
   year: number;
   /** Called with the button of an empty cell once the readings form can open. */
   onAdd: (button: HTMLElement) => void;
 }
 
 /** Consumption of a month: adds the first entry, edits the only one, or leads to the month with all of them. */
-export function YearCell({ column, editable, monthIndex, onAdd, reachedLimit, year }: Props) {
+export function YearCell({ column, editable, monthIndex, onAdd, reachedLimits, year }: Props) {
   const spaceId = useSpaceId();
   const { id, label, resource } = column;
   const entries = column.entries[monthIndex];
   const value = column.months[monthIndex]?.toLocaleString();
 
-  const limitText = reachedLimit
-    ? `Reaches the limit of ${Number(reachedLimit.limit).toLocaleString()} ${resource.unit}`
-    : undefined;
+  const limitText = reachedLimits?.limits
+    .map(({ limit, room }) => {
+      const reaches = reachedLimits.onlyRooms ? `${room} reaches` : 'Reaches';
+      return `${reaches} the limit of ${Number(limit).toLocaleString()} ${resource.unit}`;
+    })
+    .join('. ');
+  // Without the color when only a room reaches its limit, because the shown value itself does not.
+  const highlight = reachedLimits && !reachedLimits.onlyRooms && reachedClassName;
   const withLimit = (text: string) => (limitText ? `${text}. ${limitText}` : text);
   const limitIcon = limitText ? (
     <TriangleAlert aria-hidden className='size-3 shrink-0 text-amber-700 dark:text-amber-400' />
@@ -48,7 +52,7 @@ export function YearCell({ column, editable, monthIndex, onAdd, reachedLimit, ye
 
   if (!editable) {
     return (
-      <TableCell className={cn('px-4 text-right', limitText && reachedClassName)} title={limitText}>
+      <TableCell className={cn('px-4 text-right', highlight)} title={limitText}>
         <span className='inline-flex items-center gap-1.5'>
           {limitIcon}
           {value ?? <span className='text-muted-foreground'>–</span>}
@@ -79,7 +83,7 @@ export function YearCell({ column, editable, monthIndex, onAdd, reachedLimit, ye
   }
 
   return (
-    <TableCell className={cn('p-0', limitText && reachedClassName)}>
+    <TableCell className={cn('p-0', highlight)}>
       {entries.length === 1 ? (
         <Link
           aria-label={withLimit(`Edit ${name} consumption for ${period}: ${value} ${resource.unit}`)}

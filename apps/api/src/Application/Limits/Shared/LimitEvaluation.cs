@@ -30,7 +30,7 @@ internal static class LimitEvaluation
     }
 
     /// <summary>Evaluates a limit; the consumptions need their meters, which decide about the room.</summary>
-    internal static LimitResponse ToResponse(Limit limit, IEnumerable<Consumption> consumptions, DateTime utcNow)
+    internal static EvaluatedLimit Evaluate(Limit limit, IEnumerable<Consumption> consumptions, DateTime utcNow)
     {
         var (start, end) = GetPeriodRange(limit.Period, utcNow);
         var history = consumptions
@@ -47,6 +47,25 @@ internal static class LimitEvaluation
         var remainingValue = Math.Max(0, limit.Threshold - actualValue);
         var utilizationPercentage = limit.Threshold == 0 ? 0 : decimal.Round(actualValue / limit.Threshold * 100, 2);
 
+        return new EvaluatedLimit(
+            actualValue,
+            remainingValue,
+            utilizationPercentage,
+            actualValue >= limit.Threshold,
+            start,
+            end,
+            history);
+    }
+
+    /// <summary>Evaluates the limit of a resource together with the limits of its rooms.</summary>
+    internal static LimitResponse ToResponse(
+        Limit limit,
+        IEnumerable<Limit> rooms,
+        IReadOnlyCollection<Consumption> consumptions,
+        DateTime utcNow)
+    {
+        var total = Evaluate(limit, consumptions, utcNow);
+
         return new LimitResponse(
             limit.Id,
             limit.Name,
@@ -55,14 +74,38 @@ internal static class LimitEvaluation
             limit.Period,
             limit.Active,
             new LimitResourceResponse(limit.Resource.Id, limit.Resource.Name, limit.Resource.Unit.Symbol, limit.Resource.Color),
-            limit.Room,
-            actualValue,
-            remainingValue,
-            utilizationPercentage,
-            actualValue >= limit.Threshold,
-            start,
-            end,
+            total.ActualValue,
+            total.RemainingValue,
+            total.UtilizationPercentage,
+            total.IsExceeded,
+            total.PeriodStart,
+            total.PeriodEnd,
             limit.LastOccurrence,
-            history);
+            total.History,
+            rooms.OrderBy(item => item.Room, StringComparer.OrdinalIgnoreCase).Select(ToRoomResponse).ToList());
+
+        LimitRoomResponse ToRoomResponse(Limit item)
+        {
+            var room = Evaluate(item, consumptions, utcNow);
+            return new LimitRoomResponse(
+                item.Room!,
+                item.Threshold,
+                room.ActualValue,
+                room.RemainingValue,
+                room.UtilizationPercentage,
+                room.IsExceeded,
+                item.LastOccurrence,
+                room.History);
+        }
     }
+
+    /// <summary>The consumption that a single limit covers, compared with its threshold.</summary>
+    internal sealed record EvaluatedLimit(
+        decimal ActualValue,
+        decimal RemainingValue,
+        decimal UtilizationPercentage,
+        bool IsExceeded,
+        DateTime PeriodStart,
+        DateTime PeriodEnd,
+        IReadOnlyList<LimitPeriodResponse> History);
 }

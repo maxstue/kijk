@@ -60,6 +60,7 @@ function seedQueryClient(client: QueryClient) {
         utilizationPercentage: 20,
         remainingValue: 80,
         history: [],
+        rooms: [],
       },
     ]),
   );

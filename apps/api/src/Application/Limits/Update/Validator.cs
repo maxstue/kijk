@@ -1,4 +1,4 @@
-using Kijk.Domain.Entities;
+using Kijk.Application.Limits.Shared;
 using Kijk.Shared;
 
 namespace Kijk.Application.Limits.Update;
@@ -18,8 +18,7 @@ public sealed class UpdateLimitValidator : AbstractValidator<UpdateLimitRequest>
             .MaximumLength(250).WithErrorCode(ErrorCodes.ValidationError);
         RuleFor(request => request.Limit)
             .GreaterThan(0).WithErrorCode(ErrorCodes.ValidationError);
-        RuleFor(request => request.Room)
-            .MaximumLength(Meter.RoomMaximumLength).WithErrorCode(ErrorCodes.ValidationError);
+        RuleFor(request => request.Rooms).MustBeValidRoomLimits();
         RuleFor(request => request.Period)
             .IsInEnum().WithErrorCode(ErrorCodes.ValidationError);
     }

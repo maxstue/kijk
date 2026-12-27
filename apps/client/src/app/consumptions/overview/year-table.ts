@@ -1,8 +1,8 @@
-import type { Limit } from '@kijk/api/limits/types';
 import { MONTHS } from '@kijk/api/months';
 
 import { getEntryMonth } from '@/app/consumptions/helpers';
 import type { Consumption } from '@/shared/types/domain';
+import type { SingleLimit } from '@/shared/utils/limits';
 import { getMeterLabel, getRoomKey } from '@/shared/utils/meters';
 
 /** A resource, room or meter of the year table. */
@@ -102,20 +102,39 @@ export function hasSingleMeters(consumptions: Consumption[]) {
   return !createYearTable(consumptions, []).columns.every(isTotal);
 }
 
-/** The strictest active monthly limit that the column reached in the month, as evaluated by the API. */
-export function findReachedLimit(column: YearColumn, limits: Limit[], year: number, monthIndex: number) {
+/** Active monthly limits that a cell of the year table reaches. */
+export interface ReachedLimits {
+  limits: SingleLimit[];
+  /** Whether only rooms within the column reach their limits, but not the column itself. */
+  onlyRooms: boolean;
+}
+
+/**
+ * The active monthly limits that the column reached in the month, as evaluated by the API: the strictest of its own, or
+ * those of the rooms it contains.
+ */
+export function findReachedLimits(
+  column: YearColumn,
+  limits: SingleLimit[],
+  year: number,
+  monthIndex: number,
+): ReachedLimits | undefined {
   const month = `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
-  return limits
+  const reached = limits
     .filter(
       (limit) =>
         limit.active &&
         limit.period === 'Month' &&
         limit.resource.id === column.resource.id &&
-        column.scopes.includes(getRoomKey(limit.room)) &&
         limit.history.some(({ isExceeded, periodStart }) => isExceeded && periodStart.startsWith(month)),
     )
-    .toSorted((left, right) => Number(left.limit) - Number(right.limit))
-    .at(0);
+    .toSorted((left, right) => Number(left.limit) - Number(right.limit));
+  const own = reached.find((limit) => column.scopes.includes(getRoomKey(limit.room)));
+  if (own) {
+    return { limits: [own], onlyRooms: false };
+  }
+
+  return reached.length > 0 && column.scopes.includes(null) ? { limits: reached, onlyRooms: true } : undefined;
 }
 
 function createColumns(

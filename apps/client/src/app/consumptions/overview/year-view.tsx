@@ -19,12 +19,13 @@ import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
 import type { Consumption } from '@/shared/types/domain';
 import { formatChange } from '@/shared/utils/format';
+import { toSingleLimits } from '@/shared/utils/limits';
 import type { Months } from '@/shared/utils/months';
 import { getMonthFromIndex } from '@/shared/utils/months';
 
 import { YearCell } from './year-cell';
 import type { YearColumn } from './year-table';
-import { createYearTable, findReachedLimit, isTotal } from './year-table';
+import { createYearTable, findReachedLimits, isTotal } from './year-table';
 
 const monthFormatter = new Intl.DateTimeFormat(undefined, { month: 'long' });
 const monthLabels = Array.from({ length: 12 }, (_, index) => monthFormatter.format(new Date(2000, index)));
@@ -70,12 +71,15 @@ function YearTable({ consumptions, costs, onlyTotals, year }: YearTableProps) {
   const spaceId = useSpaceId();
   const { data: previousYear } = useSuspenseQuery(consumptionsOptions.listQueryOptions(spaceId, year - 1));
   const {
-    data: { items: limits },
+    data: { items },
   } = useSuspenseQuery(limitsOptions.listQueryOptions(spaceId));
+  const limits = toSingleLimits(items);
   const { byMeter, columns: allColumns } = createYearTable(consumptions, previousYear);
   const columns = onlyTotals ? allColumns.filter(isTotal) : allColumns;
-  const hasReachedLimits = columns.some((column) =>
-    column.months.some((_, index) => findReachedLimit(column, limits, year, index)),
+  const reachedLimits = columns.flatMap((column) =>
+    column.months
+      .map((_, index) => findReachedLimits(column, limits, year, index))
+      .filter((item) => item !== undefined),
   );
   const canRecord = useSpacePermission(SpacePermissions.consumptions.record);
   // The target stays set while the dialog closes, so its content does not disappear before the dialog does.
@@ -160,7 +164,7 @@ function YearTable({ consumptions, costs, onlyTotals, year }: YearTableProps) {
                       column={column}
                       editable={canRecord && !isFutureMonth(year, getMonthFromIndex(index))}
                       monthIndex={index}
-                      reachedLimit={findReachedLimit(column, limits, year, index)}
+                      reachedLimits={findReachedLimits(column, limits, year, index)}
                       year={year}
                       onAdd={(button) => openReadings(button, column, getMonthFromIndex(index))}
                     />
@@ -194,10 +198,16 @@ function YearTable({ consumptions, costs, onlyTotals, year }: YearTableProps) {
           </Table>
         </div>
       )}
-      {hasReachedLimits ? (
+      {reachedLimits.length > 0 ? (
         <p className='text-muted-foreground flex items-start gap-1.5 text-xs'>
           <TriangleAlert aria-hidden className='mt-0.5 size-3 shrink-0 text-amber-700 dark:text-amber-400' />
-          Reaches an active monthly limit. Earlier months are compared with the current limit as well.
+          <span>
+            Reaches an active monthly limit.{' '}
+            {reachedLimits.some(({ onlyRooms }) => onlyRooms)
+              ? 'Without color, only a room reaches its own limit. '
+              : null}
+            Earlier months are compared with the current limit as well.
+          </span>
         </p>
       ) : null}
       {columns.some(({ change }) => change !== undefined) ? (

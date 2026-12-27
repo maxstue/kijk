@@ -3,7 +3,7 @@ using Kijk.Shared;
 namespace Kijk.Application.Limits.Shared;
 
 /// <summary>
-/// A consumption limit together with its current evaluation data. A limit with a room covers only the meters in it.
+/// The consumption limit of a resource and the limits of its rooms, together with their current evaluation data.
 /// </summary>
 public sealed record LimitResponse(
     Guid Id,
@@ -13,13 +13,26 @@ public sealed record LimitResponse(
     Period Period,
     bool Active,
     LimitResourceResponse Resource,
-    string? Room,
     decimal ActualValue,
     decimal RemainingValue,
     decimal UtilizationPercentage,
     bool IsExceeded,
     DateTime PeriodStart,
     DateTime PeriodEnd,
+    DateTime? LastOccurrence,
+    IReadOnlyList<LimitPeriodResponse> History,
+    IReadOnlyList<LimitRoomResponse> Rooms);
+
+/// <summary>
+/// The limit of a single room, evaluated for the period of the limit it belongs to. It covers only the meters in the room.
+/// </summary>
+public sealed record LimitRoomResponse(
+    string Room,
+    decimal Limit,
+    decimal ActualValue,
+    decimal RemainingValue,
+    decimal UtilizationPercentage,
+    bool IsExceeded,
     DateTime? LastOccurrence,
     IReadOnlyList<LimitPeriodResponse> History);
 

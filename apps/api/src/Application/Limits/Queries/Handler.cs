@@ -10,7 +10,7 @@ namespace Kijk.Application.Limits.Queries;
 /// </summary>
 public sealed class QueriesHandler(IAppDbContext dbContext, CurrentUser currentUser, TimeProvider timeProvider)
 {
-    /// <summary>Searches and pages limits before evaluating their consumption.</summary>
+    /// <summary>Searches and pages the limits of resources before evaluating them and the limits of their rooms.</summary>
     /// <param name="request">Optional search, sort and page.</param>
     /// <param name="resourceId">An optional resource.</param>
     /// <param name="period">An optional recurring period.</param>
@@ -20,7 +20,7 @@ public sealed class QueriesHandler(IAppDbContext dbContext, CurrentUser currentU
         ListRequest<LimitSort> request, Guid? resourceId, Period? period, CancellationToken cancellationToken)
     {
         var query = dbContext.Limits.Include(item => item.Resource.Unit)
-            .Where(item => item.SpaceId == currentUser.ActiveSpaceId).AsNoTracking();
+            .Where(item => item.SpaceId == currentUser.ActiveSpaceId && item.Room == null).AsNoTracking();
         if (request.Search.ToContainsPattern() is { } pattern)
         {
             query = query.Where(item => EF.Functions.ILike(item.Name, pattern, PagingExtensions.LikeEscape)
@@ -44,9 +44,15 @@ public sealed class QueriesHandler(IAppDbContext dbContext, CurrentUser currentU
             _ => query.OrderBy(item => item.Resource.Name, request.Descending).ThenBy(item => item.Period)
         };
         var page = await ordered.ThenBy(item => item.Id).ToPageAsync(request.Page, request.PageSize, cancellationToken);
-        var consumptions = await GetRelevantConsumptionsAsync(page.Items.Select(item => item.ResourceId), cancellationToken);
+        var resourceIds = page.Items.Select(item => item.ResourceId).Distinct().ToList();
+        var rooms = await dbContext.Limits
+            .Where(item => item.SpaceId == currentUser.ActiveSpaceId && item.Room != null && resourceIds.Contains(item.ResourceId))
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+        var roomsByLimit = rooms.ToLookup(item => (item.ResourceId, item.Period));
+        var consumptions = await GetRelevantConsumptionsAsync(resourceIds, cancellationToken);
         var utcNow = timeProvider.GetUtcNow().UtcDateTime;
-        return page.Map(limit => LimitEvaluation.ToResponse(limit, consumptions, utcNow));
+        return page.Map(limit => LimitEvaluation.ToResponse(limit, roomsByLimit[(limit.ResourceId, limit.Period)], consumptions, utcNow));
     }
 
     /// <summary>Gets a limit of the active space with its current evaluation.</summary>
@@ -58,22 +64,22 @@ public sealed class QueriesHandler(IAppDbContext dbContext, CurrentUser currentU
         var limit = await dbContext.Limits
             .Include(item => item.Resource.Unit)
             .AsNoTracking()
-            .FirstOrDefaultAsync(item => item.Id == id && item.SpaceId == currentUser.ActiveSpaceId, cancellationToken);
+            .FirstOrDefaultAsync(item => item.Id == id && item.SpaceId == currentUser.ActiveSpaceId && item.Room == null, cancellationToken);
         if (limit is null)
         {
             return Error.NotFound("Consumption limit could not be found");
         }
 
+        var rooms = await dbContext.Limits.RoomsOf(limit).AsNoTracking().ToListAsync(cancellationToken);
         var consumptions = await GetRelevantConsumptionsAsync([limit.ResourceId], cancellationToken);
-        return LimitEvaluation.ToResponse(limit, consumptions, timeProvider.GetUtcNow().UtcDateTime);
+        return LimitEvaluation.ToResponse(limit, rooms, consumptions, timeProvider.GetUtcNow().UtcDateTime);
     }
 
     private async Task<List<Domain.Entities.Consumption>> GetRelevantConsumptionsAsync(
-        IEnumerable<Guid> resourceIds,
+        List<Guid> resourceIds,
         CancellationToken cancellationToken)
     {
-        var ids = resourceIds.Distinct().ToList();
-        if (ids.Count == 0)
+        if (resourceIds.Count == 0)
         {
             return [];
         }
@@ -81,7 +87,7 @@ public sealed class QueriesHandler(IAppDbContext dbContext, CurrentUser currentU
         return await dbContext.Consumptions
             .Include(item => item.Meter)
             .Where(item => item.SpaceId == currentUser.ActiveSpaceId
-                           && ids.Contains(item.ResourceId))
+                           && resourceIds.Contains(item.ResourceId))
             .AsNoTracking()
             .ToListAsync(cancellationToken);
     }
