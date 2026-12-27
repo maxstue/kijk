@@ -63,6 +63,8 @@ test('warns only about limits that cover the room of the meter', async () => {
   await kitchen.unmount();
 
   const bathroom = await renderWarning({ room: 'bathroom' });
+  // The pointer may still rest where the icon appears, which does not count as hovering.
+  await bathroom.getByText('Entry').hover();
   await bathroom.getByRole('img', { name: 'Limit(s) exceeded' }).hover();
   await expect.element(bathroom.getByText(/125 of 100 kWh used in Bathroom this month\./)).toBeVisible();
 });
