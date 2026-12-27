@@ -56,3 +56,8 @@ public sealed record LimitPeriodResponse(
 /// The resource governed by a consumption limit.
 /// </summary>
 public sealed record LimitResourceResponse(Guid Id, string Name, string Unit, string Color);
+
+/// <summary>The limit of a single room within the limit of a resource.</summary>
+/// <param name="Room">The room as written on the meters of the resource.</param>
+/// <param name="Limit">The amount that the meters in the room should not exceed within the period.</param>
+public sealed record RoomLimitRequest(string Room, decimal Limit);

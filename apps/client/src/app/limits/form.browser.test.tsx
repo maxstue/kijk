@@ -51,7 +51,7 @@ test('fills the total with the sum of the rooms until it is changed', async () =
   ]);
 });
 
-test('removes the limit of an emptied room and keeps a room without meters', async () => {
+test('keeps the saved total when a room is emptied, and a room without meters', async () => {
   const limit = {
     active: true,
     id: 'limit',
@@ -72,11 +72,11 @@ test('removes the limit of an emptied room and keeps a room without meters', asy
   await expect.element(screen.getByText('Limit must be greater than zero')).toBeVisible();
   await screen.getByRole('textbox', { name: 'Bathroom' }).fill('');
   await expect.element(screen.getByRole('textbox', { name: 'Bathroom' })).toHaveValue('');
-  await expect.element(screen.getByRole('textbox', { name: 'Total' })).toHaveValue('1200');
+  await expect.element(screen.getByRole('textbox', { name: 'Total' })).toHaveValue('4700');
   await screen.getByRole('button', { name: 'Update limit' }).click();
 
   await expect.poll(() => onClose.mock.calls.length).toBe(1);
-  expect(bodies).toEqual([expect.objectContaining({ limit: 1200, rooms: [{ limit: 1200, room: 'Spa' }] })]);
+  expect(bodies).toEqual([expect.objectContaining({ limit: 4700, rooms: [{ limit: 1200, room: 'Spa' }] })]);
 });
 
 async function renderForm(initialData?: Limit) {

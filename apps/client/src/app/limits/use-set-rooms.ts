@@ -3,16 +3,16 @@ import { useFormContext } from 'react-hook-form';
 import { sumRooms } from '@/app/limits/helpers';
 import type { LimitFormValues } from '@/app/limits/schemas';
 
-/** Changes the rooms of the form. The total follows their sum until it is changed to something else. */
+/** Changes the rooms of the form. A new limit is prefilled with their sum until its total is entered by hand. */
 export function useSetRooms() {
-  const { formState, getValues, setValue } = useFormContext<LimitFormValues>();
-  const options = { shouldDirty: true, shouldValidate: formState.isSubmitted };
+  const { formState, setValue } = useFormContext<LimitFormValues>();
+  const { defaultValues, dirtyFields, isSubmitted } = formState;
+  const isPrefilled = Number.isNaN(defaultValues?.limit) && !dirtyFields.limit;
 
   return (rooms: LimitFormValues['rooms']) => {
-    const { limit, rooms: previousRooms } = getValues();
-    setValue('rooms', rooms, options);
-    if (Number.isNaN(limit) || limit === sumRooms(previousRooms)) {
-      setValue('limit', sumRooms(rooms) || Number.NaN, options);
+    setValue('rooms', rooms, { shouldDirty: true, shouldValidate: isSubmitted });
+    if (isPrefilled) {
+      setValue('limit', sumRooms(rooms) || Number.NaN, { shouldValidate: isSubmitted });
     }
   };
 }

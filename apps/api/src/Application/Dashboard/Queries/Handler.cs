@@ -121,7 +121,8 @@ public sealed class QueriesHandler(IAppDbContext dbContext, CurrentUser currentU
         var end = start.AddYears(1);
         var limits = await dbContext.Limits.Include(item => item.Resource.Unit)
             .Where(item => item.SpaceId == currentUser.ActiveSpaceId && item.Active)
-            .OrderBy(item => item.Name).ThenBy(item => item.Room != null).ThenBy(item => item.Room).AsNoTracking().ToListAsync(cancellationToken);
+            .OrderBy(item => item.Name).ThenBy(item => item.ResourceId).ThenBy(item => item.Period)
+            .ThenBy(item => item.Room != null).ThenBy(item => item.Room).AsNoTracking().ToListAsync(cancellationToken);
         var consumptions = await dbContext.Consumptions.Include(item => item.Meter)
             .Where(item => item.SpaceId == currentUser.ActiveSpaceId && item.Date >= start && item.Date < end)
             .AsNoTracking().ToListAsync(cancellationToken);

@@ -1,6 +1,7 @@
 import * as resourcesOptions from '@kijk/api/resources/options';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@kijk/ui/components/input-group';
 import { useSuspenseQuery } from '@tanstack/react-query';
+import { cn } from 'cn';
 import { useFormContext, useWatch } from 'react-hook-form';
 
 import { sumRooms } from '@/app/limits/helpers';
@@ -42,7 +43,7 @@ export function AmountFields() {
           />
         ))}
       </div>
-      <p className='text-muted-foreground text-sm'>
+      <p className={cn('text-muted-foreground text-sm', used > limit && 'text-amber-700 dark:text-amber-400')}>
         {used > 0 && limit > 0
           ? `Rooms use ${used.toLocaleString()} of ${limit.toLocaleString()}${unit ? ` ${unit}` : ''}. `
           : null}

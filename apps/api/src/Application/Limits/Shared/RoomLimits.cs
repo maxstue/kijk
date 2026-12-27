@@ -4,11 +4,6 @@ using Kijk.Shared;
 
 namespace Kijk.Application.Limits.Shared;
 
-/// <summary>The limit of a single room within the limit of a resource.</summary>
-/// <param name="Room">The room as written on the meters of the resource.</param>
-/// <param name="Limit">The amount that the meters in the room should not exceed within the period.</param>
-public sealed record RoomLimitRequest(string Room, decimal Limit);
-
 /// <summary>Limits of rooms are stored like the limit of their resource, with the same resource and period and a room.</summary>
 internal static class RoomLimits
 {
@@ -62,16 +57,4 @@ internal static class RoomLimits
 
         return result;
     }
-
-    /// <summary>Requires every room to have a name, a positive limit and no second limit.</summary>
-    internal static void MustBeValidRoomLimits<T>(this IRuleBuilderInitial<T, IReadOnlyList<RoomLimitRequest>?> rule) =>
-        rule
-            .Must(rooms => rooms is null || rooms.All(item =>
-                !string.IsNullOrWhiteSpace(item.Room) && item.Room.Length <= Meter.RoomMaximumLength && item.Limit > 0))
-            .WithMessage("Every room needs a name and a limit greater than zero")
-            .WithErrorCode(ErrorCodes.ValidationError)
-            .Must(rooms => rooms is null
-                || rooms.DistinctBy(item => item.Room?.Trim(), StringComparer.OrdinalIgnoreCase).Count() == rooms.Count)
-            .WithMessage("Every room can only have one limit")
-            .WithErrorCode(ErrorCodes.ValidationError);
 }

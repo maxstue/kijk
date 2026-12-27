@@ -134,10 +134,8 @@ function LimitUsage({ limit }: LimitDetailsProps) {
 
 function TotalUsage({ limit }: LimitDetailsProps) {
   const percentage = Number(limit.utilizationPercentage);
-  // The history omits periods without readings; their consumption is unknown, not zero.
-  const hasReadings = limit.history?.some((period) => period.periodStart === limit.periodStart);
 
-  if (!hasReadings) {
+  if (!hasReadings(limit.history, limit.periodStart)) {
     return (
       <div className='flex min-w-0 flex-col gap-2'>
         <p className='text-muted-foreground text-sm tabular-nums'>
@@ -169,18 +167,20 @@ function TotalUsage({ limit }: LimitDetailsProps) {
   );
 }
 
-function RoomUsages({ limit: { active, name, resource, rooms } }: LimitDetailsProps) {
+function RoomUsages({ limit: { active, name, periodStart, resource, rooms } }: LimitDetailsProps) {
   return (
     <ul aria-label={`Rooms of ${name}`} className='flex flex-col gap-3 border-l pl-3'>
-      {rooms.map(({ actualValue, isExceeded, limit, room, utilizationPercentage }) => (
+      {rooms.map(({ actualValue, history, isExceeded, limit, room, utilizationPercentage }) => (
         <li key={room} className='flex min-w-0 flex-col gap-1.5'>
           <p className='flex justify-between gap-3 text-xs tabular-nums'>
             <span className='truncate' title={room}>
               {room}
             </span>
             <span className='text-muted-foreground shrink-0'>
-              <span className='text-foreground font-medium'>{Number(actualValue).toLocaleString()}</span> /{' '}
-              {Number(limit).toLocaleString()} {resource.unit}
+              <span className='text-foreground font-medium'>
+                {hasReadings(history, periodStart) ? Number(actualValue).toLocaleString() : '–'}
+              </span>{' '}
+              / {Number(limit).toLocaleString()} {resource.unit}
             </span>
           </p>
           <LimitProgress
@@ -208,4 +208,9 @@ function LimitProgress({ isReached, label, percentage }: LimitProgressProps) {
       className={cn(isReached && '[&_[data-slot=progress-indicator]]:bg-destructive')}
     />
   );
+}
+
+/** The history omits periods without readings; their consumption is unknown, not zero. */
+function hasReadings(history: Limit['history'], periodStart: string) {
+  return history.some((period) => period.periodStart === periodStart);
 }

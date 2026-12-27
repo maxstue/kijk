@@ -18,7 +18,8 @@ public sealed class UpdateLimitValidator : AbstractValidator<UpdateLimitRequest>
             .MaximumLength(250).WithErrorCode(ErrorCodes.ValidationError);
         RuleFor(request => request.Limit)
             .GreaterThan(0).WithErrorCode(ErrorCodes.ValidationError);
-        RuleFor(request => request.Rooms).MustBeValidRoomLimits();
+        RuleFor(request => request.Rooms!)
+            .SetValidator(new RoomLimitsValidator());
         RuleFor(request => request.Period)
             .IsInEnum().WithErrorCode(ErrorCodes.ValidationError);
     }

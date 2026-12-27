@@ -121,6 +121,8 @@ public partial class ConsumptionWorkflowTests
         await Assert.That(IsValid(new("Bathroom", 1m), new(" bathroom", 1m))).IsFalse();
         await Assert.That(IsValid(new RoomLimitRequest("Bathroom", 0m))).IsFalse();
         await Assert.That(IsValid(new RoomLimitRequest(" ", 1m))).IsFalse();
+        await Assert.That(IsValid((RoomLimitRequest)null!)).IsFalse();
+        await Assert.That(IsValid()).IsTrue();
     }
 
     [Test]

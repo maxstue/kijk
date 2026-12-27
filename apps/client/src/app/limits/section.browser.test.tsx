@@ -59,7 +59,14 @@ test('tells a period without readings from one without consumption', async () =>
 test('shows the rooms below their limit and which one has reached it', async () => {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
   const periodStart = '2026-12-01T00:00:00Z';
-  const room = { actualValue: 900, isExceeded: false, limit: 1200, room: 'Kitchen', utilizationPercentage: 75 };
+  const room = {
+    actualValue: 900,
+    history: [{ periodStart, actualValue: 900 }],
+    isExceeded: false,
+    limit: 1200,
+    room: 'Kitchen',
+    utilizationPercentage: 75,
+  };
   client.setQueryData(queryKeys.resources.list('space'), listPage([]));
   client.setQueryData(queryKeys.users.me, { user: { spaces: [{ id: 'space', role: { permissions: [] } }] } });
   client.setQueryData(
@@ -87,6 +94,7 @@ test('shows the rooms below their limit and which one has reached it', async () 
             utilizationPercentage: 105.71,
           },
           room,
+          { ...room, actualValue: 0, history: [], room: 'Laundry', utilizationPercentage: 0 },
         ],
         utilizationPercentage: 97.87,
       },
@@ -101,6 +109,7 @@ test('shows the rooms below their limit and which one has reached it', async () 
   const rooms = screen.getByRole('list', { name: 'Rooms of Water budget' }).getByRole('listitem');
   await expect.element(rooms.nth(0)).toMatchTextContent(/^Bathroom3,700 \/ 3,500 l/);
   await expect.element(rooms.nth(1)).toMatchTextContent(/^Kitchen900 \/ 1,200 l/);
+  await expect.element(rooms.nth(2)).toMatchTextContent(/^Laundry– \/ 1,200 l/);
   await expect.element(screen.getByText('Bathroom reached')).toBeVisible();
   await screen.unmount();
   client.clear();
@@ -218,6 +227,7 @@ test.each([
         limit: 100,
         utilizationPercentage: 0,
         remainingValue: 100,
+        history: [],
       },
     ]),
   );
@@ -301,6 +311,7 @@ test('deleting a limit requires confirmation and refreshes the list after a 204 
         limit: 100,
         utilizationPercentage: 0,
         remainingValue: 100,
+        history: [],
       },
     ]),
   );

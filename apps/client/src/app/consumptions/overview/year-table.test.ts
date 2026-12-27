@@ -100,7 +100,6 @@ describe('rooms of a single resource', () => {
     expect(reached(bathroomAndKitchen, [limit('Bathroom')])).toEqual(['Bathroom · Total']);
     expect(reached(bathroomAndKitchen, [limit('Kitchen')])).toEqual(['Kitchen · Sink']);
     expect(reached(bathroomAndKitchen, [limit(undefined)])).toEqual(['Total']);
-    expect(reached(bathroomAndKitchen.slice(0, 2), [limit('Bathroom')])).toEqual(['Total']);
     expect(
       reached(bathroomAndKitchen, [
         limit(undefined, { active: false }),
@@ -121,6 +120,10 @@ describe('rooms of a single resource', () => {
     });
     expect(findReachedLimits(total, [bathroom, limit(undefined)], 2026, 0)).toMatchObject({ onlyRooms: false });
     expect(findReachedLimits(total, [bathroom], 2026, 1)).toBeUndefined();
+
+    // The limit of a room stays one, even if the resource has no other room.
+    const onlyBathroom = createYearTable(bathroomAndKitchen.slice(0, 2), []).columns.at(-1)!;
+    expect(findReachedLimits(onlyBathroom, [bathroom], 2026, 0)).toMatchObject({ onlyRooms: true });
   });
 });
 
