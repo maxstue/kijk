@@ -1,10 +1,11 @@
+import type { ConsumptionReference } from '@kijk/api/consumptions/types';
 import * as resourcesOptions from '@kijk/api/resources/options';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@kijk/ui/components/input-group';
 import { ToggleGroup, ToggleGroupItem } from '@kijk/ui/components/toggle-group';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useFormContext, useWatch } from 'react-hook-form';
 
-import { findReadingBefore } from '@/app/consumptions/helpers';
+import { findReference } from '@/app/consumptions/helpers';
 import { calculateReadingConsumption } from '@/app/consumptions/readings/helpers';
 import type { ConsumptionUpdateFormSchema } from '@/app/consumptions/schemas';
 import { UnusualAmountHint } from '@/app/consumptions/unusual-amount-hint';
@@ -16,24 +17,25 @@ import { ValueTypes } from '@/shared/types/domain';
 import { formatEntryDate } from '@/shared/utils/format';
 
 interface Props {
-  /** All entries of the space, newest first. */
-  consumptions: Consumption[];
   /** The entry as it was saved. */
   entry: Consumption;
+  /** What the entry is compared with; missing until it is loaded. */
+  references?: ConsumptionReference[];
 }
 
 /** Entry type and value, with the previous reading and the resulting consumption. */
-export function ValueField({ consumptions, entry }: Props) {
+export function ValueField({ entry, references }: Props) {
   const spaceId = useSpaceId();
   const { clearErrors, control, setValue } = useFormContext<ConsumptionUpdateFormSchema>();
-  const [date, meterId, resourceId, startsNewMeterSegment, value, valueType = ValueTypes.ABSOLUTE] = useWatch({
+  const [meterId, resourceId, startsNewMeterSegment, value, valueType = ValueTypes.ABSOLUTE] = useWatch({
     control,
-    name: ['date', 'meterId', 'resourceId', 'startsNewMeterSegment', 'value', 'valueType'],
+    name: ['meterId', 'resourceId', 'startsNewMeterSegment', 'value', 'valueType'],
   });
   const { data: resources } = useSuspenseQuery(resourcesOptions.listQueryOptions(spaceId));
   const unit = resources.items.find((item) => item.id === resourceId)?.unit ?? '';
-  const previousEntry = findReadingBefore(consumptions, entry, date, meterId);
-  const previous = previousEntry ? Number(previousEntry.calculatedMeterReading) : undefined;
+  const reference = findReference(references, meterId);
+  const previousReading = reference?.previousReading;
+  const previous = previousReading ? Number(previousReading.value) : undefined;
   const isReading = valueType === ValueTypes.ABSOLUTE;
 
   const consumption =
@@ -42,10 +44,10 @@ export function ValueField({ consumptions, entry }: Props) {
       : calculateReadingConsumption({ replaced: false, value, valueType }, previous);
 
   let hint = 'The consumed amount, not the number on the meter.';
-  if (isReading && (startsNewMeterSegment || !previousEntry)) {
-    hint = 'This reading is the starting point.';
-  } else if (isReading && previousEntry && previous !== undefined) {
-    hint = `Last ${previous.toLocaleString()} ${unit} · ${formatEntryDate(previousEntry.date)}`;
+  if (isReading && (startsNewMeterSegment || !previousReading)) {
+    hint = startsNewMeterSegment || references ? 'This reading is the starting point.' : 'Last reading –';
+  } else if (isReading && previousReading && previous !== undefined) {
+    hint = `Last ${previous.toLocaleString()} ${unit} · ${formatEntryDate(previousReading.date)}`;
     if (consumption !== undefined) {
       hint += ` · Consumption ${consumption.toLocaleString()} ${unit}`;
     }
@@ -104,14 +106,7 @@ export function ValueField({ consumptions, entry }: Props) {
             </InputGroup>
             <FormDescription aria-live='polite'>{hint}</FormDescription>
             {fieldState.error ? <FormMessage /> : null}
-            <UnusualAmountHint
-              amount={consumption}
-              consumptions={consumptions}
-              date={date}
-              entryId={entry.id}
-              meterId={meterId}
-              unit={unit}
-            />
+            <UnusualAmountHint amount={consumption} expectedMaximum={reference?.expectedMaximum} unit={unit} />
           </FormItem>
         )}
       />

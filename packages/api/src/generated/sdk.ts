@@ -53,6 +53,8 @@ import type {
   ConsumptionsListResponses,
   ConsumptionsRecordReadingsOptions,
   ConsumptionsRecordReadingsResponses,
+  ConsumptionsReferencesOptions,
+  ConsumptionsReferencesResponses,
   ConsumptionsStatisticsOptions,
   ConsumptionsStatisticsResponses,
   ConsumptionsUpdateOptions,
@@ -755,6 +757,28 @@ export function consumptionsList<ThrowOnError extends boolean = true>(
     apiClient<ConsumptionsListResponses, ThrowOnError>({
       method: 'GET',
       url: '/api/spaces/{spaceId}/consumptions',
+      security: [securitySchemes.Bearer],
+      ...config,
+      throwOnError: resolveThrowOnError(config.throwOnError, true),
+    }),
+    resolveThrowOnError(config.throwOnError, true),
+  );
+}
+
+/**
+ * `GET /api/spaces/{spaceId}/consumptions/references`
+ *
+ * @summary Gets what a new or edited entry of each meter is compared with
+ */
+export function consumptionsReferences<ThrowOnError extends boolean = true>(
+  options: Options<ConsumptionsReferencesOptions, ThrowOnError>,
+): Promise<UnwrappedResult<ConsumptionsReferencesResponses, ThrowOnError>> {
+  const { client: apiClient = client, ...config } = options;
+
+  return unwrapResult(
+    apiClient<ConsumptionsReferencesResponses, ThrowOnError>({
+      method: 'GET',
+      url: '/api/spaces/{spaceId}/consumptions/references',
       security: [securitySchemes.Bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),

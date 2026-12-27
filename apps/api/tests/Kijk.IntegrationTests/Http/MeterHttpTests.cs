@@ -1,5 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Kijk.Application.Consumptions.RecordReadings;
+using Kijk.Application.Consumptions.References;
+using Kijk.Application.Consumptions.Shared;
 using Kijk.Application.Meters.Create;
 using Kijk.Application.Meters.Shared;
 using Kijk.Application.Meters.Update;
@@ -60,6 +65,31 @@ public class MeterHttpTests
         await AssertStatusAsync(HttpStatusCode.OK, host.Client.GetAsync(url));
         await AssertStatusAsync(HttpStatusCode.Forbidden, host.Client.PostAsJsonAsync(url, new CreateMeterRequest(resource.Id, "Cold", null)));
         await AssertStatusAsync(HttpStatusCode.Forbidden, host.Client.PutAsJsonAsync($"{url}/{Guid.NewGuid()}", new UpdateMeterRequest("Cold", null, false)));
+    }
+
+    [Test]
+    public async Task ReferencesCompareNewAndEditedEntriesWithTheReadingBefore()
+    {
+        var (space, resource) = await SeedAsync("Admin");
+        await using var host = await SpaceApiHost.StartAsync("actor-auth");
+        var url = $"/api/spaces/{space.Id}/consumptions";
+        var json = new JsonSerializerOptions(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
+        await RecordAsync(new DateTime(2025, 12, 31, 0, 0, 0, DateTimeKind.Utc), 100m);
+        var entry = await RecordAsync(new DateTime(2026, 1, 31, 0, 0, 0, DateTimeKind.Utc), 130m);
+
+        var added = await host.Client.GetFromJsonAsync<List<ConsumptionReferenceResponse>>($"{url}/references?date=2026-02-28", json);
+        var edited = await host.Client.GetFromJsonAsync<List<ConsumptionReferenceResponse>>($"{url}/references?date=2026-01-31&entryId={entry.Id}", json);
+
+        await Assert.That(added!.Single().PreviousReading?.Value).IsEqualTo(130m);
+        await Assert.That(edited!.Single().PreviousReading?.Value).IsEqualTo(100m);
+        await AssertStatusAsync(HttpStatusCode.BadRequest, host.Client.GetAsync($"{url}/references"));
+        await AssertStatusAsync(HttpStatusCode.NotFound, host.Client.GetAsync($"{url}/references?date=2026-01-31&entryId={Guid.NewGuid()}"));
+
+        async Task<ConsumptionResponse> RecordAsync(DateTime date, decimal value)
+        {
+            using var response = await host.Client.PostAsJsonAsync($"{url}/readings", new RecordReadingsRequest(date, [new MeterReadingRequest(resource.Id, value)]), json);
+            return (await response.Content.ReadFromJsonAsync<List<ConsumptionResponse>>(json))!.Single();
+        }
     }
 
     private static async Task AssertStatusAsync(HttpStatusCode expected, Task<HttpResponseMessage> request)

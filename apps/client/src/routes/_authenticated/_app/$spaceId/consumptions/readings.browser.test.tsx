@@ -1,3 +1,4 @@
+import type { ConsumptionReference } from '@kijk/api/consumptions/types';
 import { queryKeys } from '@kijk/api/query-keys';
 import { SpacePermissions } from '@kijk/api/spaces/permissions';
 import type { QueryClient } from '@tanstack/react-query';
@@ -28,13 +29,15 @@ const meters = [
   { id: warmId, resourceId: waterId, name: 'Warm', room: 'Bathroom', isArchived: false },
   { id: powerMeterId, resourceId: powerId, name: null, room: null, isArchived: false },
 ];
-const lastReading = (meterId: string, calculatedMeterReading: number) => ({
-  id: meterId,
-  meter: { id: meterId },
-  date: '2025-12-31T00:00:00Z',
-  calculatedMeterReading,
+const reference = (meterId: string, value: number): ConsumptionReference => ({
+  meterId,
+  latestValueType: 'Absolute',
+  previousReading: { value, date: '2025-12-31T00:00:00Z' },
+  expectedMaximum: null,
 });
-const consumptions = [lastReading(coldId, 600), lastReading(warmId, 8000), lastReading(powerMeterId, 500)];
+const references = [reference(coldId, 600), reference(warmId, 8000), reference(powerMeterId, 500)];
+/** References for the date the page starts with. */
+const referencesKey = queryKeys.consumptions.references('space', '2026-01-31');
 
 function seedQueryClient(client: QueryClient) {
   client.setQueryData(queryKeys.users.me, {
@@ -44,7 +47,7 @@ function seedQueryClient(client: QueryClient) {
       spaces: [{ id: 'space', isPersonal: true, role: { permissions: [SpacePermissions.consumptions.record] } }],
     },
   });
-  client.setQueryData(queryKeys.consumptions.by('space'), consumptions);
+  client.setQueryData(referencesKey, references);
   client.setQueryData(queryKeys.meters.all('space'), meters);
   client.setQueryData(queryKeys.resources.list('space'), listPage(resources));
 }
@@ -59,7 +62,7 @@ const renderPage = (seed = seedQueryClient, period = 'month=january&year=2026') 
 test('saves the filled meters together and returns to the month of the readings', async () => {
   const bodies: unknown[] = [];
   worker.use(
-    http.get(`${api}/consumptions`, () => HttpResponse.json(consumptions)),
+    http.get(`${api}/consumptions/references`, () => HttpResponse.json(references)),
     http.get(`${api}/meters`, () => HttpResponse.json(meters)),
     http.post(`${api}/consumptions/readings`, async ({ request }) => {
       bodies.push(await request.json());
@@ -137,7 +140,7 @@ test('rejects a reading below the last one unless the meter was replaced', async
 test('saves a description with the reading and asks for a value first', async () => {
   const bodies: unknown[] = [];
   worker.use(
-    http.get(`${api}/consumptions`, () => HttpResponse.json(consumptions)),
+    http.get(`${api}/consumptions/references`, () => HttpResponse.json(references)),
     http.get(`${api}/meters`, () => HttpResponse.json(meters)),
     http.post(`${api}/consumptions/readings`, async ({ request }) => {
       bodies.push(await request.json());
@@ -176,9 +179,9 @@ test('saves a description with the reading and asks for a value first', async ()
 test('records the consumed amount without a meter reading', async () => {
   const bodies: unknown[] = [];
   // The latest entry of the warm meter is an amount, so its row starts with one.
-  const entries = [{ ...lastReading(warmId, 8020), valueType: 'Relative' }, ...consumptions];
+  const changed = [{ ...reference(warmId, 8020), latestValueType: 'Relative' }, reference(coldId, 600)];
   worker.use(
-    http.get(`${api}/consumptions`, () => HttpResponse.json(entries)),
+    http.get(`${api}/consumptions/references`, () => HttpResponse.json(changed)),
     http.get(`${api}/meters`, () => HttpResponse.json(meters)),
     http.post(`${api}/consumptions/readings`, async ({ request }) => {
       bodies.push(await request.json());
@@ -187,7 +190,7 @@ test('records the consumed amount without a meter reading', async () => {
   );
   const { router, screen } = await renderPage((client) => {
     seedQueryClient(client);
-    client.setQueryData(queryKeys.consumptions.by('space'), entries);
+    client.setQueryData(referencesKey, changed);
   });
   const bathroom = screen.getByRole('region', { name: 'Bathroom' });
 
@@ -212,14 +215,11 @@ test('records the consumed amount without a meter reading', async () => {
 
 test('points out an unusually high consumption but still saves it', async () => {
   const bodies: unknown[] = [];
-  const entries = [400, 300, 200, 100].map((calculatedMeterReading, index) => ({
-    ...lastReading(powerMeterId, calculatedMeterReading),
-    id: `power-${index}`,
-    date: `2025-${String(12 - index).padStart(2, '0')}-28T00:00:00Z`,
-    calculatedConsumption: 100,
-  }));
+  const changed = [
+    { ...reference(powerMeterId, 400), expectedMaximum: { amount: 113.33, days: 34, unusualAbove: 226.67 } },
+  ];
   worker.use(
-    http.get(`${api}/consumptions`, () => HttpResponse.json(entries)),
+    http.get(`${api}/consumptions/references`, () => HttpResponse.json(changed)),
     http.get(`${api}/meters`, () => HttpResponse.json(meters)),
     http.post(`${api}/consumptions/readings`, async ({ request }) => {
       bodies.push(await request.json());
@@ -228,7 +228,7 @@ test('points out an unusually high consumption but still saves it', async () => 
   );
   const { router, screen } = await renderPage((client) => {
     seedQueryClient(client);
-    client.setQueryData(queryKeys.consumptions.by('space'), entries);
+    client.setQueryData(referencesKey, changed);
   });
   const reading = screen.getByRole('textbox', { name: 'Electricity' });
 
@@ -305,11 +305,45 @@ test('loads outdated meters again before the rows are built', async () => {
 test('starts with today when the selected month is in the future', async () => {
   vi.useFakeTimers({ now: new Date(2026, 10, 12, 9), toFake: ['Date'] });
   onTestFinished(() => void vi.useRealTimers());
+  worker.use(http.get(`${api}/consumptions/references`, () => HttpResponse.json(references)));
   const { screen } = await renderPage(undefined, 'month=december&year=2026');
   await expect.element(screen.getByRole('button', { name: 'Nov 12, 2026' })).toBeVisible();
 });
 
+test('compares the entered values with the readings before another day', async () => {
+  const days: Array<string | null> = [];
+  worker.use(
+    http.get(`${api}/consumptions/references`, ({ request }) => {
+      days.push(new URL(request.url).searchParams.get('date'));
+      // The first try fails; the entered values have to stay.
+      return days.length === 1
+        ? HttpResponse.json({ title: 'Error', status: 500 }, { status: 500 })
+        : HttpResponse.json([reference(powerMeterId, 450)]);
+    }),
+  );
+  const { screen } = await renderPage();
+  const reading = screen.getByRole('textbox', { name: 'Electricity' });
+  await reading.fill('480');
+  await screen.getByRole('button', { name: 'Jan 31, 2026' }).click();
+  await screen.getByRole('button', { name: /previous month/i }).click();
+  await screen.getByRole('button', { name: /December 15th, 2025/ }).click();
+  await userEvent.keyboard('{Escape}');
+
+  await expect.element(screen.getByRole('alert')).toMatchTextContent(/last readings could not be loaded/);
+  await screen.getByRole('button', { name: 'Try again' }).click();
+
+  await expect.element(screen.getByText('+30 kWh')).toBeVisible();
+  await expect.element(screen.getByRole('alert')).not.toBeInTheDocument();
+  await expect.element(reading).toHaveValue('480');
+  await expect.element(screen.getByRole('button', { name: 'Save entry' })).toBeEnabled();
+  await reading.fill('440');
+  await screen.getByRole('button', { name: 'Save entry' }).click();
+  await expect.element(screen.getByText('Must be at least 450, the last reading')).toBeVisible();
+  expect(days).toEqual(['2025-12-15', '2025-12-15']);
+});
+
 test('a replacement can be undone after choosing a day before the first reading', async () => {
+  worker.use(http.get(`${api}/consumptions/references`, () => HttpResponse.json([])));
   const { screen } = await renderPage();
   const power = screen.getByRole('region', { name: 'Without a room' });
   await power.getByRole('button', { name: 'Options for Electricity' }).click();

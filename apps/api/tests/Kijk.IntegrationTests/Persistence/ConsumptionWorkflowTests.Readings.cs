@@ -1,5 +1,6 @@
 using Kijk.Application.Consumptions.List;
 using Kijk.Application.Consumptions.RecordReadings;
+using Kijk.Application.Consumptions.References;
 using Kijk.Application.Consumptions.Shared;
 using Kijk.Application.Consumptions.Update;
 using Kijk.Domain.Entities;
@@ -60,6 +61,38 @@ public partial class ConsumptionWorkflowTests
         await Assert.That(unclear.Error.Description).StartsWith($"{fixture.Resource.Name}: ");
         await using var verification = PostgreSqlTestDatabase.CreateDbContext();
         await Assert.That(await verification.Consumptions.CountAsync()).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task ReferencesContainThePreviousReadingOfEachMeterInTheSpace()
+    {
+        await using var dbContext = PostgreSqlTestDatabase.CreateDbContext();
+        var fixture = await CreateFixtureAsync(dbContext);
+        var warm = Meter.Create(fixture.Space, fixture.Resource, "Warm");
+        var cold = Meter.Create(fixture.Space, fixture.Resource, "Cold");
+        var unused = Meter.Create(fixture.Space, fixture.Resource, "Unused");
+        dbContext.AddRange(warm, cold, unused);
+        await dbContext.SaveChangesAsync();
+        await RecordReadingAsync(dbContext, fixture, 100m, UtcDate(2025, 12, 31), warm.Id);
+        var edited = await RecordReadingAsync(dbContext, fixture, 130m, UtcDate(2026, 1, 31), warm.Id);
+        await RecordReadingAsync(dbContext, fixture, 9m, UtcDate(2026, 2, 28), cold.Id);
+        var handler = new ReferencesHandler(dbContext, fixture.CurrentUser);
+
+        var created = await handler.HandleAsync(new DateOnly(2026, 1, 31), null, CancellationToken.None);
+        var changed = await handler.HandleAsync(new DateOnly(2026, 1, 31), edited.Value.Id, CancellationToken.None);
+        var unknown = await handler.HandleAsync(new DateOnly(2026, 1, 31), Guid.CreateVersion7(), CancellationToken.None);
+        var otherUser = new CurrentUser { User = new SimpleAuthUser(fixture.User.Id, "other", Guid.CreateVersion7(), "Other", null, true) };
+        var otherSpace = await new ReferencesHandler(dbContext, otherUser).HandleAsync(new DateOnly(2026, 1, 31), null, CancellationToken.None);
+
+        await Assert.That(created.Value).IsEquivalentTo(new ConsumptionReferenceResponse[]
+        {
+            new(warm.Id, ConsumptionValueType.Absolute, new(130m, UtcDate(2026, 1, 31)), null),
+            new(cold.Id, ConsumptionValueType.Absolute, null, null)
+        });
+        await Assert.That(changed.Value.Single(item => item.MeterId == warm.Id).PreviousReading)
+            .IsEqualTo(new Kijk.Domain.Services.PreviousReading(100m, UtcDate(2025, 12, 31)));
+        await Assert.That(unknown.Error.Type).IsEqualTo(ErrorType.NotFound);
+        await Assert.That(otherSpace.Value).IsEmpty();
     }
 
     [Test]

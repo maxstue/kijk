@@ -1,8 +1,8 @@
+import type { ConsumptionReference } from '@kijk/api/consumptions/types';
 import { z } from 'zod';
 
-import { findPreviousReading } from '@/app/consumptions/helpers';
+import { findReference } from '@/app/consumptions/helpers';
 import { descriptionSchema, entryDateSchema } from '@/app/consumptions/schemas';
-import type { Consumption } from '@/shared/types/domain';
 import { ValueTypes } from '@/shared/types/domain';
 
 const readingSchema = z
@@ -25,14 +25,14 @@ const readingsRowSchema = z.object({
 
 type Reading = z.output<typeof readingsRowSchema>;
 
-/** Validation of the readings form; readings are compared with the previous ones in `consumptions`. */
-export const createReadingsSchema = (consumptions: Consumption[]) =>
+/** Validation of the readings form; readings are compared with the previous ones in `references`. */
+export const createReadingsSchema = (references?: ConsumptionReference[]) =>
   z
     .object({
       date: entryDateSchema,
       readings: z.array(readingsRowSchema),
     })
-    .superRefine(({ date, readings }, context) => {
+    .superRefine(({ readings }, context) => {
       for (const [index, reading] of readings.entries()) {
         const { description, meterId, replaced, value, valueType } = reading;
         const addIssue = (field: keyof Reading, message: string) =>
@@ -44,7 +44,7 @@ export const createReadingsSchema = (consumptions: Consumption[]) =>
         if (valueType === ValueTypes.RELATIVE) {
           continue;
         }
-        const previous = Number(findPreviousReading(consumptions, meterId, date)?.calculatedMeterReading ?? 0);
+        const previous = Number(findReference(references, meterId)?.previousReading?.value ?? 0);
         if (replaced) {
           checkReplacement(reading, previous, addIssue);
         } else if (value !== undefined && value < previous) {

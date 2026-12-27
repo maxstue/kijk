@@ -56,11 +56,14 @@ test('adding the first reading of a year refreshes years only in its space', asy
   client.clear();
 });
 
-test('deleting the last reading of a year refreshes the available years', async () => {
+test('deleting the last reading of a year refreshes the available years and references', async () => {
   const client = new QueryClient();
+  const references = queryKeys.consumptions.references('space', '2026-12-31');
+  client.setQueryData(references, []);
   client.setQueryData(queryKeys.consumptions.years('space'), [2026]);
   vi.mocked(remove).mockResolvedValue();
   await client.getMutationCache().build(client, deleteMutationOptions('space')).execute({ id: 'last' });
+  expect(client.getQueryState(references)?.isInvalidated).toBe(true);
   expect(client.getQueryState(queryKeys.consumptions.years('space'))?.isInvalidated).toBe(true);
   client.clear();
 });
@@ -92,7 +95,11 @@ test('an import refreshes consumption data of its space only when rows were save
 
 test('recording several readings refreshes the previous readings and meters', async () => {
   const client = new QueryClient();
-  const keys = [queryKeys.consumptions.by('space'), queryKeys.meters.all('space'), queryKeys.dashboard.all('space')];
+  const keys = [
+    queryKeys.consumptions.references('space', '2026-12-31'),
+    queryKeys.meters.all('space'),
+    queryKeys.dashboard.all('space'),
+  ];
   for (const key of keys) {
     client.setQueryData(key, []);
   }

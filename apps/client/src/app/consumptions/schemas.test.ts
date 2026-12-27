@@ -1,14 +1,18 @@
 import { expect, test } from 'vite-plus/test';
 
-import type { Consumption } from '@/shared/types/domain';
-
 import { createUpdateSchema } from './schemas';
 
 const meterId = '22222222-2222-4222-8222-222222222222';
-const saved = entry('11111111-1111-4111-8111-111111111111', '2026-01-31', 700);
-const schema = createUpdateSchema(saved, [entry('newer', '2026-02-28', 900), saved, entry('older', '2025-12-31', 500)]);
+const schema = createUpdateSchema([
+  {
+    meterId,
+    latestValueType: 'Absolute',
+    previousReading: { value: 500, date: '2025-12-31T00:00:00Z' },
+    expectedMaximum: null,
+  },
+]);
 const values = {
-  id: saved.id,
+  id: '11111111-1111-4111-8111-111111111111',
   resourceId: '11111111-1111-4111-8111-111111111112',
   meterId,
   valueType: 'Absolute',
@@ -26,12 +30,8 @@ test('rejects negative values and readings below the previous one', () => {
   ]);
 });
 
-test('does not compare amounts, new meters and entries before the first reading', () => {
+test('does not compare amounts, new meters and meters without a previous reading', () => {
   expect(schema.safeParse({ ...values, value: 0, valueType: 'Relative' }).success).toBe(true);
   expect(schema.safeParse({ ...values, value: 0, startsNewMeterSegment: true }).success).toBe(true);
-  expect(schema.safeParse({ ...values, value: 0, date: new Date(2025, 10, 30) }).success).toBe(true);
+  expect(schema.safeParse({ ...values, value: 0, meterId: undefined }).success).toBe(true);
 });
-
-function entry(id: string, date: string, calculatedMeterReading: number) {
-  return { calculatedMeterReading, date: `${date}T00:00:00Z`, id, meter: { id: meterId } } as Consumption;
-}

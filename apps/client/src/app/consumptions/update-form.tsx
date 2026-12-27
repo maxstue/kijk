@@ -9,13 +9,14 @@ import { DialogFooter } from '@kijk/ui/components/dialog';
 import { SpinnerIcon } from '@kijk/ui/components/icons';
 import { Input } from '@kijk/ui/components/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@kijk/ui/components/select';
-import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useForm, useFormContext, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { DatePicker } from '@/app/consumptions/date-picker';
 import { getSelectableMeters } from '@/app/consumptions/helpers';
+import { ReferencesError } from '@/app/consumptions/references-error';
 import type { ConsumptionUpdateFormSchema } from '@/app/consumptions/schemas';
 import { createUpdateSchema, descriptionMaxLength } from '@/app/consumptions/schemas';
 import { ValueField } from '@/app/consumptions/value-field';
@@ -43,11 +44,18 @@ interface Props {
 export function ConsumptionUpdateForm({ initialData, onClose }: Props) {
   const spaceId = useSpaceId();
   const canRecord = useSpacePermission(SpacePermissions.consumptions.record);
-  // The previous reading can be from any year.
-  const { data: consumptions } = useSuspenseQuery(consumptionsOptions.listQueryOptions(spaceId));
   const { isPending, mutate } = useMutation(consumptionsOptions.updateMutationOptions(spaceId));
 
   const [initialDate] = useState(() => (initialData.date ? new Date(initialData.date) : new Date()));
+  // The day the value is compared for; without a valid date, the last one stays.
+  const [date, setDate] = useState(initialDate);
+  const {
+    data: references,
+    isError,
+    isPending: isLoading,
+    isPlaceholderData,
+    refetch,
+  } = useQuery(consumptionsOptions.referencesQueryOptions(spaceId, date, initialData.id));
   const form = useForm<ConsumptionUpdateFormSchema>({
     defaultValues: {
       id: initialData.id,
@@ -59,7 +67,7 @@ export function ConsumptionUpdateForm({ initialData, onClose }: Props) {
       startsNewMeterSegment: initialData.startsNewMeterSegment,
       description: initialData.description ?? '',
     },
-    resolver: zodResolver(createUpdateSchema(initialData, consumptions)),
+    resolver: zodResolver(createUpdateSchema(references)),
   });
   const valueType = useWatch({ control: form.control, name: 'valueType' });
 
@@ -99,13 +107,20 @@ export function ConsumptionUpdateForm({ initialData, onClose }: Props) {
             <FormItem>
               <FormLabel>Date</FormLabel>
               <FormControl>
-                <DatePicker date={field.value} setDate={field.onChange} />
+                <DatePicker
+                  date={field.value}
+                  setDate={(nextDate) => {
+                    field.onChange(nextDate);
+                    setDate((current) => nextDate ?? current);
+                  }}
+                />
               </FormControl>
               {fieldState.error ? <FormMessage /> : null}
             </FormItem>
           )}
         />
-        <ValueField consumptions={consumptions} entry={initialData} />
+        {isError ? <ReferencesError onRetry={() => void refetch()} /> : null}
+        <ValueField entry={initialData} references={references} />
         {valueType === ValueTypes.ABSOLUTE ? (
           <FormField
             control={form.control}
@@ -142,7 +157,7 @@ export function ConsumptionUpdateForm({ initialData, onClose }: Props) {
             Cancel
           </Button>
           <Button
-            disabled={!canRecord || isPending}
+            disabled={!canRecord || isPending || isLoading || isPlaceholderData}
             title={canRecord ? undefined : 'Your role in this space does not allow recording consumptions'}
             type='submit'
           >

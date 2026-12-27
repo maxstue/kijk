@@ -10,10 +10,12 @@ import {
   exportMonth,
   getDetails,
   getImportTemplate,
+  getReferences,
   importCsv,
   list,
   getStatistics,
   getYears,
+  toConsumptionDay,
   update,
 } from './requests';
 import type { DeleteConsumptionData, RecordReadingsData, UpdateConsumptionData } from './types';
@@ -24,6 +26,7 @@ const invalidateEntries = (client: QueryClient, spaceId: string) =>
     client,
     queryKeys.dashboard.all(spaceId),
     queryKeys.consumptions.byAll(spaceId),
+    queryKeys.consumptions.referencesAll(spaceId),
     queryKeys.consumptions.statsAll(spaceId),
     queryKeys.consumptions.years(spaceId),
     queryKeys.limits.all(spaceId),
@@ -66,14 +69,28 @@ export const yearsQueryOptions = (spaceId: string) =>
     queryKey: queryKeys.consumptions.years(spaceId),
   });
 
-/** Query for the consumptions of a year, or of all years when omitted. */
-export const listQueryOptions = (spaceId: string, year?: number | string) => {
-  const y = year ? year.toString() : undefined;
+/** Query for the consumptions of a year. */
+export const listQueryOptions = (spaceId: string, year: number | string) => {
+  const y = year.toString();
 
   return queryOptions({
     placeholderData: keepPreviousData,
     queryFn: ({ signal }) => list(spaceId, y, signal),
     queryKey: queryKeys.consumptions.by(spaceId, y),
+  });
+};
+
+/**
+ * Query for what an entry on `date` is compared with, per meter that has entries: the previous reading and the highest
+ * amount to expect. `entryId` is the edited entry; the previous day stays visible while another one loads.
+ */
+export const referencesQueryOptions = (spaceId: string, date: Date, entryId?: string) => {
+  const day = toConsumptionDay(date);
+
+  return queryOptions({
+    placeholderData: keepPreviousData,
+    queryFn: ({ signal }) => getReferences(spaceId, day, entryId, signal),
+    queryKey: queryKeys.consumptions.references(spaceId, day, entryId),
   });
 };
 
@@ -123,6 +140,7 @@ export const deleteMutationOptions = (spaceId: string) =>
       await invalidate(
         client,
         queryKeys.dashboard.all(spaceId),
+        queryKeys.consumptions.referencesAll(spaceId),
         queryKeys.consumptions.statsAll(spaceId),
         queryKeys.consumptions.years(spaceId),
         queryKeys.costs.all(spaceId),

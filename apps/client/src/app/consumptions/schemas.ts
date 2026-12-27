@@ -1,7 +1,7 @@
+import type { ConsumptionReference } from '@kijk/api/consumptions/types';
 import { z } from 'zod';
 
-import { findReadingBefore } from '@/app/consumptions/helpers';
-import type { Consumption } from '@/shared/types/domain';
+import { findReference } from '@/app/consumptions/helpers';
 import { ValueTypes } from '@/shared/types/domain';
 
 /** Date of an entry; compared with the time of the validation, because the form can stay open overnight. */
@@ -34,13 +34,13 @@ const consumptionUpdateSchema = z.object({
   description: descriptionSchema,
 });
 
-/** Validation of the update form; a meter reading is compared with the one before `entry` in `consumptions`. */
-export const createUpdateSchema = (entry: Consumption, consumptions: Consumption[]) =>
-  consumptionUpdateSchema.superRefine(({ date, meterId, startsNewMeterSegment, value, valueType }, context) => {
+/** Validation of the update form; a meter reading is compared with the previous one in `references`. */
+export const createUpdateSchema = (references?: ConsumptionReference[]) =>
+  consumptionUpdateSchema.superRefine(({ meterId, startsNewMeterSegment, value, valueType }, context) => {
     if (valueType !== ValueTypes.ABSOLUTE || startsNewMeterSegment) {
       return;
     }
-    const previous = Number(findReadingBefore(consumptions, entry, date, meterId)?.calculatedMeterReading ?? 0);
+    const previous = Number(findReference(references, meterId)?.previousReading?.value ?? 0);
     if (value < previous) {
       context.addIssue({
         code: 'custom',

@@ -27,6 +27,7 @@ export function ReadingsDialogButton({ initialDate, resource }: Props) {
       <ReadingsButton
         aria-label={label}
         className='text-muted-foreground'
+        date={initialDate}
         size='icon-sm'
         title={label}
         variant='ghost'

@@ -33,7 +33,7 @@ test('loads the canonical consumption URL and closes to the overview while prese
       queryClient.setQueryData(queryKeys.costs.all('space'), []);
       queryClient.setQueryData(queryKeys.limits.list('space'), listPage([]));
       queryClient.setQueryData(queryKeys.consumptions.by('space', '2026'), []);
-      queryClient.setQueryData(queryKeys.consumptions.by('space'), []);
+      queryClient.setQueryData(queryKeys.consumptions.references('space', '2026-09-08', 'consumption-42'), []);
     },
   });
 
@@ -50,33 +50,37 @@ test('shows the resulting consumption and saves a changed entry type', async () 
   const id = '33333333-3333-4333-8333-333333333332';
   const resource = { color: '#123456', id: '11111111-1111-4111-8111-111111111112', name: 'Electricity', unit: 'kWh' };
   const meter = { id: '22222222-2222-4222-8222-222222222223', name: null, room: null };
-  const entry = (entryId: string, date: string, value: number) => ({
-    calculatedConsumption: 100,
-    calculatedMeterReading: value,
-    date: `${date}T00:00:00Z`,
-    id: entryId,
+  const entry = {
+    calculatedConsumption: 200,
+    calculatedMeterReading: 700,
+    date: '2026-01-31T00:00:00Z',
+    id,
     meter,
     name: resource.name,
     resource,
     startsNewMeterSegment: false,
     description: 'Old fridge',
-    value,
+    value: 700,
     valueType: 'Absolute',
-  });
-  // The previous reading is from another year; the newer entry must not be used.
-  const entries = [
-    entry('newer', '2026-02-28', 900),
-    entry(id, '2026-01-31', 700),
-    entry('previous', '2025-12-31', 500),
-    entry('november', '2025-11-30', 400),
-    entry('october', '2025-10-31', 300),
-  ];
+  };
+  const requested: string[] = [];
   worker.use(
     http.get('http://localhost:5000/api/spaces/space/limits', () => HttpResponse.json(listPage([]))),
+    http.get('http://localhost:5000/api/spaces/space/consumptions/references', ({ request }) => {
+      requested.push(new URL(request.url).search);
+      return HttpResponse.json([
+        {
+          meterId: meter.id,
+          latestValueType: 'Absolute',
+          previousReading: { value: 500, date: '2025-12-31T00:00:00Z' },
+          expectedMaximum: { amount: 103.33, days: 31, unusualAbove: 420 },
+        },
+      ]);
+    }),
     http.get('http://localhost:5000/api/spaces/space/*', () => HttpResponse.json([])),
     http.put(`http://localhost:5000/api/spaces/space/consumptions/${id}`, async ({ request }) => {
       bodies.push(await request.json());
-      return HttpResponse.json(entries[1]);
+      return HttpResponse.json(entry);
     }),
   );
   const { router, screen } = await renderRoute({
@@ -90,8 +94,7 @@ test('shows the resulting consumption and saves a changed entry type', async () 
           spaces: [{ id: 'space', isPersonal: true, role: { permissions: [SpacePermissions.consumptions.record] } }],
         },
       });
-      queryClient.setQueryData(queryKeys.consumptions.detail('space', id), entries[1]);
-      queryClient.setQueryData(queryKeys.consumptions.by('space'), entries);
+      queryClient.setQueryData(queryKeys.consumptions.detail('space', id), entry);
       queryClient.setQueryData(queryKeys.limits.list('space'), listPage([]));
       queryClient.setQueryData(queryKeys.resources.list('space'), listPage([resource]));
       queryClient.setQueryData(queryKeys.meters.all('space'), [
@@ -102,6 +105,7 @@ test('shows the resulting consumption and saves a changed entry type', async () 
 
   const value = screen.getByRole('textbox', { name: 'Meter reading' });
   await expect.element(screen.getByText('Last 500 kWh · Dec 31, 2025 · Consumption 200 kWh')).toBeVisible();
+  expect(requested).toEqual([`?date=2026-01-31&entryId=${id}`]);
   await value.fill('400');
   await screen.getByRole('button', { name: 'Save changes' }).click();
   await expect.element(screen.getByText('Must be at least 500, the last reading')).toBeVisible();

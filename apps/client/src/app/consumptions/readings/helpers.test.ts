@@ -1,9 +1,9 @@
 import { expect, test } from 'vite-plus/test';
 
-import type { Consumption, Meter, Resource } from '@/shared/types/domain';
+import type { Meter, Resource } from '@/shared/types/domain';
 import { ValueTypes } from '@/shared/types/domain';
 
-import { calculateReadingConsumption, createReadingRows, getInitialValueType } from './helpers';
+import { calculateReadingConsumption, createReadingRows } from './helpers';
 
 const absolute = { valueType: ValueTypes.ABSOLUTE };
 
@@ -30,16 +30,6 @@ test('an amount is the consumption, with or without a previous reading', () => {
   const reading = { replaced: false, value: 20, valueType: ValueTypes.RELATIVE };
   expect(calculateReadingConsumption(reading, 100)).toBe(20);
   expect(calculateReadingConsumption(reading)).toBe(20);
-});
-
-test('a meter starts with the type of its latest entry', () => {
-  const entry = (meterId: string, valueType: Consumption['valueType']) =>
-    ({ meter: { id: meterId }, valueType }) as Consumption;
-  const consumptions = [entry('pellets', 'Relative'), entry('power', 'Absolute'), entry('power', 'Relative')];
-
-  expect(getInitialValueType(consumptions, 'pellets')).toBe('Relative');
-  expect(getInitialValueType(consumptions, 'power')).toBe('Absolute');
-  expect(getInitialValueType(consumptions, undefined)).toBe('Absolute');
 });
 
 test('rows are sorted by room and leave out archived meters', () => {
