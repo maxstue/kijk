@@ -61,13 +61,34 @@ export function LimitHistoryContent({ limit }: LimitHistoryContentProps) {
                   {!period.isComplete && ' · In progress'}
                 </p>
               </div>
-              <Badge variant={period.isExceeded ? 'destructive' : 'secondary'}>
-                {period.isExceeded ? 'Limit reached' : 'Below limit'}
-              </Badge>
+              <PeriodStatus period={period} rooms={limit.rooms} />
             </li>
           ))}
         </ul>
       )}
     </DialogContent>
+  );
+}
+
+interface PeriodStatusProps extends Pick<Limit, 'rooms'> {
+  period: Limit['history'][number];
+}
+
+/** Whether the resource reached its limit in the period, and which of its rooms did. */
+function PeriodStatus({ period: { isExceeded, periodStart }, rooms }: PeriodStatusProps) {
+  const reachedRooms = rooms.filter(({ history }) =>
+    history.some((period) => period.isExceeded && period.periodStart === periodStart),
+  );
+
+  return (
+    <div className='flex flex-wrap gap-1.5'>
+      {reachedRooms.map(({ room }) => (
+        <Badge key={room} variant='destructive'>
+          {room} reached
+        </Badge>
+      ))}
+      {isExceeded ? <Badge variant='destructive'>Limit reached</Badge> : null}
+      {!isExceeded && reachedRooms.length === 0 ? <Badge variant='secondary'>Below limit</Badge> : null}
+    </div>
   );
 }

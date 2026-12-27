@@ -126,9 +126,7 @@ export function LimitsSection({ view, onViewChange, query, onQueryChange }: Prop
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>Create consumption limit</DialogTitle>
-                <DialogDescription>
-                  Choose a resource or one of its rooms, a period and the maximum consumption.
-                </DialogDescription>
+                <DialogDescription>Choose a resource, a period and the maximum consumption.</DialogDescription>
               </DialogHeader>
               <LimitForm onClose={() => setShowCreateDialog(false)} />
             </DialogContent>

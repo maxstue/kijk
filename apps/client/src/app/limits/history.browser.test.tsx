@@ -11,7 +11,7 @@ const limit: Limit = {
   name: 'Electricity',
   description: null,
   period: 'Month',
-  room: null,
+  rooms: [],
   active: true,
   resource: { id: 'resource', name: 'Electricity', unit: 'kWh', color: '#123456' },
   actualValue: 120,
@@ -67,5 +67,22 @@ test.each([
   expect(Math.abs(heading.element().getBoundingClientRect().top - headingTop)).toBeLessThan(1);
   expect(dialog.element().scrollTop).toBe(0);
   await expect.element(screen.getByRole('button', { name: 'Close', exact: true })).toBeVisible();
+  await screen.unmount();
+});
+
+test('shows the rooms that reached their limit in a period', async () => {
+  const period = { ...limit.history[1], actualValue: 80, isExceeded: false };
+  const room = { ...limit, history: [{ ...period, isExceeded: true }], limit: 50, room: 'Office' };
+  const screen = await render(
+    <Dialog open>
+      <LimitHistoryContent
+        limit={{ ...limit, history: [period, { ...limit.history[2], isExceeded: false }], rooms: [room] }}
+      />
+    </Dialog>,
+  );
+
+  const periods = screen.getByRole('list', { name: 'Recorded periods' }).getByRole('listitem');
+  await expect.element(periods.nth(0)).toMatchTextContent(/kWhOffice reached$/);
+  await expect.element(periods.nth(1)).toMatchTextContent(/kWhBelow limit$/);
   await screen.unmount();
 });

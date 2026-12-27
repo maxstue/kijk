@@ -1,4 +1,3 @@
-import * as metersOptions from '@kijk/api/meters/options';
 import * as resourcesOptions from '@kijk/api/resources/options';
 import { SpacePermissions } from '@kijk/api/spaces/permissions';
 import { Button } from '@kijk/ui/components/button';
@@ -8,15 +7,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@kijk/ui/components/switch';
 import { Textarea } from '@kijk/ui/components/textarea';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { useFormContext, useWatch } from 'react-hook-form';
+import { useFormContext } from 'react-hook-form';
 
+import { getRoomValues } from '@/app/limits/helpers';
 import type { LimitFormValues } from '@/app/limits/schemas';
 import { periods } from '@/app/limits/schemas';
-import { DecimalInput } from '@/shared/components/decimal-input';
+import { useSetRooms } from '@/app/limits/use-set-rooms';
 import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/shared/components/form';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
-import { getRoomKey } from '@/shared/utils/meters';
+import type { Meter } from '@/shared/types/domain';
 
 export function NameField() {
   const { control } = useFormContext<LimitFormValues>();
@@ -39,10 +39,13 @@ export function NameField() {
 
 interface ResourceFieldProps {
   disabled: boolean;
+  /** Decide which rooms can have a limit. */
+  meters: Meter[];
 }
 
-export function ResourceField({ disabled }: ResourceFieldProps) {
+export function ResourceField({ disabled, meters }: ResourceFieldProps) {
   const form = useFormContext<LimitFormValues>();
+  const setRooms = useSetRooms();
   const spaceId = useSpaceId();
   const {
     data: { items: resources },
@@ -60,8 +63,7 @@ export function ResourceField({ disabled }: ResourceFieldProps) {
             value={field.value}
             onValueChange={(resourceId) => {
               field.onChange(resourceId);
-              // The rooms belong to the meters of the previous resource.
-              form.setValue('room', '');
+              setRooms(getRoomValues(meters, resourceId ?? ''));
             }}
           >
             <FormControl>
@@ -77,75 +79,6 @@ export function ResourceField({ disabled }: ResourceFieldProps) {
               ))}
             </SelectContent>
           </Select>
-          <FormMessage />
-        </FormItem>
-      )}
-    />
-  );
-}
-
-/** Limits the meters of one room; hidden while the resource has no rooms. */
-export function RoomField() {
-  const form = useFormContext<LimitFormValues>();
-  const spaceId = useSpaceId();
-  const { data: meters } = useSuspenseQuery(metersOptions.listQueryOptions(spaceId));
-  const resourceId = useWatch({ control: form.control, name: 'resourceId' });
-  // The saved room stays selectable when its meters have moved.
-  const savedRoom = form.formState.defaultValues?.room;
-  const allRooms = [savedRoom, ...meters.filter((meter) => meter.resourceId === resourceId).map(({ room }) => room)];
-  const rooms = [
-    ...new Map(
-      allRooms
-        .filter((room): room is string => Boolean(room))
-        .map((room) => [getRoomKey(room), room] as const)
-        .toReversed(),
-    ).values(),
-  ].toSorted((left, right) => left.localeCompare(right));
-  if (rooms.length === 0) {
-    return null;
-  }
-
-  const options = [{ label: 'All rooms', value: '' }, ...rooms.map((room) => ({ label: room, value: room }))];
-  return (
-    <FormField
-      control={form.control}
-      name='room'
-      render={({ field }) => (
-        <FormItem>
-          <FormLabel>Room</FormLabel>
-          <Select items={options} value={field.value} onValueChange={field.onChange}>
-            <FormControl>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-            </FormControl>
-            <SelectContent>
-              {options.map(({ label, value }) => (
-                <SelectItem key={value} value={value}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <FormMessage />
-        </FormItem>
-      )}
-    />
-  );
-}
-
-export function LimitField() {
-  const form = useFormContext<LimitFormValues>();
-  return (
-    <FormField
-      control={form.control}
-      name='limit'
-      render={({ field }) => (
-        <FormItem>
-          <FormLabel>Limit</FormLabel>
-          <FormControl>
-            <DecimalInput {...field} onValueChange={(value) => field.onChange(value ?? Number.NaN)} />
-          </FormControl>
           <FormMessage />
         </FormItem>
       )}

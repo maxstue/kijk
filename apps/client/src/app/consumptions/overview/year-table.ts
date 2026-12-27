@@ -1,8 +1,8 @@
-import type { Limit } from '@kijk/api/limits/types';
 import { MONTHS } from '@kijk/api/months';
 
 import { getEntryMonth } from '@/app/consumptions/helpers';
 import type { Consumption } from '@/shared/types/domain';
+import type { SingleLimit } from '@/shared/utils/limits';
 import { getMeterLabel, getRoomKey } from '@/shared/utils/meters';
 
 /** A resource, room or meter of the year table. */
@@ -18,13 +18,13 @@ export interface YearColumn {
   /** Consumption per month, January first; `undefined` for months without entries. */
   months: Array<number | undefined>;
   resource: Consumption['resource'];
-  /** Keys of the rooms of which the column shows all consumption; `null` stands for the whole resource. */
-  scopes: Array<string | null>;
+  /** Key of the room of which the column shows all consumption, `null` for the whole resource; missing for one meter. */
+  scope?: string | null;
   total: number;
 }
 
 /** A column before it is known whether it sums up a resource or room. */
-type UnscopedColumn = Omit<YearColumn, 'scopes'>;
+type UnscopedColumn = Omit<YearColumn, 'scope'>;
 
 /** Consumption of a year by month. */
 export interface YearTable {
@@ -43,7 +43,7 @@ export function createYearTable(consumptions: Consumption[], previousYear: Consu
     previousYear,
     (item) => item.resource.id,
     (item) => item.resource.name,
-  ).map((column) => ({ ...column, scopes: getScopes(column.entries.flat()) }));
+  ).map((column) => ({ ...column, scope: null }));
   if (resources.length !== 1) {
     return { byMeter: false, columns: resources };
   }
@@ -85,16 +85,16 @@ function addRoomTotals(
     const items = columns.map((column) => ({
       ...column,
       meterId: column.id,
-      scopes: isWholeRoom ? [room] : [],
+      scope: isWholeRoom ? room : undefined,
     }));
     const total = totals.find(({ id }) => id === `room-${room}`);
-    return total && items.length > 1 && byRoom.size > 1 ? [...items, { ...total, scopes: [room] }] : items;
+    return total && items.length > 1 && byRoom.size > 1 ? [...items, { ...total, scope: room }] : items;
   });
 }
 
 /** Whether the column sums up a resource or room, instead of showing one meter among others. */
-export function isTotal({ scopes }: YearColumn) {
-  return scopes.length > 0;
+export function isTotal({ scope }: YearColumn) {
+  return scope !== undefined;
 }
 
 /** Whether the year table of the entries shows single meters next to totals. */
@@ -102,20 +102,39 @@ export function hasSingleMeters(consumptions: Consumption[]) {
   return !createYearTable(consumptions, []).columns.every(isTotal);
 }
 
-/** The strictest active monthly limit that the column reached in the month, as evaluated by the API. */
-export function findReachedLimit(column: YearColumn, limits: Limit[], year: number, monthIndex: number) {
+/** Active monthly limits that a cell of the year table reaches. */
+export interface ReachedLimits {
+  limits: SingleLimit[];
+  /** Whether only rooms within the column reach their limits, but not the column itself. */
+  onlyRooms: boolean;
+}
+
+/**
+ * The active monthly limits that the column reached in the month, as evaluated by the API: the strictest of its own, or
+ * those of the rooms it contains.
+ */
+export function findReachedLimits(
+  column: YearColumn,
+  limits: SingleLimit[],
+  year: number,
+  monthIndex: number,
+): ReachedLimits | undefined {
   const month = `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
-  return limits
+  const reached = limits
     .filter(
       (limit) =>
         limit.active &&
         limit.period === 'Month' &&
         limit.resource.id === column.resource.id &&
-        column.scopes.includes(getRoomKey(limit.room)) &&
         limit.history.some(({ isExceeded, periodStart }) => isExceeded && periodStart.startsWith(month)),
     )
-    .toSorted((left, right) => Number(left.limit) - Number(right.limit))
-    .at(0);
+    .toSorted((left, right) => Number(left.limit) - Number(right.limit));
+  const own = reached.find((limit) => getRoomKey(limit.room) === column.scope);
+  if (own) {
+    return { limits: [own], onlyRooms: false };
+  }
+
+  return reached.length > 0 && column.scope === null ? { limits: reached, onlyRooms: true } : undefined;
 }
 
 function createColumns(
@@ -140,12 +159,6 @@ function createColumns(
       };
     })
     .toSorted((left, right) => left.label.localeCompare(right.label));
-}
-
-/** Scopes of all entries of a resource; they also stand for a room when there is no other one. */
-function getScopes(items: Consumption[]) {
-  const rooms = [...new Set(items.map(({ meter }) => getRoomKey(meter.room)))];
-  return rooms.length === 1 && rooms[0] !== null ? [null, rooms[0]] : [null];
 }
 
 function groupByMonth(consumptions: Consumption[]) {

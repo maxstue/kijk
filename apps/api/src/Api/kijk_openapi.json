@@ -8809,7 +8809,7 @@
               "number",
               "string"
             ],
-            "description": "The amount that should not be exceeded within the period.",
+            "description": "The amount that all meters of the resource together should not exceed within the period.",
             "format": "double"
           },
           "period": {
@@ -8825,12 +8825,15 @@
             "description": "The limited resource.",
             "format": "uuid"
           },
-          "room": {
+          "rooms": {
             "type": [
               "null",
-              "string"
+              "array"
             ],
-            "description": "The room whose meters the limit covers; all meters of the resource when omitted."
+            "items": {
+              "$ref": "#/components/schemas/RoomLimitRequest"
+            },
+            "description": "The rooms with a limit of their own."
           }
         },
         "description": "Request for creating a consumption limit."
@@ -10471,7 +10474,6 @@
           "period",
           "active",
           "resource",
-          "room",
           "actualValue",
           "remainingValue",
           "utilizationPercentage",
@@ -10479,7 +10481,8 @@
           "periodStart",
           "periodEnd",
           "lastOccurrence",
-          "history"
+          "history",
+          "rooms"
         ],
         "type": "object",
         "properties": {
@@ -10512,12 +10515,6 @@
           },
           "resource": {
             "$ref": "#/components/schemas/LimitResourceResponse"
-          },
-          "room": {
-            "type": [
-              "null",
-              "string"
-            ]
           },
           "actualValue": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
@@ -10566,9 +10563,82 @@
             "items": {
               "$ref": "#/components/schemas/LimitPeriodResponse"
             }
+          },
+          "rooms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LimitRoomResponse"
+            }
           }
         },
-        "description": "A consumption limit together with its current evaluation data. A limit with a room covers only the meters in it."
+        "description": "The consumption limit of a resource and the limits of its rooms, together with their current evaluation data."
+      },
+      "LimitRoomResponse": {
+        "required": [
+          "room",
+          "limit",
+          "actualValue",
+          "remainingValue",
+          "utilizationPercentage",
+          "isExceeded",
+          "lastOccurrence",
+          "history"
+        ],
+        "type": "object",
+        "properties": {
+          "room": {
+            "type": "string"
+          },
+          "limit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "actualValue": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "remainingValue": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "utilizationPercentage": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "isExceeded": {
+            "type": "boolean"
+          },
+          "lastOccurrence": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LimitPeriodResponse"
+            }
+          }
+        },
+        "description": "The limit of a single room, evaluated for the period of the limit it belongs to. It covers only the meters in the room."
       },
       "LimitSort": {
         "enum": [
@@ -11322,6 +11392,29 @@
           null
         ]
       },
+      "RoomLimitRequest": {
+        "required": [
+          "room",
+          "limit"
+        ],
+        "type": "object",
+        "properties": {
+          "room": {
+            "type": "string",
+            "description": "The room as written on the meters of the resource."
+          },
+          "limit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The amount that the meters in the room should not exceed within the period.",
+            "format": "double"
+          }
+        },
+        "description": "The limit of a single room within the limit of a resource."
+      },
       "SetBudgetRequest": {
         "required": [
           "categoryId",
@@ -12015,7 +12108,7 @@
               "number",
               "string"
             ],
-            "description": "The amount that should not be exceeded within the period.",
+            "description": "The amount that all meters of the resource together should not exceed within the period.",
             "format": "double"
           },
           "period": {
@@ -12026,12 +12119,15 @@
             "type": "boolean",
             "description": "Whether the limit is part of the warnings."
           },
-          "room": {
+          "rooms": {
             "type": [
               "null",
-              "string"
+              "array"
             ],
-            "description": "The room whose meters the limit covers; all meters of the resource when omitted."
+            "items": {
+              "$ref": "#/components/schemas/RoomLimitRequest"
+            },
+            "description": "The rooms with a limit of their own; existing ones that are missing here lose theirs."
           }
         },
         "description": "Request for replacing the editable properties of a consumption limit."

@@ -26,6 +26,7 @@ test('tells a period without readings from one without consumption', async () =>
     active: true,
     isExceeded: false,
     resource: { name: 'Electricity', unit: 'kWh' },
+    rooms: [],
     periodStart,
     actualValue: 0,
     limit: 100,
@@ -55,6 +56,65 @@ test('tells a period without readings from one without consumption', async () =>
   client.clear();
 });
 
+test('shows the rooms below their limit and which one has reached it', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  const periodStart = '2026-12-01T00:00:00Z';
+  const room = {
+    actualValue: 900,
+    history: [{ periodStart, actualValue: 900 }],
+    isExceeded: false,
+    limit: 1200,
+    room: 'Kitchen',
+    utilizationPercentage: 75,
+  };
+  client.setQueryData(queryKeys.resources.list('space'), listPage([]));
+  client.setQueryData(queryKeys.users.me, { user: { spaces: [{ id: 'space', role: { permissions: [] } }] } });
+  client.setQueryData(
+    queryKeys.limits.list('space', { page: 1, pageSize: 10 }),
+    listPage([
+      {
+        active: true,
+        actualValue: 4600,
+        history: [{ periodStart, actualValue: 4600 }],
+        id: 'water',
+        isExceeded: false,
+        limit: 4700,
+        name: 'Water budget',
+        period: 'Month',
+        periodStart,
+        remainingValue: 100,
+        resource: { name: 'Water', unit: 'l' },
+        rooms: [
+          {
+            ...room,
+            actualValue: 3700,
+            isExceeded: true,
+            limit: 3500,
+            room: 'Bathroom',
+            utilizationPercentage: 105.71,
+          },
+          room,
+          { ...room, actualValue: 0, history: [], room: 'Laundry', utilizationPercentage: 0 },
+        ],
+        utilizationPercentage: 97.87,
+      },
+    ]),
+  );
+  const screen = await render(
+    <QueryClientProvider client={client}>
+      <TestLimitsSection viewOverride='cards' />
+    </QueryClientProvider>,
+  );
+
+  const rooms = screen.getByRole('list', { name: 'Rooms of Water budget' }).getByRole('listitem');
+  await expect.element(rooms.nth(0)).toMatchTextContent(/^Bathroom3,700 \/ 3,500 l/);
+  await expect.element(rooms.nth(1)).toMatchTextContent(/^Kitchen900 \/ 1,200 l/);
+  await expect.element(rooms.nth(2)).toMatchTextContent(/^Laundry– \/ 1,200 l/);
+  await expect.element(screen.getByText('Bathroom reached')).toBeVisible();
+  await screen.unmount();
+  client.clear();
+});
+
 test.each([375, 1280])('switches views and preserves history dialogs at %i px', async (width) => {
   await page.viewport(width, 900);
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
@@ -72,6 +132,7 @@ test.each([375, 1280])('switches views and preserves history dialogs at %i px', 
         active: true,
         isExceeded: true,
         resource: { name: 'Electricity', unit: 'kWh' },
+        rooms: [],
         periodStart: '2026-09-01T00:00:00Z',
         actualValue: 120,
         limit: 100,
@@ -161,10 +222,12 @@ test.each([
         active: true,
         isExceeded: false,
         resource: { name: 'Electricity', unit: 'kWh' },
+        rooms: [],
         actualValue: 0,
         limit: 100,
         utilizationPercentage: 0,
         remainingValue: 100,
+        history: [],
       },
     ]),
   );
@@ -201,6 +264,7 @@ test('preserves an unsaved edit when the view changes', async () => {
         period: 'Month',
         active: true,
         resource: { name: 'Electricity', unit: 'kWh' },
+        rooms: [],
         actualValue: 0,
         limit: 100,
         utilizationPercentage: 0,
@@ -242,10 +306,12 @@ test('deleting a limit requires confirmation and refreshes the list after a 204 
         active: true,
         isExceeded: false,
         resource: { name: 'Electricity', unit: 'kWh' },
+        rooms: [],
         actualValue: 0,
         limit: 100,
         utilizationPercentage: 0,
         remainingValue: 100,
+        history: [],
       },
     ]),
   );

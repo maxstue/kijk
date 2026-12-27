@@ -28,7 +28,7 @@ public class DeleteHandler(IAppDbContext dbContext, CurrentUser currentUser, ILo
         var consumptionCount = await dbContext.Consumptions
             .CountAsync(consumption => consumption.ResourceId == id, cancellationToken);
         var limitCount = await dbContext.Limits
-            .CountAsync(limit => limit.ResourceId == id, cancellationToken);
+            .CountAsync(limit => limit.ResourceId == id && limit.Room == null, cancellationToken);
         var costCount = await dbContext.ResourceCosts
             .CountAsync(cost => cost.ResourceId == id, cancellationToken);
         if (consumptionCount > 0 || limitCount > 0 || costCount > 0)

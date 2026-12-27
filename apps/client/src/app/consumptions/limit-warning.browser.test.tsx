@@ -15,23 +15,34 @@ interface TestProvidersProps extends PropsWithChildren {}
 
 const resourceId = '72f1314f-af24-4b88-83a5-94fcaed7e4a7';
 
-const exceededLimit = {
+const limitWithExceededRoom = {
   active: true,
-  actualValue: 125,
+  actualValue: 130,
   description: null,
   id: '0cab1db3-080c-4fd9-bb6d-cbe48422dcf0',
-  isExceeded: true,
+  isExceeded: false,
   lastOccurrence: '2026-09-06T12:00:00Z',
   history: [],
-  limit: 100,
+  limit: 200,
   name: 'Monthly electricity',
   period: 'Month',
   periodEnd: '2026-10-01T00:00:00Z',
   periodStart: '2026-09-01T00:00:00Z',
-  remainingValue: 0,
+  remainingValue: 70,
   resource: { color: '#123456', id: resourceId, name: 'Electricity', unit: 'kWh' },
-  room: 'Bathroom',
-  utilizationPercentage: 125,
+  rooms: [
+    {
+      actualValue: 125,
+      history: [],
+      isExceeded: true,
+      lastOccurrence: '2026-09-06T12:00:00Z',
+      limit: 100,
+      remainingValue: 0,
+      room: 'Bathroom',
+      utilizationPercentage: 125,
+    },
+  ],
+  utilizationPercentage: 65,
 };
 
 test('does not render a warning when no active limit is exceeded', async () => {
@@ -42,7 +53,9 @@ test('does not render a warning when no active limit is exceeded', async () => {
 
 test('renders exceeded limits returned by the API', async () => {
   worker.use(
-    http.get('http://localhost:5000/api/spaces/space/limits', () => HttpResponse.json(listPage([exceededLimit]))),
+    http.get('http://localhost:5000/api/spaces/space/limits', () =>
+      HttpResponse.json(listPage([limitWithExceededRoom])),
+    ),
   );
   const screen = await renderWarning();
 
@@ -56,7 +69,9 @@ test('renders exceeded limits returned by the API', async () => {
 
 test('warns only about limits that cover the room of the meter', async () => {
   worker.use(
-    http.get('http://localhost:5000/api/spaces/space/limits', () => HttpResponse.json(listPage([exceededLimit]))),
+    http.get('http://localhost:5000/api/spaces/space/limits', () =>
+      HttpResponse.json(listPage([limitWithExceededRoom])),
+    ),
   );
   const kitchen = await renderWarning({ room: 'Kitchen' });
   await expect.element(kitchen.getByText('Entry')).toBeVisible();

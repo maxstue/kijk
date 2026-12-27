@@ -87,6 +87,7 @@ public sealed class Limit : BaseEntity
             Period = settings.Period,
             Active = settings.Active,
             Room = settings.Room,
+            ResourceId = resource.Id,
             Resource = resource,
             CreatedBy = createdBy,
             Space = space

@@ -5,6 +5,7 @@ import { TriangleAlert } from 'lucide-react';
 
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import type { Meter } from '@/shared/types/domain';
+import { toSingleLimits } from '@/shared/utils/limits';
 import { getRoomKey } from '@/shared/utils/meters';
 
 interface Props {
@@ -19,7 +20,7 @@ export function LimitWarning({ meter, resourceId }: Props) {
   const {
     data: { items: data },
   } = useSuspenseQuery(limitsOptions.listQueryOptions(spaceId));
-  const exceededLimits = data.filter(
+  const exceededLimits = toSingleLimits(data).filter(
     (limit) =>
       limit.active &&
       limit.isExceeded &&
@@ -43,7 +44,7 @@ export function LimitWarning({ meter, resourceId }: Props) {
       <TooltipContent className='flex flex-col items-start justify-start space-y-1'>
         <p className='font-bold'>Limit(s) exceeded</p>
         {exceededLimits.map((limit) => (
-          <p key={limit.id}>
+          <p key={`${limit.id}-${limit.room}`}>
             {limit.name}: {Number(limit.actualValue).toLocaleString()} of {Number(limit.limit).toLocaleString()}{' '}
             {limit.resource.unit} used{limit.room ? ` in ${limit.room}` : ''} this {limit.period.toLowerCase()}.
           </p>

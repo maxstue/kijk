@@ -11,81 +11,98 @@ import { render } from '@/test/render-space';
 
 import { LimitForm } from './form';
 
-test('limits one room of a resource and resets the room with the resource', async () => {
+const water = { id: 'water', name: 'Water', unit: 'l' };
+const meters = [
+  { id: 'cold', isArchived: false, name: 'Cold', resourceId: 'water', room: 'Bathroom' },
+  { id: 'warm', isArchived: false, name: 'Warm', resourceId: 'water', room: 'bathroom' },
+  { id: 'sink', isArchived: false, name: 'Sink', resourceId: 'water', room: 'Kitchen' },
+  { id: 'main', isArchived: false, name: null, resourceId: 'power', room: null },
+];
+
+test('fills the total with the sum of the rooms until it is changed', async () => {
+  const { bodies, onClose, screen } = await renderForm();
+  const total = screen.getByRole('textbox', { name: 'Total' });
+  const selectResource = async (name: string) => {
+    await screen.getByRole('combobox', { name: 'Resource' }).click();
+    await screen.getByRole('option', { name }).click();
+  };
+
+  await selectResource('Water (l)');
+  await screen.getByRole('textbox', { name: 'Bathroom' }).fill('3500');
+  await screen.getByRole('textbox', { name: 'Kitchen' }).fill('1200,5');
+  await expect.element(total).toHaveValue('4700.5');
+  await expect.element(screen.getByText(/^Rooms use 4,700\.5 of 4,700\.5 l\./)).toBeVisible();
+
+  // The amounts belong to the rooms of the previous resource.
+  await selectResource('Electricity (kWh)');
+  await expect.element(total).not.toBeInTheDocument();
+  await expect.element(screen.getByRole('textbox', { name: 'Limit' })).toHaveValue('');
+  await selectResource('Water (l)');
+
+  await total.fill('5000');
+  await screen.getByRole('textbox', { name: 'Bathroom' }).fill('3500');
+  await expect.element(total).toHaveValue('5000');
+  await screen.getByRole('textbox', { name: 'Name' }).fill('Water budget');
+  await screen.getByRole('button', { name: 'Create limit' }).click();
+
+  await expect.poll(() => onClose.mock.calls.length).toBe(1);
+  expect(bodies).toEqual([
+    expect.objectContaining({ limit: 5000, resourceId: 'water', rooms: [{ limit: 3500, room: 'Bathroom' }] }),
+  ]);
+});
+
+test('keeps the saved total when a room is emptied, and a room without meters', async () => {
+  const limit = {
+    active: true,
+    id: 'limit',
+    limit: 4700,
+    name: 'Water budget',
+    period: 'Month',
+    resource: water,
+    rooms: [
+      { limit: 3500, room: 'Bathroom' },
+      { limit: 1200, room: 'Spa' },
+    ],
+  } as Limit;
+  const { bodies, onClose, screen } = await renderForm(limit);
+
+  await expect.element(screen.getByRole('textbox', { name: 'Kitchen' })).toHaveValue('');
+  await screen.getByRole('textbox', { name: 'Bathroom' }).fill('0');
+  await screen.getByRole('button', { name: 'Update limit' }).click();
+  await expect.element(screen.getByText('Limit must be greater than zero')).toBeVisible();
+  await screen.getByRole('textbox', { name: 'Bathroom' }).fill('');
+  await expect.element(screen.getByRole('textbox', { name: 'Bathroom' })).toHaveValue('');
+  await expect.element(screen.getByRole('textbox', { name: 'Total' })).toHaveValue('4700');
+  await screen.getByRole('button', { name: 'Update limit' }).click();
+
+  await expect.poll(() => onClose.mock.calls.length).toBe(1);
+  expect(bodies).toEqual([expect.objectContaining({ limit: 4700, rooms: [{ limit: 1200, room: 'Spa' }] })]);
+});
+
+async function renderForm(initialData?: Limit) {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity }, mutations: { retry: false } } });
   client.setQueryData(
     queryKeys.resources.list('space'),
-    listPage([
-      { id: 'water', name: 'Water', unit: 'l' },
-      { id: 'power', name: 'Electricity', unit: 'kWh' },
-    ]),
+    listPage([water, { id: 'power', name: 'Electricity', unit: 'kWh' }]),
   );
-  client.setQueryData(queryKeys.meters.all('space'), [
-    { id: 'cold', isArchived: false, name: 'Cold', resourceId: 'water', room: 'Bathroom' },
-    { id: 'warm', isArchived: false, name: 'Warm', resourceId: 'water', room: 'Bathroom' },
-    { id: 'main', isArchived: false, name: null, resourceId: 'power', room: null },
-  ]);
+  client.setQueryData(queryKeys.meters.all('space'), meters);
   client.setQueryData(queryKeys.users.me, {
     user: { spaces: [{ id: 'space', role: { permissions: [SpacePermissions.limits.plan] } }] },
   });
   const bodies: unknown[] = [];
+  const save = async ({ request }: { request: Request }) => {
+    bodies.push(await request.json());
+    return HttpResponse.json({});
+  };
   worker.use(
-    http.post('http://localhost:5000/api/spaces/space/limits', async ({ request }) => {
-      bodies.push(await request.json());
-      return HttpResponse.json({}, { status: 201 });
-    }),
+    http.post('http://localhost:5000/api/spaces/space/limits', save),
+    http.put('http://localhost:5000/api/spaces/space/limits/limit', save),
   );
   const onClose = vi.fn<() => void>();
   const screen = await render(
     <QueryClientProvider client={client}>
-      <LimitForm onClose={onClose} />
+      <LimitForm initialData={initialData} onClose={onClose} />
     </QueryClientProvider>,
   );
-  const select = async (field: string, option: string) => {
-    await screen.getByRole('combobox', { name: field }).click();
-    await screen.getByRole('option', { name: option }).click();
-  };
-
-  await expect.element(screen.getByRole('combobox', { name: 'Room' })).not.toBeInTheDocument();
-  await select('Resource', 'Water (l)');
-  await select('Room', 'Bathroom');
-  await select('Resource', 'Electricity (kWh)');
-  await expect.element(screen.getByRole('combobox', { name: 'Room' })).not.toBeInTheDocument();
-  await select('Resource', 'Water (l)');
-  await expect.element(screen.getByRole('combobox', { name: 'Room' })).toMatchTextContent(/All rooms/);
-  await select('Room', 'Bathroom');
-  await screen.getByRole('textbox', { name: 'Name' }).fill('Bathroom water');
-  await screen.getByLabelText('Limit', { exact: true }).fill('4500');
-  await screen.getByRole('button', { name: 'Create limit' }).click();
-
-  await expect.poll(() => onClose.mock.calls.length).toBe(1);
-  expect(bodies).toEqual([expect.objectContaining({ limit: 4500, resourceId: 'water', room: 'Bathroom' })]);
-  await screen.unmount();
-  client.clear();
-});
-
-test('keeps the saved room selectable when its meters have moved', async () => {
-  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
-  const resource = { id: 'water', name: 'Water', unit: 'l' };
-  client.setQueryData(queryKeys.resources.list('space'), listPage([resource]));
-  client.setQueryData(queryKeys.meters.all('space'), []);
-  client.setQueryData(queryKeys.users.me, {
-    user: { spaces: [{ id: 'space', role: { permissions: [SpacePermissions.limits.plan] } }] },
-  });
-  const limit = { active: true, id: 'limit', limit: 10, name: 'Spa', period: 'Month', resource, room: 'Spa' } as Limit;
-  const screen = await render(
-    <QueryClientProvider client={client}>
-      <LimitForm initialData={limit} onClose={vi.fn<() => void>()} />
-    </QueryClientProvider>,
-  );
-  const room = screen.getByRole('combobox', { name: 'Room' });
-
-  await room.click();
-  await screen.getByRole('option', { name: 'All rooms' }).click();
-  await room.click();
-  await screen.getByRole('option', { name: 'Spa' }).click();
-
-  await expect.element(room).toMatchTextContent(/Spa/);
-  await screen.unmount();
-  client.clear();
-});
+  return { bodies, onClose, screen };
+}

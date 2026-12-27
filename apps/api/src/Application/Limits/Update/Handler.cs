@@ -10,7 +10,7 @@ namespace Kijk.Application.Limits.Update;
 /// </summary>
 public sealed class UpdateHandler(IAppDbContext dbContext, CurrentUser currentUser, TimeProvider timeProvider)
 {
-    /// <summary>Updates a limit of the active space.</summary>
+    /// <summary>Updates the limit of a resource and those of its rooms.</summary>
     /// <param name="id">The limit id.</param>
     /// <param name="request">The new limit data.</param>
     /// <param name="cancellationToken">The request cancellation token.</param>
@@ -22,78 +22,93 @@ public sealed class UpdateHandler(IAppDbContext dbContext, CurrentUser currentUs
     {
         var limit = await dbContext.Limits
             .Include(item => item.Resource.Unit)
-            .FirstOrDefaultAsync(item => item.Id == id && item.SpaceId == currentUser.ActiveSpaceId, cancellationToken);
+            .Include(item => item.CreatedBy)
+            .Include(item => item.Space)
+            .FirstOrDefaultAsync(item => item.Id == id && item.SpaceId == currentUser.ActiveSpaceId && item.Room == null, cancellationToken);
         if (limit is null)
         {
             return Error.NotFound("Consumption limit could not be found");
         }
 
-        // A limit keeps the room it has, even if none of the meters is in there anymore.
-        var room = new LimitRoom(limit.Room);
-        if (!string.Equals(request.Room?.Trim(), limit.Room, StringComparison.OrdinalIgnoreCase))
+        var previousRooms = await dbContext.Limits.RoomsOf(limit).ToListAsync(cancellationToken);
+        var rooms = await RoomLimits.ResolveAsync(
+            dbContext, limit.SpaceId, limit.ResourceId, request.Rooms, previousRooms.Select(item => item.Room!), cancellationToken);
+        if (rooms.IsError)
         {
-            var resolved = await LimitRoom.ResolveAsync(dbContext, limit.SpaceId, limit.ResourceId, request.Room, cancellationToken);
-            if (resolved.IsError)
-            {
-                return resolved.Error;
-            }
-
-            room = resolved.Value;
+            return rooms.Error;
         }
 
-        var conflict = await dbContext.Limits.AnyAsync(
-            item => item.Id != id
-                    && item.SpaceId == currentUser.ActiveSpaceId
-                    && item.ResourceId == limit.ResourceId
-                    && item.Period == request.Period
-                    && item.Room == room.Name,
-            cancellationToken);
-        if (conflict)
+        if (request.Period != limit.Period
+            && await dbContext.Limits.AnyAsync(
+                item => item.SpaceId == limit.SpaceId && item.ResourceId == limit.ResourceId && item.Period == request.Period,
+                cancellationToken))
         {
-            return Error.Conflict("A consumption limit already exists for this resource, room and period");
+            return Error.Conflict("A consumption limit already exists for this resource and period");
         }
 
         var utcNow = timeProvider.GetUtcNow().UtcDateTime;
         var consumptions = await dbContext.Consumptions
             .Include(item => item.Meter)
-            .Where(item => item.SpaceId == currentUser.ActiveSpaceId
-                           && item.ResourceId == limit.ResourceId)
+            .Where(item => item.SpaceId == limit.SpaceId && item.ResourceId == limit.ResourceId)
             .AsNoTracking()
             .ToListAsync(cancellationToken);
-        var wasReached = limit.Active && limit.Period == request.Period && limit.Room == room.Name
-                         && LimitEvaluation.ToResponse(limit, consumptions, utcNow).IsExceeded;
-
-        limit.Update(new LimitSettings(
+        var settings = new LimitSettings(
             request.Name.Trim(),
             request.Description?.Trim(),
             request.Limit,
             request.Period,
-            request.Active,
-            room.Name));
-        limit.RecordOccurrence(wasReached, LimitEvaluation.ToResponse(limit, consumptions, utcNow).IsExceeded, utcNow);
+            request.Active);
+
+        ApplySettings(limit, settings);
+        var roomLimits = rooms.Value.Select(ApplyRoom).ToList();
+        dbContext.Limits.RemoveRange(previousRooms.Except(roomLimits));
         try
         {
             await dbContext.SaveChangesAsync(cancellationToken);
         }
         catch (DbUpdateException)
         {
+            var ids = roomLimits.Prepend(limit).Select(item => item.Id).ToList();
             var duplicateExists = await dbContext.Limits
                 .AsNoTracking()
                 .AnyAsync(
-                    item => item.Id != id
-                            && item.SpaceId == currentUser.ActiveSpaceId
+                    item => !ids.Contains(item.Id)
+                            && item.SpaceId == limit.SpaceId
                             && item.ResourceId == limit.ResourceId
-                            && item.Period == request.Period
-                            && item.Room == room.Name,
+                            && item.Period == request.Period,
                     cancellationToken);
             if (!duplicateExists)
             {
                 throw;
             }
 
-            return Error.Conflict("A consumption limit already exists for this resource, room and period");
+            return Error.Conflict("A consumption limit already exists for this resource and period");
         }
 
-        return LimitEvaluation.ToResponse(limit, consumptions, utcNow);
+        return LimitEvaluation.ToResponse(limit, roomLimits, consumptions, utcNow);
+
+        void ApplySettings(Limit item, LimitSettings itemSettings)
+        {
+            var wasReached = item.Active && item.Period == itemSettings.Period && IsReached(item);
+            item.Update(itemSettings);
+            item.RecordOccurrence(wasReached, IsReached(item), utcNow);
+        }
+
+        Limit ApplyRoom(RoomLimitRequest room)
+        {
+            var roomSettings = settings with { Threshold = room.Limit, Room = room.Room };
+            if (previousRooms.Find(item => item.Room == room.Room) is { } previous)
+            {
+                ApplySettings(previous, roomSettings);
+                return previous;
+            }
+
+            var added = Limit.Create(roomSettings, limit.Resource, limit.CreatedBy, limit.Space);
+            added.RecordOccurrence(wasReached: false, IsReached(added), utcNow);
+            dbContext.Limits.Add(added);
+            return added;
+        }
+
+        bool IsReached(Limit item) => LimitEvaluation.Evaluate(item, consumptions, utcNow).IsExceeded;
     }
 }

@@ -1,27 +1,22 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as limitsOptions from '@kijk/api/limits/options';
 import type { Limit } from '@kijk/api/limits/types';
+import * as metersOptions from '@kijk/api/meters/options';
 import { SpacePermissions } from '@kijk/api/spaces/permissions';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
+import { getRoomValues } from '@/app/limits/helpers';
 import type { LimitFormValues } from '@/app/limits/schemas';
 import { limitSchema } from '@/app/limits/schemas';
 import { Form } from '@/shared/components/form';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
+import type { Meter } from '@/shared/types/domain';
 
-import {
-  NameField,
-  ResourceField,
-  RoomField,
-  LimitField,
-  PeriodField,
-  DescriptionField,
-  ActiveField,
-  SubmitButton,
-} from './form-fields';
+import { AmountFields } from './amount-fields';
+import { NameField, ResourceField, PeriodField, DescriptionField, ActiveField, SubmitButton } from './form-fields';
 
 interface Props {
   initialData?: Limit;
@@ -35,18 +30,19 @@ const createDefaultValues: LimitFormValues = {
   name: '',
   period: 'Month',
   resourceId: '',
-  room: '',
+  rooms: [],
 };
 
 /** Form to create a limit, or to edit `initialData` when given. */
 export function LimitForm({ initialData, onClose }: Props) {
   const spaceId = useSpaceId();
   const canPlan = useSpacePermission(SpacePermissions.limits.plan);
+  const { data: meters } = useSuspenseQuery(metersOptions.listQueryOptions(spaceId));
   const createMutation = useMutation(limitsOptions.createMutationOptions(spaceId));
   const updateMutation = useMutation(limitsOptions.updateMutationOptions(spaceId));
   const isPending = createMutation.isPending || updateMutation.isPending;
   const form = useForm<LimitFormValues>({
-    defaultValues: initialData ? getUpdateDefaultValues(initialData) : createDefaultValues,
+    defaultValues: initialData ? getUpdateDefaultValues(initialData, meters) : createDefaultValues,
     resolver: zodResolver(limitSchema),
   });
 
@@ -54,7 +50,10 @@ export function LimitForm({ initialData, onClose }: Props) {
     if (!canPlan) {
       return;
     }
-    const data = { ...values, room: values.room || null };
+    const data = {
+      ...values,
+      rooms: values.rooms.flatMap(({ limit, room }) => (limit === null ? [] : [{ limit, room }])),
+    };
     const onError = (error: Error) => toast.error(error.name, { description: error.message });
     const onSuccess = () => {
       toast.success(initialData ? 'Limit updated' : 'Limit created');
@@ -74,12 +73,11 @@ export function LimitForm({ initialData, onClose }: Props) {
     <Form {...form}>
       <form className='grid gap-4' onSubmit={form.handleSubmit(onSubmit)} noValidate>
         <NameField />
-        <ResourceField disabled={Boolean(initialData)} />
-        <RoomField />
         <div className='grid gap-4 sm:grid-cols-2'>
-          <LimitField />
+          <ResourceField disabled={Boolean(initialData)} meters={meters} />
           <PeriodField />
         </div>
+        <AmountFields />
         <DescriptionField />
         <ActiveField />
         <SubmitButton isEditing={Boolean(initialData)} isPending={isPending} />
@@ -88,7 +86,7 @@ export function LimitForm({ initialData, onClose }: Props) {
   );
 }
 
-function getUpdateDefaultValues(initialData: Limit): LimitFormValues {
+function getUpdateDefaultValues(initialData: Limit, meters: Meter[]): LimitFormValues {
   return {
     active: initialData.active,
     description: initialData.description ?? '',
@@ -96,6 +94,6 @@ function getUpdateDefaultValues(initialData: Limit): LimitFormValues {
     name: initialData.name,
     period: initialData.period,
     resourceId: initialData.resource.id,
-    room: initialData.room ?? '',
+    rooms: getRoomValues(meters, initialData.resource.id, initialData.rooms),
   };
 }
