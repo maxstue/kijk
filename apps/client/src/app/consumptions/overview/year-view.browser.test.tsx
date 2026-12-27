@@ -40,14 +40,20 @@ test('shows the meters of a single resource', async () => {
 });
 
 test('hides the single meters of a resource and keeps that for other years', async () => {
-  const { router, screen } = await renderYear('/space/consumptions?view=year&year=2026&resourceId=water');
+  const { router, screen } = await renderYear('/space/consumptions?view=year&year=2026');
   const headers = () =>
     screen
       .getByRole('columnheader')
       .all()
       .map((header) => header.element().textContent);
 
-  await screen.getByRole('switch', { name: 'Only totals' }).click();
+  await screen.getByRole('button', { name: 'Filter', exact: true }).click();
+  await screen.getByRole('menuitem', { name: 'Resource' }).click();
+  await screen.getByRole('menuitemradio', { name: 'Water' }).click();
+  await expect.poll(headers).toHaveLength(4);
+  await screen.getByRole('button', { name: 'Filter', exact: true }).click();
+  await screen.getByRole('menuitem', { name: 'Columns' }).click();
+  await screen.getByRole('menuitemradio', { name: 'Only totals' }).click();
   await expect.poll(headers).toEqual(['Month', 'Totall']);
   await expect.element(screen.getByRole('row', { name: /^January/ })).toMatchTextContent(/^January150$/);
 
@@ -55,7 +61,25 @@ test('hides the single meters of a resource and keeps that for other years', asy
   await expect.poll(() => router.state.location.search).toMatchObject({ onlyTotals: true, year: 2025 });
   // Without a single resource, every column is a total already.
   await expect.element(screen.getByRole('columnheader', { name: /Electricity/ })).toBeVisible();
-  await expect.element(screen.getByRole('switch')).not.toBeInTheDocument();
+  await expect.element(screen.getByRole('group', { name: 'Columns filter' })).not.toBeInTheDocument();
+});
+
+test('changes and removes filters with their chips', async () => {
+  const { router, screen } = await renderYear(
+    '/space/consumptions?view=year&year=2026&resourceId=water&onlyTotals=true',
+  );
+
+  await screen.getByRole('button', { name: 'Remove Columns filter' }).click();
+  await expect.element(screen.getByRole('columnheader', { name: /Bathroom · Cold/ })).toBeVisible();
+  await expect.element(screen.getByRole('button', { name: 'Filter', exact: true })).toHaveFocus();
+
+  await screen.getByRole('button', { name: 'Change Resource filter: Water' }).click();
+  await screen.getByRole('menuitemradio', { name: 'Electricity' }).click();
+  await expect.poll(() => router.state.location.search).toMatchObject({ resourceId: 'electricity' });
+
+  await screen.getByRole('button', { name: 'Remove Resource filter' }).click();
+  await expect.element(screen.getByRole('columnheader', { name: /Water/ })).toBeVisible();
+  expect(router.state.location.search).not.toHaveProperty('resourceId');
 });
 
 test('marks the months that reach a monthly limit', async () => {

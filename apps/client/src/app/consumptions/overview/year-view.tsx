@@ -3,11 +3,9 @@ import * as costsOptions from '@kijk/api/costs/options';
 import type { Cost } from '@kijk/api/costs/types';
 import * as limitsOptions from '@kijk/api/limits/options';
 import { SpacePermissions } from '@kijk/api/spaces/permissions';
-import { Label } from '@kijk/ui/components/label';
-import { Switch } from '@kijk/ui/components/switch';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@kijk/ui/components/table';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { Link, getRouteApi } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
 import { ChevronRight, PlusIcon, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 
@@ -28,33 +26,33 @@ import { YearCell } from './year-cell';
 import type { YearColumn } from './year-table';
 import { createYearTable, findReachedLimit, isTotal } from './year-table';
 
-const Route = getRouteApi('/_authenticated/_app/$spaceId/consumptions/_overview');
-
 const monthFormatter = new Intl.DateTimeFormat(undefined, { month: 'long' });
 const monthLabels = Array.from({ length: 12 }, (_, index) => monthFormatter.format(new Date(2000, index)));
 
 interface Props {
   /** Entries of the year, optionally of a single resource. */
   consumptions: Consumption[];
+  /** Hides the single meters when only one resource is shown. */
+  onlyTotals?: boolean;
   /** Only shows this resource. */
   resourceId?: string;
   year: number;
 }
 
 /** Year view: consumption per month and resource, and the costs of the year. */
-export function ConsumptionYearView({ consumptions, resourceId, year }: Props) {
+export function ConsumptionYearView({ consumptions, onlyTotals, resourceId, year }: Props) {
   const spaceId = useSpaceId();
   const { data: costs } = useSuspenseQuery(costsOptions.listQueryOptions(spaceId));
 
   return (
     <div className='space-y-8'>
-      <YearTable consumptions={consumptions} costs={costs} year={year} />
+      <YearTable consumptions={consumptions} costs={costs} onlyTotals={onlyTotals} year={year} />
       <YearCosts costs={costs} resourceId={resourceId} year={year} />
     </div>
   );
 }
 
-interface YearTableProps extends Pick<Props, 'consumptions' | 'year'> {
+interface YearTableProps extends Pick<Props, 'consumptions' | 'onlyTotals' | 'year'> {
   costs: Cost[];
 }
 
@@ -68,14 +66,12 @@ interface ReadingsTarget {
 }
 
 /** Consumption per month and resource, or per meter and room when only one resource is shown. */
-function YearTable({ consumptions, costs, year }: YearTableProps) {
+function YearTable({ consumptions, costs, onlyTotals, year }: YearTableProps) {
   const spaceId = useSpaceId();
   const { data: previousYear } = useSuspenseQuery(consumptionsOptions.listQueryOptions(spaceId, year - 1));
   const {
     data: { items: limits },
   } = useSuspenseQuery(limitsOptions.listQueryOptions(spaceId));
-  const { onlyTotals = false } = Route.useSearch();
-  const navigate = Route.useNavigate();
   const { byMeter, columns: allColumns } = createYearTable(consumptions, previousYear);
   const columns = onlyTotals ? allColumns.filter(isTotal) : allColumns;
   const hasReachedLimits = columns.some((column) =>
@@ -98,17 +94,6 @@ function YearTable({ consumptions, costs, year }: YearTableProps) {
 
   return (
     <section aria-label='Annual overview' className='space-y-4'>
-      {allColumns.every(isTotal) ? null : (
-        <Label className='w-fit'>
-          <Switch
-            checked={onlyTotals}
-            onCheckedChange={(checked) =>
-              void navigate({ search: (previous) => ({ ...previous, onlyTotals: checked || undefined }) })
-            }
-          />
-          Only totals
-        </Label>
-      )}
       {columns.length === 0 ? (
         <p className='text-muted-foreground rounded-lg border border-dashed px-4 py-8 text-center text-sm'>
           No consumptions in {year}.
