@@ -318,6 +318,9 @@ export const handlers = [
         : readings,
     );
   }),
+  http.get('*/api/spaces/:spaceId/dashboard/missing-entries', () =>
+    HttpResponse.json({ meters: [], month: 1, year: 2025 }),
+  ),
   http.get('*/api/spaces/:spaceId/dashboard/limits', async ({ request }) => {
     await delay(dashboardScenario.periodDelayMs);
     if (dashboardScenario.empty) {

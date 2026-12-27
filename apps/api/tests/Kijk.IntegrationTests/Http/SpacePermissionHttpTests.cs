@@ -532,6 +532,20 @@ public class SpacePermissionHttpTests
     }
 
     [Test]
+    [Arguments("Admin", HttpStatusCode.OK)]
+    [Arguments("Member", HttpStatusCode.OK)]
+    [Arguments("Viewer", HttpStatusCode.Forbidden)]
+    public async Task MissingEntriesAreOnlyForMembersWhoRecord(string role, HttpStatusCode expected)
+    {
+        var fixture = await CreateFixtureAsync(role);
+        await using var host = await SpaceApiHost.StartAsync(fixture.User.AuthId);
+
+        using var response = await host.Client.GetAsync($"/api/spaces/{fixture.Space.Id}/dashboard/missing-entries");
+
+        await Assert.That(response.StatusCode).IsEqualTo(expected);
+    }
+
+    [Test]
     [Arguments(20, 0, 50)]
     [Arguments(10, 0, 100)]
     [Arguments(5, 5, 200)]
