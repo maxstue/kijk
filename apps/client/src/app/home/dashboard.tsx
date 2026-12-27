@@ -56,15 +56,17 @@ export function Dashboard({ spaceId, year, month, resourceId, view, onResourceCh
           onVisibleChange={setVisible}
         />
       </div>
-      <MissingEntries spaceId={spaceId} />
       {shown.has('consumptions') && (
-        <Consumptions
-          {...period}
-          resourceId={resourceId}
-          view={view}
-          onResourceChange={onResourceChange}
-          onViewChange={onViewChange}
-        />
+        <>
+          <MissingEntries spaceId={spaceId} />
+          <Consumptions
+            {...period}
+            resourceId={resourceId}
+            view={view}
+            onResourceChange={onResourceChange}
+            onViewChange={onViewChange}
+          />
+        </>
       )}
       {shown.has('costs') && <Costs {...period} />}
       <div

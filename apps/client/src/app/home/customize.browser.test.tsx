@@ -1,4 +1,5 @@
 import { queryKeys } from '@kijk/api/query-keys';
+import { SpacePermissions } from '@kijk/api/spaces/permissions';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 
@@ -75,6 +76,22 @@ test('remembers a consumption view, does not query hidden sections and resets to
   await second.getByRole('menuitem', { name: 'Reset to default' }).click();
   await expect.element(region(second, 'Finances')).toBeVisible();
   await expect.element(region(second, 'Budgets')).toBeVisible();
+});
+
+test('hides the hint at missing entries together with the consumptions', async () => {
+  client.setQueryData(queryKeys.users.me, {
+    user: { id: 'user', spaces: [{ id: 'space', role: { permissions: [SpacePermissions.consumptions.record] } }] },
+  });
+  client.setQueryData(queryKeys.dashboard.missingEntries('space'), {
+    meters: [{ id: 'gas', resourceName: 'Gas' }],
+    month: 8,
+    year: 2026,
+  });
+  const screen = await render(<TestDashboard />);
+  await expect.element(region(screen, 'Missing entries')).toBeVisible();
+  await screen.getByRole('button', { name: 'Customize dashboard' }).click();
+  await item(screen, 'Consumptions').click();
+  await expect.element(region(screen, 'Missing entries')).not.toBeInTheDocument();
 });
 
 test('shows only finances and keeps the last section', async () => {

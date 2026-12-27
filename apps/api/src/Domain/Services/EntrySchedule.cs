@@ -18,7 +18,10 @@ public static class EntrySchedule
         return months.Count > 0 && ToMonthNumber(today) - months[^1] > GetUsualInterval(months);
     }
 
-    /// <summary>Median gap, so a single forgotten month does not count; one month until there are two to compare.</summary>
+    /// <summary>
+    /// Median gap, so a forgotten month hardly matters. Of two middle gaps the longer one counts, to rather remind too late
+    /// than too often. One month until there are two entries to compare.
+    /// </summary>
     private static int GetUsualInterval(List<int> months)
     {
         var gaps = months.Zip(months.Skip(1), (previous, next) => next - previous).Order().ToList();

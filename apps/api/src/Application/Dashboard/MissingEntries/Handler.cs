@@ -16,19 +16,22 @@ public sealed class MissingEntriesHandler(IAppDbContext dbContext, CurrentUser c
     public async Task<Result<MissingEntriesResponse>> HandleAsync(CancellationToken cancellationToken)
     {
         var today = timeProvider.GetUtcNow().UtcDateTime;
-        var entries = await dbContext.Consumptions
-            .Where(item => item.SpaceId == currentUser.ActiveSpaceId && !item.Meter.IsArchived)
-            .Select(item => new { item.MeterId, ResourceName = item.Resource.Name, item.Date })
-            .ToListAsync(cancellationToken);
-        var meters = entries
-            .GroupBy(item => new { item.MeterId, item.ResourceName })
-            .Where(meter => EntrySchedule.IsOverdue(meter.Select(item => item.Date), today))
-            .Select(meter => new MissingMeterResponse(meter.Key.MeterId, meter.Key.ResourceName))
-            .OrderBy(meter => meter.ResourceName, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(meter => meter.Id)
-            .ToList();
         var lastMonth = today.AddMonths(-1);
+        var meters = await dbContext.Meters
+            .Where(meter => meter.SpaceId == currentUser.ActiveSpaceId && !meter.IsArchived)
+            .OrderBy(meter => meter.Resource.Name)
+            .ThenBy(meter => meter.Id)
+            .Select(meter => new
+            {
+                meter.Id,
+                ResourceName = meter.Resource.Name,
+                EntryDates = dbContext.Consumptions.Where(entry => entry.MeterId == meter.Id).Select(entry => entry.Date).ToList()
+            })
+            .ToListAsync(cancellationToken);
 
-        return new MissingEntriesResponse(lastMonth.Year, lastMonth.Month, meters);
+        return new MissingEntriesResponse(lastMonth.Year, lastMonth.Month,
+            [.. meters
+                .Where(meter => EntrySchedule.IsOverdue(meter.EntryDates, today))
+                .Select(meter => new MissingMeterResponse(meter.Id, meter.ResourceName))]);
     }
 }

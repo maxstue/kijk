@@ -248,6 +248,21 @@ public partial class ConsumptionWorkflowTests
         await RecordReadingAsync(dbContext, fixture, 5m, UtcDate(2026, 10, 31), recorded.Id);
         await RecordReadingAsync(dbContext, fixture, 5m, UtcDate(2026, 9, 30), archived.Id);
         archived.Update("Archived", null, isArchived: true);
+        var otherSpace = Space.Create("Other space");
+        var otherResource = new Resource
+        {
+            Name = "Other electricity",
+            Unit = fixture.Resource.Unit,
+            Color = "#445566",
+            Icon = "zap",
+            CreatorType = CreatorType.User,
+            Space = otherSpace
+        };
+        dbContext.AddRange(otherSpace, otherResource, Consumption.Create(
+            "Foreign",
+            Meter.Create(otherSpace, otherResource),
+            UtcDate(2026, 9, 30),
+            new ConsumptionReading(5m, ConsumptionValueType.Relative, 5m)));
         await dbContext.SaveChangesAsync();
 
         var result = await new MissingEntriesHandler(dbContext, fixture.CurrentUser, MeterClock).HandleAsync(CancellationToken.None);
