@@ -39,6 +39,25 @@ test('shows the meters of a single resource', async () => {
   await expect.element(screen.getByRole('row', { name: /^January/ })).toMatchTextContent(/^January10050150$/);
 });
 
+test('hides the single meters of a resource and keeps that for other years', async () => {
+  const { router, screen } = await renderYear('/space/consumptions?view=year&year=2026&resourceId=water');
+  const headers = () =>
+    screen
+      .getByRole('columnheader')
+      .all()
+      .map((header) => header.element().textContent);
+
+  await screen.getByRole('switch', { name: 'Only totals' }).click();
+  await expect.poll(headers).toEqual(['Month', 'Totall']);
+  await expect.element(screen.getByRole('row', { name: /^January/ })).toMatchTextContent(/^January150$/);
+
+  await screen.getByRole('button', { name: 'Previous year' }).click();
+  await expect.poll(() => router.state.location.search).toMatchObject({ onlyTotals: true, year: 2025 });
+  // Without a single resource, every column is a total already.
+  await expect.element(screen.getByRole('columnheader', { name: /Electricity/ })).toBeVisible();
+  await expect.element(screen.getByRole('switch')).not.toBeInTheDocument();
+});
+
 test('marks the months that reach a monthly limit', async () => {
   const limit = { active: true, period: 'Month', room: null };
   const { screen } = await renderRoute({

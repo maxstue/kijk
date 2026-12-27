@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vite-plus/test';
 
 import type { Consumption } from '@/shared/types/domain';
 
-import { createYearTable, findReachedLimit } from './year-table';
+import { createYearTable, findReachedLimit, isTotal } from './year-table';
 
 test('keeps the entries behind the sum of each month', () => {
   const entry = (id: string, date: string, calculatedConsumption: number) =>
@@ -56,6 +56,12 @@ describe('rooms of a single resource', () => {
     ]);
     expect(createYearTable(bathroomAndKitchen, []).columns[2].total).toBe(40);
     expect(labels(bathroomAndKitchen.slice(0, 2))).toEqual(['Bathroom · Cold', 'Bathroom · Warm', 'Total']);
+  });
+
+  test('leave one column per room and the overall total as totals', () => {
+    const { columns } = createYearTable(bathroomAndKitchen, []);
+
+    expect(columns.filter(isTotal).map(({ label }) => label)).toEqual(['Bathroom · Total', 'Kitchen · Sink', 'Total']);
   });
 
   test('are the same regardless of case', () => {

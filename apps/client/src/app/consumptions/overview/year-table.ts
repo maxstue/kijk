@@ -83,6 +83,11 @@ function addRoomTotals(meters: YearColumn[], consumptions: Consumption[], previo
   });
 }
 
+/** Whether the column sums up a resource or room, instead of showing one meter among others. */
+export function isTotal({ scopes }: YearColumn) {
+  return scopes.length > 0;
+}
+
 /** The strictest active monthly limit that the month of the column reaches; the limits are the current ones. */
 export function findReachedLimit(column: YearColumn, monthIndex: number, limits: Limit[]) {
   const value = column.months[monthIndex];

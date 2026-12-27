@@ -3,9 +3,11 @@ import * as costsOptions from '@kijk/api/costs/options';
 import type { Cost } from '@kijk/api/costs/types';
 import * as limitsOptions from '@kijk/api/limits/options';
 import { SpacePermissions } from '@kijk/api/spaces/permissions';
+import { Label } from '@kijk/ui/components/label';
+import { Switch } from '@kijk/ui/components/switch';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@kijk/ui/components/table';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
+import { Link, getRouteApi } from '@tanstack/react-router';
 import { ChevronRight, PlusIcon, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 
@@ -24,7 +26,9 @@ import { getMonthFromIndex } from '@/shared/utils/months';
 
 import { YearCell } from './year-cell';
 import type { YearColumn } from './year-table';
-import { createYearTable, findReachedLimit } from './year-table';
+import { createYearTable, findReachedLimit, isTotal } from './year-table';
+
+const Route = getRouteApi('/_authenticated/_app/$spaceId/consumptions/_overview');
 
 const monthFormatter = new Intl.DateTimeFormat(undefined, { month: 'long' });
 const monthLabels = Array.from({ length: 12 }, (_, index) => monthFormatter.format(new Date(2000, index)));
@@ -70,7 +74,10 @@ function YearTable({ consumptions, costs, year }: YearTableProps) {
   const {
     data: { items: limits },
   } = useSuspenseQuery(limitsOptions.listQueryOptions(spaceId));
-  const { byMeter, columns } = createYearTable(consumptions, previousYear);
+  const { onlyTotals = false } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const { byMeter, columns: allColumns } = createYearTable(consumptions, previousYear);
+  const columns = onlyTotals ? allColumns.filter(isTotal) : allColumns;
   const hasReachedLimits = columns.some((column) =>
     column.months.some((_, index) => findReachedLimit(column, index, limits)),
   );
@@ -91,6 +98,17 @@ function YearTable({ consumptions, costs, year }: YearTableProps) {
 
   return (
     <section aria-label='Annual overview' className='space-y-4'>
+      {allColumns.every(isTotal) ? null : (
+        <Label className='w-fit'>
+          <Switch
+            checked={onlyTotals}
+            onCheckedChange={(checked) =>
+              void navigate({ search: (previous) => ({ ...previous, onlyTotals: checked || undefined }) })
+            }
+          />
+          Only totals
+        </Label>
+      )}
       {columns.length === 0 ? (
         <p className='text-muted-foreground rounded-lg border border-dashed px-4 py-8 text-center text-sm'>
           No consumptions in {year}.

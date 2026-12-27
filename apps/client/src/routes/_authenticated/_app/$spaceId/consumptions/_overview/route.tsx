@@ -31,6 +31,8 @@ import { getMonthFromDate, getMonthNumber, monthSchema } from '@/shared/utils/mo
 const searchSchema = z.object({
   resourceId: z.string().max(100).optional().catch(undefined),
   month: monthSchema.default(getMonthFromDate(new Date())),
+  /** Hides the single meters of the year table. */
+  onlyTotals: z.boolean().optional().catch(undefined),
   view: z.enum(['month', 'year']).default('month'),
   year: z.number().default(new Date().getFullYear()),
 });
