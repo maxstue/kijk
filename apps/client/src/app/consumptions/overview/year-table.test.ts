@@ -58,6 +58,15 @@ describe('rooms of a single resource', () => {
     expect(labels(bathroomAndKitchen.slice(0, 2))).toEqual(['Bathroom · Cold', 'Bathroom · Warm', 'Total']);
   });
 
+  test('are the same regardless of case', () => {
+    const entries = [entry('Bathroom', 'Cold', 60), entry('bathroom', 'Warm', 60), entry('Kitchen', 'Sink', 5)];
+    const { columns } = createYearTable(entries, []);
+
+    expect(columns.filter((column) => findReachedLimit(column, 0, [limit(100, 'BATHROOM')]))).toEqual([
+      expect.objectContaining({ label: 'Bathroom · Total', total: 120 }),
+    ]);
+  });
+
   test('compare their limit with the column that shows the whole room', () => {
     const reached = (entries: Consumption[], limits: Limit[]) =>
       createYearTable(entries, [])

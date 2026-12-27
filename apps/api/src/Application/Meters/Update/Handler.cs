@@ -1,3 +1,4 @@
+using Kijk.Application.Limits.Shared;
 using Kijk.Application.Meters.Shared;
 using Kijk.Application.Shared.Persistence;
 using Kijk.Domain.Entities;
@@ -7,7 +8,7 @@ using Microsoft.Extensions.Logging;
 namespace Kijk.Application.Meters.Update;
 
 /// <summary>Handler for renaming, moving and archiving a meter.</summary>
-public class UpdateHandler(IAppDbContext dbContext, CurrentUser currentUser, ILogger<UpdateHandler> logger)
+public class UpdateHandler(IAppDbContext dbContext, CurrentUser currentUser, TimeProvider timeProvider, ILogger<UpdateHandler> logger)
 {
     /// <summary>Replaces name, room and archive state of a meter of the active space. Its entries stay unchanged.
     /// Limits of a room follow the last meter that leaves it, so renaming a room does not leave them without meters.</summary>
@@ -26,10 +27,26 @@ public class UpdateHandler(IAppDbContext dbContext, CurrentUser currentUser, ILo
         }
 
         var previousRoom = meter.Room;
+        var changesRoom = !string.Equals(previousRoom, request.Room?.Trim(), StringComparison.OrdinalIgnoreCase);
+        // The entries of a moved meter count towards the limits of its new room.
+        var consumptions = changesRoom
+            ? await dbContext.Consumptions
+                .Include(item => item.Meter)
+                .Where(item => item.SpaceId == meter.SpaceId && item.ResourceId == meter.ResourceId)
+                .ToListAsync(cancellationToken)
+            : [];
+        var before = LimitOccurrence.Capture(consumptions);
         meter.Update(request.Name, request.Room, request.IsArchived);
         if (await MeterHelpers.FindConflictAsync(dbContext, meter, cancellationToken) is { } conflict)
         {
             return conflict;
+        }
+
+        if (changesRoom)
+        {
+            // Before limits follow the meter: a limit that only takes over the new room name is not reached anew.
+            await LimitOccurrence.RecordAsync(
+                dbContext, meter.SpaceId, before, consumptions, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
         }
 
         await MoveLimitsAsync(meter, previousRoom, cancellationToken);

@@ -5,6 +5,7 @@ import { MonthEntryActions } from '@/app/consumptions/overview/month-entry-actio
 import type { Consumption } from '@/shared/types/domain';
 import { ValueTypes } from '@/shared/types/domain';
 import { formatEntryDate } from '@/shared/utils/format';
+import { getRoomKey } from '@/shared/utils/meters';
 
 interface Props {
   entries: Consumption[];
@@ -16,14 +17,18 @@ export function MonthEntries({ entries }: Props) {
     (left, right) =>
       (left.meter.name ?? '').localeCompare(right.meter.name ?? '') || left.date.localeCompare(right.date),
   );
-  const rooms = [...Map.groupBy(sorted, (entry) => entry.meter.room ?? '')].toSorted(([left], [right]) =>
-    left.localeCompare(right),
-  );
+  const rooms = [...Map.groupBy(sorted, (entry) => getRoomKey(entry.meter.room))]
+    .map(([key, roomEntries]) => ({
+      key,
+      room: roomEntries[0].meter.room ?? '',
+      roomEntries,
+    }))
+    .toSorted((left, right) => left.room.localeCompare(right.room));
 
   return (
     <div className='space-y-3 py-3 pr-4 pl-4 sm:pl-12'>
-      {rooms.map(([room, roomEntries]) => (
-        <section key={room} aria-label={room || 'Without a room'}>
+      {rooms.map(({ key, room, roomEntries }) => (
+        <section key={key} aria-label={room || 'Without a room'}>
           {/* The heading only helps when there are rooms to tell apart. */}
           {room || rooms.length > 1 ? (
             <h4 className='text-muted-foreground flex justify-between gap-4 text-xs font-medium'>

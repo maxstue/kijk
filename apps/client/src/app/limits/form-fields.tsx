@@ -16,6 +16,7 @@ import { DecimalInput } from '@/shared/components/decimal-input';
 import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/shared/components/form';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
+import { getRoomKey } from '@/shared/utils/meters';
 
 export function NameField() {
   const { control } = useFormContext<LimitFormValues>();
@@ -90,11 +91,15 @@ export function RoomField() {
   const { data: meters } = useSuspenseQuery(metersOptions.listQueryOptions(spaceId));
   const [resourceId, currentRoom] = useWatch({ control: form.control, name: ['resourceId', 'room'] });
   // The current room stays selectable when its meters have moved.
+  const allRooms = [currentRoom, ...meters.filter((meter) => meter.resourceId === resourceId).map(({ room }) => room)];
   const rooms = [
-    ...new Set([...meters.filter((meter) => meter.resourceId === resourceId).map(({ room }) => room), currentRoom]),
-  ]
-    .filter((room): room is string => Boolean(room))
-    .toSorted((left, right) => left.localeCompare(right));
+    ...new Map(
+      allRooms
+        .filter((room): room is string => Boolean(room))
+        .map((room) => [getRoomKey(room), room] as const)
+        .toReversed(),
+    ).values(),
+  ].toSorted((left, right) => left.localeCompare(right));
   if (rooms.length === 0) {
     return null;
   }

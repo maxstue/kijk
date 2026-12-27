@@ -3,7 +3,7 @@ import { MONTHS } from '@kijk/api/months';
 
 import { getEntryMonth } from '@/app/consumptions/helpers';
 import type { Consumption } from '@/shared/types/domain';
-import { getMeterLabel } from '@/shared/utils/meters';
+import { getMeterLabel, getRoomKey } from '@/shared/utils/meters';
 
 /** A resource, room or meter of the year table. */
 export interface YearColumn {
@@ -18,7 +18,7 @@ export interface YearColumn {
   /** Consumption per month, January first; `undefined` for months without entries. */
   months: Array<number | undefined>;
   resource: Consumption['resource'];
-  /** Rooms of which the column shows all consumption; `null` stands for the whole resource. */
+  /** Keys of the rooms of which the column shows all consumption; `null` stands for the whole resource. */
   scopes: Array<string | null>;
   total: number;
 }
@@ -65,10 +65,10 @@ function addRoomTotals(meters: YearColumn[], consumptions: Consumption[], previo
   const totals = createColumns(
     consumptions.filter(inRoom),
     previousYear.filter(inRoom),
-    (item) => `room-${item.meter.room}`,
+    (item) => `room-${getRoomKey(item.meter.room)}`,
     (item) => `${item.meter.room} · Total`,
   );
-  const byRoom = Map.groupBy(meters, ({ entries }) => entries.flat()[0].meter.room || null);
+  const byRoom = Map.groupBy(meters, ({ entries }) => getRoomKey(entries.flat()[0].meter.room));
 
   // The meters are sorted by their label, which starts with the room.
   return [...byRoom].flatMap(([room, columns]) => {
@@ -96,7 +96,7 @@ export function findReachedLimit(column: YearColumn, monthIndex: number, limits:
         limit.active &&
         limit.period === 'Month' &&
         limit.resource.id === column.resource.id &&
-        column.scopes.includes(limit.room ?? null) &&
+        column.scopes.includes(getRoomKey(limit.room)) &&
         // Sums of decimals can miss the limit by a tiny fraction.
         value >= Number(limit.limit) - 1e-6,
     )
@@ -131,7 +131,7 @@ function createColumns(
 
 /** Scopes of all entries of a resource; they also stand for a room when there is no other one. */
 function getScopes(items: Consumption[]) {
-  const rooms = [...new Set(items.map(({ meter }) => meter.room || null))];
+  const rooms = [...new Set(items.map(({ meter }) => getRoomKey(meter.room)))];
   return rooms.length === 1 && rooms[0] !== null ? [null, rooms[0]] : [null];
 }
 

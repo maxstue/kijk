@@ -74,23 +74,43 @@ public partial class ConsumptionWorkflowTests
         var (warm, cold, _) = await AddRoomMetersAsync(dbContext, fixture);
         var id = (await CreateLimitAsync(dbContext, fixture, "Bathroom", 100m, "Bathroom")).Value.Id;
 
-        await MoveAsync(warm, "Spa");
+        await MoveMeterAsync(dbContext, fixture, warm, "Spa");
         await Assert.That((await dbContext.Limits.SingleAsync(item => item.Id == id)).Room).IsEqualTo("Bathroom");
-        await MoveAsync(cold, "Spa");
+        await MoveMeterAsync(dbContext, fixture, cold, "Spa");
         await Assert.That((await dbContext.Limits.SingleAsync(item => item.Id == id)).Room).IsEqualTo("Spa");
 
         // The kitchen keeps its own limit.
         await CreateLimitAsync(dbContext, fixture, "Kitchen", 50m, "Kitchen");
-        await MoveAsync(warm, "Kitchen");
-        await MoveAsync(cold, "Kitchen");
+        await MoveMeterAsync(dbContext, fixture, warm, "Kitchen");
+        await MoveMeterAsync(dbContext, fixture, cold, "Kitchen");
         await Assert.That(await dbContext.Limits.AsNoTracking().Select(item => item.Room!).ToListAsync()).IsEquivalentTo(["Spa", "Kitchen"]);
         // A limit whose room has no meter left can still be changed.
         await Assert.That((await UpdateLimitAsync(dbContext, fixture, id, "Spa")).IsSuccess).IsTrue();
-
-        Task MoveAsync(Meter meter, string room) =>
-            new Kijk.Application.Meters.Update.UpdateHandler(dbContext, fixture.CurrentUser, NullLogger<Kijk.Application.Meters.Update.UpdateHandler>.Instance)
-                .HandleAsync(meter.Id, new UpdateMeterRequest(meter.Name, room, false), CancellationToken.None);
     }
+
+    [Test]
+    public async Task MovingAMeterRecordsWhenTheLimitOfItsNewRoomIsReached()
+    {
+        await using var dbContext = PostgreSqlTestDatabase.CreateDbContext();
+        var fixture = await CreateFixtureAsync(dbContext);
+        var (warm, cold, _) = await AddRoomMetersAsync(dbContext, fixture);
+        await RecordReadingAsync(dbContext, fixture, 0m, UtcDate(2026, 10, 31), warm.Id);
+        await RecordReadingAsync(dbContext, fixture, 120m, UtcDate(2026, 11, 30), warm.Id);
+        await CreateLimitAsync(dbContext, fixture, "Kitchen", 100m, "Kitchen");
+        await CreateLimitAsync(dbContext, fixture, "Bathroom", 200m, "Bathroom");
+
+        await MoveMeterAsync(dbContext, fixture, warm, "Kitchen");
+        await MoveMeterAsync(dbContext, fixture, cold, "Spa");
+
+        var limits = await dbContext.Limits.AsNoTracking().ToDictionaryAsync(item => item.Name, item => item.LastOccurrence);
+        await Assert.That(limits["Kitchen"]).IsEqualTo(MeterClock.UtcNow.UtcDateTime);
+        await Assert.That(limits["Bathroom"]).IsNull();
+    }
+
+    private static Task<Result<Kijk.Application.Meters.Shared.MeterResponse>> MoveMeterAsync(AppDbContext dbContext, TestFixture fixture, Meter meter, string room) =>
+        new Kijk.Application.Meters.Update.UpdateHandler(
+                dbContext, fixture.CurrentUser, MeterClock, NullLogger<Kijk.Application.Meters.Update.UpdateHandler>.Instance)
+            .HandleAsync(meter.Id, new UpdateMeterRequest(meter.Name, room, false), CancellationToken.None);
 
     private static async Task<(Meter Warm, Meter Cold, Meter Kitchen)> AddRoomMetersAsync(AppDbContext dbContext, TestFixture fixture)
     {
