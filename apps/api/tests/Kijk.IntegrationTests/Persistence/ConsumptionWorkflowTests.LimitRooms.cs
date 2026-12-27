@@ -100,6 +100,14 @@ public partial class ConsumptionWorkflowTests
         await Assert.That(updated.Value.LastOccurrence).IsNull();
         await Assert.That(updated.Value.Rooms.Select(item => (item.Room, item.LastOccurrence is not null)))
             .IsEquivalentTo([("Bathroom", true), ("Kitchen", false)]);
+
+        // New limits can be reached from the start as well.
+        await UpdateLimitAsync(dbContext, fixture, id, 100m, Period.Month);
+        var added = await UpdateLimitAsync(dbContext, fixture, id, 100m, Period.Month, new RoomLimitRequest("Bathroom", 40m));
+        await Assert.That(added.Value.Rooms.Single().LastOccurrence).IsNotNull();
+        await dbContext.Limits.ExecuteDeleteAsync();
+        dbContext.ChangeTracker.Clear();
+        await Assert.That((await CreateLimitAsync(dbContext, fixture, 40m)).Value.LastOccurrence).IsNotNull();
     }
 
     [Test]
