@@ -1,4 +1,3 @@
-import { useIsMobile } from '@kijk/core/hooks/use-mobile';
 import { cn } from 'cn';
 import type { ComponentProps } from 'react';
 import { createPortal } from 'react-dom';
@@ -25,15 +24,14 @@ function PageToolbarControls({ className, ...props }: PageToolbarControlsProps) 
   return (
     <div
       data-slot='page-toolbar-controls'
-      className={cn('flex min-w-0 flex-wrap items-center gap-2 max-md:col-span-full max-sm:gap-1', className)}
+      className={cn('flex min-w-0 flex-wrap items-center gap-2 only:col-span-full max-sm:gap-1', className)}
       {...props}
     />
   );
 }
 
-/** The actions of a page: beside its controls, on phones in the app header. */
+/** The actions of a page: in the app header, or beside the controls where there is no header. */
 function PageToolbarActions({ className, ...props }: PageToolbarActionsProps) {
-  const isMobile = useIsMobile();
   const headerSlot = useHeaderActionsSlot();
   const actions = (
     <div
@@ -42,12 +40,15 @@ function PageToolbarActions({ className, ...props }: PageToolbarActionsProps) {
       {...props}
     />
   );
-  return isMobile && headerSlot ? createPortal(actions, headerSlot) : actions;
+  if (headerSlot === undefined) {
+    return actions;
+  }
+  return headerSlot && createPortal(actions, headerSlot);
 }
 
-/** Text of an action beside its icon; on small screens only screen readers get it. */
+/** Text of an action beside its icon; on phones only screen readers get it. */
 function PageActionLabel({ className, ...props }: PageActionLabelProps) {
-  return <span className={cn('in-data-[slot=page-toolbar-actions]:max-lg:sr-only', className)} {...props} />;
+  return <span className={cn('in-data-[slot=page-toolbar-actions]:max-md:sr-only', className)} {...props} />;
 }
 
 export { PageToolbar, PageToolbarControls, PageToolbarActions, PageActionLabel };

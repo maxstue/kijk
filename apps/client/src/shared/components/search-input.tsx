@@ -14,7 +14,7 @@ const searchDebounceMs = 500;
 
 interface Props extends Pick<ComponentProps<'input'>, 'aria-label' | 'placeholder'> {
   className?: string;
-  /** On small screens, a button opens the field in its own row, for toolbars without room for it. */
+  /** On phones, a button opens the field in its own row, for toolbars without room for it. */
   collapsible?: boolean;
   /** Receives the trimmed search text once typing pauses, on Enter or on the search button. */
   onSearch: (search: string) => void;
@@ -68,8 +68,8 @@ export function SearchInput({ className, collapsible = false, onSearch, value: a
       role='search'
       className={cn(
         'min-w-32 flex-1 md:max-w-72',
-        collapsible && 'max-lg:order-last max-lg:max-w-none max-lg:basis-full',
-        collapsible && !isOpen && 'max-lg:hidden',
+        collapsible && 'max-md:order-last max-md:max-w-none max-md:basis-full',
+        collapsible && !isOpen && 'max-md:hidden',
         className,
       )}
       onSubmit={(event) => {
@@ -107,7 +107,7 @@ export function SearchInput({ className, collapsible = false, onSearch, value: a
       <Button
         aria-expanded={isOpen}
         aria-label={isOpen ? 'Close search' : 'Open search'}
-        className='max-md:ml-auto lg:hidden'
+        className='ml-auto md:hidden'
         size='icon'
         variant='ghost'
         onClick={toggle}

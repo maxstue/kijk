@@ -65,7 +65,7 @@ export function FilterMenu({ filters }: Props) {
     <>
       <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
         <DropdownMenuTrigger render={<Button ref={buttonRef} variant='ghost' />}>
-          <ListFilterIcon /> <span className='max-lg:sr-only'>Filter</span>
+          <ListFilterIcon /> <span className='max-md:sr-only'>Filter</span>
         </DropdownMenuTrigger>
         <DropdownMenuContent>
           {filters.map((filter) => (

@@ -6,9 +6,9 @@ interface HeaderActionsContextValue {
   setSlot: (slot: HTMLElement | null) => void;
 }
 
-const HeaderActionsContext = createContext<HeaderActionsContextValue>({ slot: null, setSlot: () => {} });
+const HeaderActionsContext = createContext<HeaderActionsContextValue | null>(null);
 
-/** Connects the app header with the page below it, whose actions move into the header on phones. */
+/** Connects the app header with the page below it, whose actions are shown in the header. */
 export function HeaderActionsProvider({ children }: Required<PropsWithChildren>) {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   return <HeaderActionsContext value={{ slot, setSlot }}>{children}</HeaderActionsContext>;
@@ -16,11 +16,10 @@ export function HeaderActionsProvider({ children }: Required<PropsWithChildren>)
 
 /** The place in the app header for the actions of the shown page. */
 export function HeaderActionsSlot() {
-  const { setSlot } = use(HeaderActionsContext);
-  return <div ref={setSlot} className='ml-auto flex shrink-0 items-center' />;
+  return <div ref={use(HeaderActionsContext)?.setSlot} className='ml-auto flex shrink-0 items-center' />;
 }
 
-/** The place for the actions in the app header; `null` without an app header. */
+/** The place for the actions in the app header: `null` until the header is mounted, `undefined` without a header. */
 export function useHeaderActionsSlot() {
-  return use(HeaderActionsContext).slot;
+  return use(HeaderActionsContext)?.slot;
 }

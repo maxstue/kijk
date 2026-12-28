@@ -16,7 +16,7 @@ import {
 import { PageToolbar, PageToolbarActions, PageToolbarControls } from './page-toolbar';
 
 test.each([360, 800, 1024])(
-  'keeps the controls in one row and moves the actions to the header at %i px',
+  'keeps the controls in one row and shows the actions in the header at %i px',
   async (width) => {
     const viewport = { width: window.innerWidth, height: window.innerHeight };
     await page.viewport(width, 768);
@@ -41,9 +41,9 @@ test.each([360, 800, 1024])(
     const action = screen.getByRole('button', { name: 'Add transaction' });
     const controls = screen.getByRole('button', { name: 'Filters' });
 
-    await expect.poll(() => header.element().contains(action.element())).toBe(width < 768);
-    // Small screens only show the icon, the name stays for screen readers.
-    await expect.poll(() => action.element().getBoundingClientRect().width < 50).toBe(width < 1024);
+    await expect.poll(() => header.element().contains(action.element())).toBe(true);
+    // Phones only show the icon, the name stays for screen readers.
+    await expect.poll(() => action.element().getBoundingClientRect().width < 50).toBe(width < 768);
     const toolbar = controls.element().closest('[data-slot="page-toolbar"]')!;
     await expect
       .poll(() => toolbar.getBoundingClientRect().height - controls.element().getBoundingClientRect().height)
