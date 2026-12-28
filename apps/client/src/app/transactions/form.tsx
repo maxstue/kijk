@@ -1,12 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { queryKeys } from '@kijk/api/query-keys';
 import * as transactionsOptions from '@kijk/api/transactions/options';
 import type { Transaction } from '@kijk/api/transactions/types';
 import { Button } from '@kijk/ui/components/button';
 import { SpinnerIcon } from '@kijk/ui/components/icons';
-import { useMutation } from '@tanstack/react-query';
+import { useIsMutating, useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
+import { DeleteTransactionDialog } from '@/app/transactions/delete-dialog';
 import { getCreateDefaultValues, toFormValues, toRequest } from '@/app/transactions/helpers';
 import type { TransactionFormValues } from '@/app/transactions/schemas';
 import { transactionSchema } from '@/app/transactions/schemas';
@@ -29,12 +31,14 @@ interface Props {
   onClose: () => void;
 }
 
-/** Form to record a transaction, or to edit `initialData` when given. */
+/** Form to record a transaction, or to edit or delete `initialData` when given. */
 export function TransactionForm({ initialData, onClose }: Props) {
   const spaceId = useSpaceId();
   const createMutation = useMutation(transactionsOptions.recordMutationOptions(spaceId));
   const updateMutation = useMutation(transactionsOptions.updateMutationOptions(spaceId));
-  const isPending = createMutation.isPending || updateMutation.isPending;
+  // Includes deleting, so a transaction is never saved and deleted at the same time.
+  const isChanging = useIsMutating({ mutationKey: queryKeys.transactions.mutations(spaceId) }) > 0;
+  const isPending = createMutation.isPending || isChanging;
   const submitLabel = initialData ? 'Update transaction' : 'Record transaction';
   const form = useForm<TransactionFormValues>({
     defaultValues: initialData ? toFormValues(initialData) : getCreateDefaultValues(),
@@ -89,6 +93,13 @@ export function TransactionForm({ initialData, onClose }: Props) {
           {isPending ? <SpinnerIcon className='size-5 animate-spin' /> : submitLabel}
         </Button>
       </form>
+      {initialData && (
+        <DeleteTransactionDialog transaction={initialData}>
+          <Button disabled={isPending} variant='destructive'>
+            Delete transaction
+          </Button>
+        </DeleteTransactionDialog>
+      )}
     </Form>
   );
 }

@@ -9,6 +9,7 @@ import { InboxPopover } from '@/app/inbox/popover';
 import { AnalyticsBanner } from '@/app/root/analytics-banner';
 import { AppSidebar } from '@/app/root/app-sidebar';
 import { SiteHeader } from '@/app/root/site-header';
+import { HeaderActionsProvider } from '@/shared/components/header-actions';
 import { InitLoader } from '@/shared/components/ui/loaders/init-loader';
 
 /** App layout with sidebar and header for onboarded users; redirects to `/welcome` while onboarding is pending. */
@@ -35,10 +36,12 @@ function AppLayout() {
     <SidebarProvider className='h-svh overflow-hidden'>
       <AppSidebar inbox={<InboxPopover />} />
       <SidebarInset className='h-svh min-h-0 overflow-y-auto md:peer-data-[variant=inset]:h-[calc(100svh-(--spacing(4)))]'>
-        <SiteHeader />
-        <div className='p-4'>
-          <Outlet />
-        </div>
+        <HeaderActionsProvider>
+          <SiteHeader />
+          <div className='p-4'>
+            <Outlet />
+          </div>
+        </HeaderActionsProvider>
       </SidebarInset>
       {spaceId && (
         <GuideLauncher

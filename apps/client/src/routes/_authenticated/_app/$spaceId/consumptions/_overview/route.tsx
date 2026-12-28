@@ -21,7 +21,12 @@ import { ConsumptionMonthView } from '@/app/consumptions/overview/month-view';
 import { ConsumptionYearSwitcher } from '@/app/consumptions/overview/year-switcher';
 import { ConsumptionYearView } from '@/app/consumptions/overview/year-view';
 import { NotFound } from '@/shared/components/not-found';
-import { PageToolbarControls, PageToolbarActions, PageToolbar } from '@/shared/components/page-toolbar';
+import {
+  PageActionLabel,
+  PageToolbarControls,
+  PageToolbarActions,
+  PageToolbar,
+} from '@/shared/components/page-toolbar';
 import { Loader } from '@/shared/components/ui/loaders/loader';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
@@ -83,7 +88,7 @@ function UsagePage() {
   );
 
   return (
-    <div data-guide='consumptions' className='space-y-6 pt-6'>
+    <div data-guide='consumptions' className='space-y-6 sm:pt-6'>
       <PageToolbar>
         <PageToolbarControls data-guide='consumption-period'>
           <Suspense fallback={<Skeleton className='h-9 w-52' />}>
@@ -96,8 +101,6 @@ function UsagePage() {
               void navigate({ search: (previous) => ({ ...previous, resourceId: value }) })
             }
           />
-        </PageToolbarControls>
-        <PageToolbarActions>
           <ConsumptionDisplay
             consumptions={consumptions}
             onlyTotals={onlyTotals ?? false}
@@ -107,6 +110,8 @@ function UsagePage() {
             }
             onViewChange={(value) => void navigate({ search: (previous) => ({ ...previous, view: value }) })}
           />
+        </PageToolbarControls>
+        <PageToolbarActions>
           <ConsumptionMoreActions>
             {view === 'month' && monthlyConsumptions.length > 0 ? (
               <ConsumptionExportMenuItem target={{ month, year }}>Export month as CSV</ConsumptionExportMenuItem>
@@ -118,7 +123,7 @@ function UsagePage() {
               nativeButton={false}
               render={<Link params={{ spaceId }} search={{ month, year }} to='/$spaceId/consumptions/readings' />}
             >
-              <Plus /> Add consumption
+              <Plus /> <PageActionLabel>Add consumption</PageActionLabel>
             </Button>
           ) : null}
         </PageToolbarActions>

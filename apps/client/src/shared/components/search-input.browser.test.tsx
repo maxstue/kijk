@@ -1,5 +1,6 @@
-import { expect, test, vi } from 'vite-plus/test';
-import { userEvent } from 'vite-plus/test/browser';
+import '@kijk/ui/globals.css';
+import { expect, onTestFinished, test, vi } from 'vite-plus/test';
+import { page, userEvent } from 'vite-plus/test/browser';
 import { render } from 'vitest-browser-react';
 
 import { maxSearchLength } from '@/shared/lib/list-search';
@@ -101,4 +102,53 @@ test('accepts no more text than the URL keeps', async () => {
   await userEvent.keyboard('{Enter}');
 
   expect(onSearch.mock.calls).toEqual([['x'.repeat(maxSearchLength)]]);
+});
+
+test('opens a collapsible field with a button on phones and clears the search on closing', async () => {
+  const viewport = { width: window.innerWidth, height: window.innerHeight };
+  await page.viewport(390, 844);
+  onTestFinished(() => page.viewport(viewport.width, viewport.height));
+  const onSearch = vi.fn<(search: string) => void>();
+  const screen = await render(<SearchInput aria-label='Search accounts' collapsible onSearch={onSearch} />);
+  const input = screen.getByRole('searchbox', { name: 'Search accounts' });
+  await expect.element(input).not.toBeInTheDocument();
+
+  await screen.getByRole('button', { name: 'Open search' }).click();
+  await expect.element(input).toHaveFocus();
+  await input.fill('check');
+  await userEvent.keyboard('{Enter}');
+  await screen.getByRole('button', { name: 'Close search' }).click();
+
+  expect(onSearch.mock.calls).toEqual([['check'], ['']]);
+  await expect.element(input).not.toBeInTheDocument();
+  await screen.unmount();
+});
+
+test('shows a collapsible field right away while it filters', async () => {
+  const viewport = { width: window.innerWidth, height: window.innerHeight };
+  await page.viewport(390, 844);
+  onTestFinished(() => page.viewport(viewport.width, viewport.height));
+  const screen = await render(
+    <SearchInput aria-label='Search accounts' collapsible value='check' onSearch={() => {}} />,
+  );
+
+  await expect.element(screen.getByRole('searchbox', { name: 'Search accounts' })).toHaveValue('check');
+  await screen.unmount();
+});
+
+test('keeps an active search visible when the screen gets narrow', async () => {
+  const viewport = { width: window.innerWidth, height: window.innerHeight };
+  await page.viewport(1024, 768);
+  onTestFinished(() => page.viewport(viewport.width, viewport.height));
+  const screen = await render(<SearchInput aria-label='Search accounts' collapsible onSearch={() => {}} />);
+  const input = screen.getByRole('searchbox', { name: 'Search accounts' });
+  await input.fill('check');
+
+  await page.viewport(390, 844);
+
+  await expect.element(screen.getByRole('button', { name: 'Close search' })).toBeVisible();
+  await expect.element(input).toHaveValue('check');
+  await input.fill('');
+  await expect.element(input).toBeVisible();
+  await screen.unmount();
 });

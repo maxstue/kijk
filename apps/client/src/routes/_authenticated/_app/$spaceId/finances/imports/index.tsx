@@ -2,15 +2,21 @@ import * as importsOptions from '@kijk/api/imports/options';
 import { SpacePermissions } from '@kijk/api/spaces/permissions';
 import * as usersOptions from '@kijk/api/users/options';
 import { Button } from '@kijk/ui/components/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@kijk/ui/components/dropdown-menu';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, Link, stripSearchParams } from '@tanstack/react-router';
-import { Plus, Settings } from 'lucide-react';
+import { MoreHorizontal, Plus, Settings } from 'lucide-react';
 import { z } from 'zod';
 
 import { importStatusLabels } from '@/app/imports/constants';
 import { ImportList } from '@/app/imports/import-list';
 import { RouteError } from '@/shared/components/errors/route-error';
-import { PageToolbarActions, PageToolbar } from '@/shared/components/page-toolbar';
+import { PageActionLabel, PageToolbarActions, PageToolbar } from '@/shared/components/page-toolbar';
 import { Loader } from '@/shared/components/ui/loaders/loader';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
@@ -53,25 +59,32 @@ function ImportsPage() {
   const activeSpace = data.user?.spaces?.find((space) => space.id === spaceId);
 
   return (
-    <div data-guide='imports' className='space-y-6 pt-6'>
+    <div data-guide='imports' className='space-y-6 sm:pt-6'>
       <PageToolbar>
         <PageToolbarActions>
           <>
             {activeSpace && (
-              <Button
-                render={<Link to='/settings/spaces/$spaceId/imports' params={{ spaceId: activeSpace.id }} />}
-                variant='outline'
-                nativeButton={false}
-              >
-                <Settings /> Household settings
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={<Button aria-label='More actions' title='More actions' size='icon' variant='outline' />}
+                >
+                  <MoreHorizontal />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align='end' className='w-52'>
+                  <DropdownMenuItem
+                    render={<Link to='/settings/spaces/$spaceId/imports' params={{ spaceId: activeSpace.id }} />}
+                  >
+                    <Settings /> Household settings
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             )}
             {canImport && (
               <Button
                 render={<Link params={{ spaceId: spaceId }} to='/$spaceId/finances/imports/new' />}
                 nativeButton={false}
               >
-                <Plus /> New import
+                <Plus /> <PageActionLabel>New import</PageActionLabel>
               </Button>
             )}
           </>

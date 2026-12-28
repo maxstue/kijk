@@ -42,7 +42,7 @@ function LimitsPage() {
   const { view, ...query } = Route.useSearch();
   const navigate = Route.useNavigate();
   return (
-    <div data-guide='limits' className='pt-6'>
+    <div data-guide='limits' className='sm:pt-6'>
       <LimitsSection
         view={view}
         query={{ ...query, pageSize: tablePageSize }}

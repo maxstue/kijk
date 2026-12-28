@@ -22,8 +22,9 @@ interface TransactionListProps {
 }
 
 /**
- * Table of one page of the transactions matching `query`, with inline categorizing, editing and deleting. `selectable`
- * adds checkboxes for assigning one category to several transactions of the page at once.
+ * Table of one page of the transactions matching `query`, with inline categorizing, editing and deleting. Where it is
+ * narrow, a row has two lines and opens the transaction. `selectable` adds checkboxes for assigning one category to
+ * several transactions of the page at once.
  */
 export function TransactionList({ onPageChange, onPageSizeChange, query, selectable = false }: TransactionListProps) {
   const spaceId = useSpaceId();
@@ -51,7 +52,7 @@ export function TransactionList({ onPageChange, onPageSizeChange, query, selecta
   }
 
   return (
-    <div className='space-y-3'>
+    <div className='@container/transactions space-y-3'>
       <Table>
         <TableHeader>
           <TableRow>
@@ -66,11 +67,11 @@ export function TransactionList({ onPageChange, onPageSizeChange, query, selecta
                 />
               </TableHead>
             )}
-            <TableHead>Date</TableHead>
+            <TableHead className='hidden @2xl/transactions:table-cell'>Date</TableHead>
             <TableHead>Counterparty</TableHead>
-            <TableHead>Category</TableHead>
+            <TableHead className='hidden @2xl/transactions:table-cell'>Category</TableHead>
             <TableHead className='text-right'>Amount</TableHead>
-            <TableHead className='w-24' />
+            <TableHead className='hidden w-24 @2xl/transactions:table-cell' />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -88,8 +89,8 @@ export function TransactionList({ onPageChange, onPageSizeChange, query, selecta
         </TableBody>
         <TotalsFooter
           incoming={Number(page.incoming)}
-          labelColumns={selectable ? 4 : 3}
           outgoing={Number(page.outgoing)}
+          selectable={selectable}
           totalCount={Number(page.totalCount)}
         />
       </Table>

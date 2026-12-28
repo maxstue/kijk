@@ -39,7 +39,7 @@ function ReadingsPage() {
   const [initialDate] = useState(() => getEntryDate(year, month));
 
   return (
-    <div className='max-w-3xl space-y-6 pt-6'>
+    <div className='max-w-3xl space-y-6 sm:pt-6'>
       <div className='space-y-2'>
         <Link
           className='text-muted-foreground hover:text-foreground inline-flex items-center gap-2 text-sm'

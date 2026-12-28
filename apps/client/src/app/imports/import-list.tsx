@@ -40,7 +40,7 @@ export function ImportList({ query, onQueryChange }: Props) {
   return (
     <Card>
       <CardContent>
-        <div className='my-4 flex flex-wrap gap-3'>
+        <div className='my-4 flex flex-wrap items-center gap-2'>
           <SearchInput
             value={query.search ?? ''}
             aria-label='Search imports'
@@ -66,18 +66,16 @@ export function ImportList({ query, onQueryChange }: Props) {
               },
             ]}
           />
-          <div className='ml-auto'>
-            <DisplayMenu>
-              <ListSort
-                value={sortOrder}
-                options={sortOrderKeys.map((value) => ({ value, label: importSortOrders[value].label }))}
-                onChange={(value) => {
-                  const { sort, descending } = importSortOrders[value];
-                  update({ sort, descending });
-                }}
-              />
-            </DisplayMenu>
-          </div>
+          <DisplayMenu>
+            <ListSort
+              value={sortOrder}
+              options={sortOrderKeys.map((value) => ({ value, label: importSortOrders[value].label }))}
+              onChange={(value) => {
+                const { sort, descending } = importSortOrders[value];
+                update({ sort, descending });
+              }}
+            />
+          </DisplayMenu>
         </div>
         {isPending && <output>Loading imports…</output>}
         {isError && (

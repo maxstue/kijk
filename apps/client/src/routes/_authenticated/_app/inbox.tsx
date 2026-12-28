@@ -18,7 +18,7 @@ function InboxPage() {
   const { data: currentUser } = useQuery(usersOptions.meQueryOptions());
   const navigate = Route.useNavigate();
   return (
-    <div className='mx-auto max-w-3xl space-y-6 pt-6'>
+    <div className='mx-auto max-w-3xl space-y-6 sm:pt-6'>
       <PageHeader>
         <PageHeaderContent>
           <PageHeaderTitle>Invitations</PageHeaderTitle>

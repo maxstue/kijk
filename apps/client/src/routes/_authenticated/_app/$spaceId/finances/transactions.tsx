@@ -22,7 +22,6 @@ import { TransactionExportMenuItem } from '@/app/transactions/export-menu-item';
 import { TransactionFilter } from '@/app/transactions/filter';
 import { TransactionList } from '@/app/transactions/list';
 import { RuleSuggestions } from '@/app/transactions/rule-suggestions';
-import { TransactionViewTabs } from '@/app/transactions/view-tabs';
 import { RouteError } from '@/shared/components/errors/route-error';
 import { MonthSwitcher } from '@/shared/components/month-switcher';
 import { PageAddButton } from '@/shared/components/page-header';
@@ -103,10 +102,9 @@ function TransactionsPage() {
   const canRecord = useSpacePermission(SpacePermissions.finances.record);
 
   return (
-    <div data-guide='transactions' className='space-y-6 pt-6'>
+    <div data-guide='transactions' className='space-y-6 sm:pt-6'>
       <PageToolbar>
         <PageToolbarControls>
-          <TransactionViewTabs />
           <MonthSwitcher
             month={search.month}
             year={search.year}
@@ -114,27 +112,18 @@ function TransactionsPage() {
           />
           <SearchInput
             aria-label='Search transactions'
+            collapsible
             placeholder='Search counterparty or purpose...'
             value={search.search ?? ''}
             onSearch={(value) =>
               navigate({ search: (previous) => ({ ...previous, page: undefined, search: value || undefined }) })
             }
           />
-          {/* Uncategorized transactions have no category to filter by. */}
-          {search.uncategorized ? null : (
-            <TransactionFilter
-              categoryIds={search.categoryIds ?? []}
-              onCategoryIdsChange={(categoryIds) =>
-                navigate({
-                  search: (previous) => ({
-                    ...previous,
-                    categoryIds: categoryIds.length > 0 ? categoryIds : undefined,
-                    page: undefined,
-                  }),
-                })
-              }
-            />
-          )}
+          <TransactionFilter
+            categoryIds={search.categoryIds ?? []}
+            uncategorized={search.uncategorized ?? false}
+            onChange={(filter) => navigate({ search: (previous) => ({ ...previous, ...filter, page: undefined }) })}
+          />
         </PageToolbarControls>
         <PageToolbarActions>
           <>

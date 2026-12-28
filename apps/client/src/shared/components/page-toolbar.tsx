@@ -1,27 +1,32 @@
 import { cn } from 'cn';
 import type { ComponentProps } from 'react';
+import { createPortal } from 'react-dom';
+
+import { useHeaderActionsSlot } from '@/shared/components/header-actions';
 
 interface PageToolbarProps extends ComponentProps<'div'> {}
 interface PageToolbarControlsProps extends ComponentProps<'div'> {}
 interface PageToolbarActionsProps extends ComponentProps<'div'> {}
+interface PageActionLabelProps extends ComponentProps<'span'> {}
 
 /** Shared responsive layout; callers compose controls and actions with ordinary UI components. */
-function PageToolbar({ className, children, ...props }: PageToolbarProps) {
+function PageToolbar({ className, ...props }: PageToolbarProps) {
   return (
-    <div data-slot='page-toolbar' className={cn('@container/toolbar', className)} {...props}>
-      <div className='group/page-toolbar grid grid-cols-1 items-start gap-4 sm:grid-cols-[minmax(0,1fr)_auto]'>
-        {children}
-      </div>
-    </div>
+    <div
+      data-slot='page-toolbar'
+      className={cn('grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4 empty:hidden', className)}
+      {...props}
+    />
   );
 }
 
+/** What narrows or arranges the content; on phones, the buttons after the first control are on the right. */
 function PageToolbarControls({ className, ...props }: PageToolbarControlsProps) {
   return (
     <div
       data-slot='page-toolbar-controls'
       className={cn(
-        'flex min-w-0 flex-wrap items-center gap-2 max-sm:group-has-data-[slot=page-toolbar-actions]/page-toolbar:row-start-2',
+        'flex min-w-0 flex-wrap items-center gap-2 only:col-span-full max-sm:gap-1 max-md:[&>:first-child]:mr-auto',
         className,
       )}
       {...props}
@@ -29,14 +34,28 @@ function PageToolbarControls({ className, ...props }: PageToolbarControlsProps) 
   );
 }
 
+/**
+ * What can be done on a page: one main action, and a menu for all others so that they fit on a phone. They are in the
+ * app header, or beside the controls where there is no header.
+ */
 function PageToolbarActions({ className, ...props }: PageToolbarActionsProps) {
-  return (
+  const headerSlot = useHeaderActionsSlot();
+  const actions = (
     <div
       data-slot='page-toolbar-actions'
-      className={cn('col-start-1 row-start-1 flex items-center gap-2 justify-self-end sm:col-start-2', className)}
+      className={cn('col-start-2 row-start-1 flex items-center justify-end gap-2', className)}
       {...props}
     />
   );
+  if (headerSlot === undefined) {
+    return actions;
+  }
+  return headerSlot && createPortal(actions, headerSlot);
 }
 
-export { PageToolbar, PageToolbarControls, PageToolbarActions };
+/** Text of an action beside its icon; on phones only screen readers get it. */
+function PageActionLabel({ className, ...props }: PageActionLabelProps) {
+  return <span className={cn('in-data-[slot=page-toolbar-actions]:max-md:sr-only', className)} {...props} />;
+}
+
+export { PageToolbar, PageToolbarControls, PageToolbarActions, PageActionLabel };

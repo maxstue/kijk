@@ -39,6 +39,7 @@ export const recordMutationOptions = (spaceId: string) =>
 /** Mutation that updates a transaction. */
 export const updateMutationOptions = (spaceId: string) =>
   mutationOptions({
+    mutationKey: queryKeys.transactions.mutations(spaceId),
     mutationFn: (data: UpdateTransactionData) => update(spaceId, data),
     onSuccess: (_data, _variables, _result, { client }) => invalidateFinances(client, spaceId),
   });
@@ -46,6 +47,7 @@ export const updateMutationOptions = (spaceId: string) =>
 /** Mutation that deletes a transaction. */
 export const deleteMutationOptions = (spaceId: string) =>
   mutationOptions({
+    mutationKey: queryKeys.transactions.mutations(spaceId),
     mutationFn: (id: string) => remove(spaceId, id),
     onSuccess: (_data, _variables, _result, { client }) => invalidateFinances(client, spaceId),
   });
@@ -53,6 +55,7 @@ export const deleteMutationOptions = (spaceId: string) =>
 /** Mutation that corrects the category of a transaction. */
 export const categorizeMutationOptions = (spaceId: string) =>
   mutationOptions({
+    mutationKey: queryKeys.transactions.mutations(spaceId),
     mutationFn: (data: CategorizeTransactionData) => categorize(spaceId, data),
     onSuccess: (_data, _variables, _result, { client }) => invalidateFinances(client, spaceId),
   });
@@ -60,6 +63,7 @@ export const categorizeMutationOptions = (spaceId: string) =>
 /** Mutation that assigns one category to several transactions. */
 export const categorizeManyMutationOptions = (spaceId: string) =>
   mutationOptions({
+    mutationKey: queryKeys.transactions.mutations(spaceId),
     mutationFn: (data: CategorizeTransactionsRequest) => categorizeMany(spaceId, data),
     onSuccess: (_data, _variables, _result, { client }) => invalidateFinances(client, spaceId),
   });

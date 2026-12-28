@@ -32,7 +32,7 @@ function ResourcesPage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   return (
-    <div data-guide='resources' className='space-y-6 pt-6'>
+    <div data-guide='resources' className='space-y-6 sm:pt-6'>
       <ResourceTypesSection
         search={search}
         onSearchChange={(change, options) =>

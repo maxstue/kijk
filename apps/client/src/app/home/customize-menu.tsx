@@ -35,9 +35,9 @@ export function CustomizeMenu({ available, isDefault, visible, onReset, onVisibl
   const storageHintId = useId();
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button aria-label='Customize dashboard' variant='outline' />}>
+      <DropdownMenuTrigger render={<Button aria-label='Customize dashboard' className='md:ml-auto' variant='ghost' />}>
         <SlidersHorizontal />
-        <span className='hidden @md/home:inline'>Customize</span>
+        <span className='max-md:sr-only'>Customize</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align='end' aria-describedby={storageHintId} className='w-56'>
         <DropdownMenuGroup>

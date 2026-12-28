@@ -97,7 +97,7 @@ export function getTourStops(
           'transactions',
           'Transactions',
           'Transactions lists income and expenses for the chosen period. Select Next to explore them.',
-          'Choose a month and filter by category or uncategorized entries. Each transaction belongs to an account and uses its visibility. Add transaction records an individual entry; the More actions menu also links to CSV imports and export.',
+          'Choose a month and filter by category or uncategorized entries. Each transaction belongs to an account and uses its visibility. At the top, Add transaction records an individual entry; the More actions menu links to CSV imports and export.',
         );
         addPage(
           topic,
@@ -111,7 +111,7 @@ export function getTourStops(
           'budgets',
           'Budgets',
           'Budgets compares monthly spending with planned amounts. Select Next to see the budget views.',
-          'Choose a month, then switch between Budgets and Category spending. Set budget assigns a monthly amount to an expense category. Shared and private budgets follow their own visibility, so comparisons only include the data you may see.',
+          'Choose a month, then switch between Budgets and Category spending. Set budget at the top assigns a monthly amount to an expense category. Shared and private budgets follow their own visibility, so comparisons only include the data you may see.',
         );
         if (options.canImportFinances) {
           addPage(
@@ -119,7 +119,7 @@ export function getTourStops(
             'imports',
             'Imports',
             'Imports takes you from a bank CSV export to reviewed transactions.',
-            'New import starts the upload and mapping flow. Review the preview, account and categories before confirming. Household settings configures import behavior. This tour does not upload files or confirm any transactions.',
+            'New import at the top starts the upload and mapping flow. Review the preview, account and categories before confirming. Household settings in the More actions menu configures import behavior. This tour does not upload files or confirm any transactions.',
           );
         }
         break;

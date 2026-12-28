@@ -27,7 +27,7 @@ function AccountsPage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   return (
-    <div data-guide='accounts' className='space-y-6 pt-6'>
+    <div data-guide='accounts' className='space-y-6 sm:pt-6'>
       <AccountsSection
         search={search}
         onSearchChange={(change, options) =>
