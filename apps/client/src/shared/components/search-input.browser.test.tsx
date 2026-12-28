@@ -135,3 +135,20 @@ test('shows a collapsible field right away while it filters', async () => {
   await expect.element(screen.getByRole('searchbox', { name: 'Search accounts' })).toHaveValue('check');
   await screen.unmount();
 });
+
+test('keeps an active search visible when the screen gets narrow', async () => {
+  const viewport = { width: window.innerWidth, height: window.innerHeight };
+  await page.viewport(1024, 768);
+  onTestFinished(() => page.viewport(viewport.width, viewport.height));
+  const screen = await render(<SearchInput aria-label='Search accounts' collapsible onSearch={() => {}} />);
+  const input = screen.getByRole('searchbox', { name: 'Search accounts' });
+  await input.fill('check');
+
+  await page.viewport(390, 844);
+
+  await expect.element(screen.getByRole('button', { name: 'Close search' })).toBeVisible();
+  await expect.element(input).toHaveValue('check');
+  await input.fill('');
+  await expect.element(input).toBeVisible();
+  await screen.unmount();
+});

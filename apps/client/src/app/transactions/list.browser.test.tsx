@@ -110,6 +110,28 @@ test('does not delete a transaction while its changes are saved', async () => {
   await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
 });
 
+test('does not save a transaction while it is deleted', async () => {
+  const deleting = Promise.withResolvers<void>();
+  worker.use(
+    http.delete('http://localhost:5000/api/spaces/space/transactions/:id', async () => {
+      await deleting.promise;
+      return new HttpResponse(null, { status: 204 });
+    }),
+    http.get('http://localhost:5000/api/spaces/space/*', () => HttpResponse.json(listPage([]))),
+  );
+  const screen = await renderList(390);
+  await screen.getByText('Groceries').click({ force: true });
+  await screen.getByRole('textbox', { name: 'Purpose' }).fill('Changed');
+  await screen.getByRole('button', { name: 'Delete transaction' }).click();
+  await screen.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
+  await screen.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
+
+  await expect.element(screen.getByRole('alertdialog')).not.toBeInTheDocument();
+  const save = screen.getByRole('dialog').element().querySelector('button[type="submit"]');
+  await expect.poll(() => save?.hasAttribute('disabled')).toBe(true);
+  deleting.resolve();
+});
+
 test('selects a transaction without opening it', async () => {
   const screen = await renderList(390);
 
@@ -123,7 +145,8 @@ test('shows the details in the row without the permission to record', async () =
   const screen = await renderList(390, []);
 
   await expect.element(screen.getByRole('button', { name: transaction.counterparty ?? '' })).toBeDisabled();
-  await expect.element(screen.getByText('Card payment · DKB Giro')).toBeVisible();
+  await expect.element(screen.getByText('Card payment').first()).toBeVisible();
+  await expect.element(screen.getByText('DKB Giro').first()).toBeVisible();
 });
 
 test('keeps the columns where there is room', async () => {

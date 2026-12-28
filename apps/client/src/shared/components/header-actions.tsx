@@ -8,8 +8,10 @@ interface HeaderActionsContextValue {
 
 const HeaderActionsContext = createContext<HeaderActionsContextValue | null>(null);
 
+interface HeaderActionsProviderProps extends Required<PropsWithChildren> {}
+
 /** Connects the app header with the page below it, whose actions are shown in the header. */
-export function HeaderActionsProvider({ children }: Required<PropsWithChildren>) {
+export function HeaderActionsProvider({ children }: HeaderActionsProviderProps) {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   return <HeaderActionsContext value={{ slot, setSlot }}>{children}</HeaderActionsContext>;
 }

@@ -9,17 +9,13 @@ import { Link } from '@tanstack/react-router';
 import { CircleDashed, Landmark } from 'lucide-react';
 
 import { ImportStatusBadge } from '@/app/imports/status-badge';
-import { DisplayMenu } from '@/shared/components/display-menu';
 import { FilterMenu } from '@/shared/components/filter-menu';
 import { ListPagination } from '@/shared/components/list-pagination';
-import { ListSort } from '@/shared/components/list-sort';
 import { SearchInput } from '@/shared/components/search-input';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { formatDateTime } from '@/shared/utils/format';
 
-import { importSortOrders, importStatusOptions } from './constants';
-
-const sortOrderKeys = Object.keys(importSortOrders) as Array<keyof typeof importSortOrders>;
+import { importStatusOptions } from './constants';
 
 interface Props {
   query: ImportsQuery;
@@ -32,10 +28,6 @@ export function ImportList({ query, onQueryChange }: Props) {
   const { data, isFetching, isPending, isError, refetch } = useQuery(importsOptions.listQueryOptions(spaceId, query));
   const { data: accounts } = useSuspenseQuery(accountsOptions.listQueryOptions(spaceId));
   const update = (change: Partial<ImportsQuery>) => onQueryChange({ ...query, ...change, page: 1 });
-  const sortOrder =
-    sortOrderKeys.find(
-      (key) => importSortOrders[key].sort === query.sort && importSortOrders[key].descending === query.descending,
-    ) ?? 'newest';
 
   return (
     <Card>
@@ -66,18 +58,6 @@ export function ImportList({ query, onQueryChange }: Props) {
               },
             ]}
           />
-          <div className='ml-auto'>
-            <DisplayMenu>
-              <ListSort
-                value={sortOrder}
-                options={sortOrderKeys.map((value) => ({ value, label: importSortOrders[value].label }))}
-                onChange={(value) => {
-                  const { sort, descending } = importSortOrders[value];
-                  update({ sort, descending });
-                }}
-              />
-            </DisplayMenu>
-          </div>
         </div>
         {isPending && <output>Loading imports…</output>}
         {isError && (

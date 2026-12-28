@@ -28,7 +28,9 @@ interface Props extends Pick<ComponentProps<'input'>, 'aria-label' | 'placeholde
  */
 export function SearchInput({ className, collapsible = false, onSearch, value: appliedValue, ...props }: Props) {
   const [value, setValue] = useState(appliedValue ?? '');
-  const [isOpen, setIsOpen] = useState(Boolean(appliedValue));
+  const [isOpen, setIsOpen] = useState(false);
+  // An active search always stays visible, also after typing it on a wide screen and turning a tablet.
+  const isShown = isOpen || value !== '';
   const inputRef = useRef<HTMLInputElement>(null);
   const submitted = useRef(appliedValue ?? '');
   const apply = (search: string) => {
@@ -45,12 +47,11 @@ export function SearchInput({ className, collapsible = false, onSearch, value: a
       cancel();
       submitted.current = appliedValue;
       setValue(appliedValue);
-      setIsOpen(Boolean(appliedValue));
     }
   }, [appliedValue, cancel]);
 
   function toggle() {
-    if (isOpen) {
+    if (isShown) {
       // A hidden field must not keep filtering.
       cancel();
       setValue('');
@@ -69,7 +70,7 @@ export function SearchInput({ className, collapsible = false, onSearch, value: a
       className={cn(
         'min-w-32 flex-1 md:max-w-72',
         collapsible && 'max-md:order-last max-md:max-w-none max-md:basis-full',
-        collapsible && !isOpen && 'max-md:hidden',
+        collapsible && !isShown && 'max-md:hidden',
         className,
       )}
       onSubmit={(event) => {
@@ -85,6 +86,8 @@ export function SearchInput({ className, collapsible = false, onSearch, value: a
           maxLength={maxSearchLength}
           value={value}
           onChange={(event) => {
+            // Clearing the text must not close the field while typing.
+            setIsOpen(true);
             setValue(event.target.value);
             maybeExecute(event.target.value.trim());
           }}
@@ -105,14 +108,14 @@ export function SearchInput({ className, collapsible = false, onSearch, value: a
   return (
     <>
       <Button
-        aria-expanded={isOpen}
-        aria-label={isOpen ? 'Close search' : 'Open search'}
+        aria-expanded={isShown}
+        aria-label={isShown ? 'Close search' : 'Open search'}
         className='ml-auto md:hidden'
         size='icon'
         variant='ghost'
         onClick={toggle}
       >
-        {isOpen ? <XIcon /> : <SearchIcon />}
+        {isShown ? <XIcon /> : <SearchIcon />}
       </Button>
       {form}
     </>

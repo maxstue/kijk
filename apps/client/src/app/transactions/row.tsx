@@ -41,6 +41,7 @@ export function TransactionRow({ selection, transaction }: TransactionRowProps) 
             disabled={!canRecord}
             type='button'
           >
+            {canRecord && <span className='sr-only'>Edit </span>}
             {counterparty}
           </button>
         </EditTransactionDialog>
@@ -50,11 +51,12 @@ export function TransactionRow({ selection, transaction }: TransactionRowProps) 
             .join(' · ')}
         </div>
         {/* Everyone else sees these details in the opened transaction. */}
-        {!canRecord && (transaction.purpose || transaction.accountName) && (
-          <div className='text-muted-foreground truncate text-xs'>
-            {[transaction.purpose, transaction.accountName].filter(Boolean).join(' · ')}
-          </div>
-        )}
+        {!canRecord &&
+          [transaction.purpose, transaction.accountName].filter(Boolean).map((detail) => (
+            <div key={detail} className='text-muted-foreground truncate text-xs'>
+              {detail}
+            </div>
+          ))}
       </TableCell>
       <TableCell className='hidden @2xl/transactions:table-cell'>
         <div className='font-medium'>{counterparty}</div>

@@ -10,11 +10,11 @@ import { useState } from 'react';
 import {
   PageAddButton,
   PageHeader,
-  PageHeaderActions,
   PageHeaderContent,
   PageHeaderDescription,
   PageHeaderTitle,
 } from '@/shared/components/page-header';
+import { PageToolbarActions } from '@/shared/components/page-toolbar';
 
 import { SpaceBackLink } from './back-link';
 import { useSpaceSettings } from './context';
@@ -46,9 +46,9 @@ export function SpaceMembers() {
           <PageHeaderDescription>{<> People in {space.name} and their roles. </>}</PageHeaderDescription>
         </PageHeaderContent>
         {canInvite && (
-          <PageHeaderActions>
+          <PageToolbarActions>
             <PageAddButton onClick={() => setShowInvite(true)}>Invite</PageAddButton>
-          </PageHeaderActions>
+          </PageToolbarActions>
         )}
       </PageHeader>
 

@@ -39,6 +39,7 @@ export const recordMutationOptions = (spaceId: string) =>
 /** Mutation that updates a transaction. */
 export const updateMutationOptions = (spaceId: string) =>
   mutationOptions({
+    mutationKey: queryKeys.transactions.mutations(spaceId),
     mutationFn: (data: UpdateTransactionData) => update(spaceId, data),
     onSuccess: (_data, _variables, _result, { client }) => invalidateFinances(client, spaceId),
   });
@@ -46,6 +47,7 @@ export const updateMutationOptions = (spaceId: string) =>
 /** Mutation that deletes a transaction. */
 export const deleteMutationOptions = (spaceId: string) =>
   mutationOptions({
+    mutationKey: queryKeys.transactions.mutations(spaceId),
     mutationFn: (id: string) => remove(spaceId, id),
     onSuccess: (_data, _variables, _result, { client }) => invalidateFinances(client, spaceId),
   });

@@ -5,14 +5,7 @@ import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
 
 import { HeaderActionsProvider, HeaderActionsSlot } from './header-actions';
-import {
-  PageAddButton,
-  PageHeader,
-  PageHeaderActions,
-  PageHeaderContent,
-  PageHeaderDescription,
-  PageHeaderTitle,
-} from './page-header';
+import { PageAddButton } from './page-header';
 import { PageToolbar, PageToolbarActions, PageToolbarControls } from './page-toolbar';
 
 test.each([360, 800, 1024])(
@@ -48,35 +41,5 @@ test.each([360, 800, 1024])(
     await expect
       .poll(() => toolbar.getBoundingClientRect().height - controls.element().getBoundingClientRect().height)
       .toBe(0);
-  },
-);
-
-test.each([360, 1024])(
-  'keeps header actions above content on mobile and beside it on desktop at %i px',
-  async (width) => {
-    const viewport = { width: window.innerWidth, height: window.innerHeight };
-    await page.viewport(width, 768);
-    onTestFinished(() => page.viewport(viewport.width, viewport.height));
-    const screen = await render(
-      <PageHeader>
-        <PageHeaderContent>
-          <PageHeaderTitle>Units</PageHeaderTitle>
-          <PageHeaderDescription>Manage measurement units.</PageHeaderDescription>
-        </PageHeaderContent>
-        <PageHeaderActions>
-          <Button>Add unit</Button>
-        </PageHeaderActions>
-      </PageHeader>,
-    );
-    onTestFinished(() => screen.unmount());
-    await expect
-      .poll(() => {
-        const heading = screen.getByRole('heading', { name: 'Units' }).element().getBoundingClientRect();
-        const actions = screen.getByRole('button', { name: 'Add unit' }).element().getBoundingClientRect();
-        return width < 640
-          ? actions.bottom < heading.top
-          : Math.abs(actions.top - heading.top) < 2 && actions.left > heading.right;
-      })
-      .toBe(true);
   },
 );

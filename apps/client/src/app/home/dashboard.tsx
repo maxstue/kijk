@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { cn } from 'cn';
 
 import { MonthSwitcher } from '@/shared/components/month-switcher';
+import { PageToolbar, PageToolbarActions, PageToolbarControls } from '@/shared/components/page-toolbar';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
 
 import { Budgets } from './budgets';
@@ -46,16 +47,20 @@ export function Dashboard({ spaceId, year, month, resourceId, view, onResourceCh
   const period = { month, spaceId, year };
   return (
     <div className='@container/home mx-auto flex w-full max-w-7xl flex-col gap-8 pb-6'>
-      <div data-guide='dashboard' className='flex items-center justify-between gap-2'>
-        <MonthSwitcher year={year} month={month} onChange={onChange} />
-        <CustomizeMenu
-          available={available}
-          isDefault={isDefault}
-          visible={visible}
-          onReset={reset}
-          onVisibleChange={setVisible}
-        />
-      </div>
+      <PageToolbar data-guide='dashboard'>
+        <PageToolbarControls>
+          <MonthSwitcher year={year} month={month} onChange={onChange} />
+        </PageToolbarControls>
+        <PageToolbarActions>
+          <CustomizeMenu
+            available={available}
+            isDefault={isDefault}
+            visible={visible}
+            onReset={reset}
+            onVisibleChange={setVisible}
+          />
+        </PageToolbarActions>
+      </PageToolbar>
       {shown.has('consumptions') && (
         <>
           <MissingEntries spaceId={spaceId} />

@@ -82,6 +82,7 @@ const budgets = {
 const transactions = {
   all: (spaceId: string) => [...space(spaceId), 'transactions'] as const,
   list: (spaceId: string, query: TransactionPageQuery) => [...transactions.all(spaceId), 'list', query] as const,
+  mutations: (spaceId: string) => [...transactions.all(spaceId), 'mutations'] as const,
 };
 
 const imports = {
