@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Kijk.Application.Consumptions.RecordReadings;
 using Kijk.Application.Consumptions.Update;
 using Kijk.Application.Dashboard.Queries;
@@ -25,6 +27,8 @@ namespace Kijk.IntegrationTests.Http;
 [NotInParallel]
 public class SpacePermissionHttpTests
 {
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
+
     [Before(Class)]
     public static Task StartDatabase() => PostgreSqlTestDatabase.StartAsync();
 
@@ -515,6 +519,7 @@ public class SpacePermissionHttpTests
     public async Task DashboardUsesSelectedPeriodAndKeepsConsumptionsAvailableWithoutFinances()
     {
         var fixture = await CreateFixtureAsync("Viewer");
+        await SetThresholdAsync(fixture.Limit.Id, 12m);
         await using var host = await SpaceApiHost.StartAsync(fixture.User.AuthId,
             configureServices: services => services.AddSingleton<IFeatureFlags>(new DashboardFlags(false)));
         var root = $"/api/spaces/{fixture.Space.Id}/dashboard";
@@ -524,9 +529,9 @@ public class SpacePermissionHttpTests
         await Assert.That(budgets.IsSuccessStatusCode).IsFalse();
         var consumption = await host.Client.GetFromJsonAsync<List<ConsumptionMonth>>($"{root}/consumptions?year=2026");
         await Assert.That(consumption!.Single().Value).IsEqualTo(10m);
-        var limits = await host.Client.GetFromJsonAsync<List<DashboardLimit>>($"{root}/limits?year=2026&month=9");
+        var limits = await host.Client.GetFromJsonAsync<List<DashboardLimit>>($"{root}/limits?year=2026&month=9", Json);
         await Assert.That(limits!.Single().ActualValue).IsEqualTo(10m);
-        await Assert.That(limits!.Single().Remaining).IsEqualTo(90m);
+        await Assert.That(limits!.Single().Remaining).IsEqualTo(2m);
         using var foreign = await host.Client.GetAsync($"/api/spaces/{Guid.NewGuid()}/dashboard/consumptions?year=2026");
         await Assert.That(foreign.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
     }
@@ -546,23 +551,26 @@ public class SpacePermissionHttpTests
     }
 
     [Test]
-    [Arguments(20, 0, 50)]
+    [Arguments(12.5, 0, 80)]
     [Arguments(10, 0, 100)]
     [Arguments(5, 5, 200)]
     [Arguments(0, 10, -1)]
-    public async Task DashboardLimitsDistinguishReachedExceededAndZero(int threshold, int overrun, int percentage)
+    public async Task DashboardLimitsDistinguishReachedExceededAndZero(double threshold, int overrun, int percentage)
     {
         var fixture = await CreateFixtureAsync("Viewer");
-        await using (var db = PostgreSqlTestDatabase.CreateDbContext())
-        {
-            var limit = await db.Limits.SingleAsync(item => item.Id == fixture.Limit.Id);
-            limit.Threshold = threshold;
-            await db.SaveChangesAsync();
-        }
+        await SetThresholdAsync(fixture.Limit.Id, (decimal)threshold);
         await using var host = await SpaceApiHost.StartAsync(fixture.User.AuthId);
-        var data = await host.Client.GetFromJsonAsync<List<DashboardLimit>>($"/api/spaces/{fixture.Space.Id}/dashboard/limits?year=2026&month=9");
+        var data = await host.Client.GetFromJsonAsync<List<DashboardLimit>>($"/api/spaces/{fixture.Space.Id}/dashboard/limits?year=2026&month=9", Json);
         await Assert.That(data!.Single().Overrun).IsEqualTo((decimal)overrun);
         await Assert.That(data!.Single().Percentage).IsEqualTo(percentage == -1 ? (decimal?)null : percentage);
+    }
+
+    private static async Task SetThresholdAsync(Guid limitId, decimal threshold)
+    {
+        await using var db = PostgreSqlTestDatabase.CreateDbContext();
+        var limit = await db.Limits.SingleAsync(item => item.Id == limitId);
+        limit.Threshold = threshold;
+        await db.SaveChangesAsync();
     }
 
     [Test]
