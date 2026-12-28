@@ -25,8 +25,8 @@ public sealed class RecordReadingsHandler(
     /// </summary>
     /// <param name="request">The readings.</param>
     /// <param name="cancellationToken">The request cancellation token.</param>
-    /// <returns>The created entries, or an error that names the affected meter.</returns>
-    public async Task<Result<List<ConsumptionResponse>>> HandleAsync(RecordReadingsRequest request, CancellationToken cancellationToken)
+    /// <returns>The created entries and the limits they reached, or an error that names the affected meter.</returns>
+    public async Task<Result<RecordReadingsResponse>> HandleAsync(RecordReadingsRequest request, CancellationToken cancellationToken)
     {
         var space = await dbContext.Spaces.FirstOrDefaultAsync(item => item.Id == currentUser.ActiveSpaceId, cancellationToken);
         if (space is null)
@@ -82,10 +82,10 @@ public sealed class RecordReadingsHandler(
         }
 
         dbContext.Consumptions.AddRange(recorded);
-        await LimitOccurrence.RecordAsync(dbContext, space.Id, before, existing.Concat(recorded).ToList(), now, cancellationToken);
+        var reachedLimits = await LimitOccurrence.RecordAsync(dbContext, space.Id, before, existing.Concat(recorded).ToList(), now, cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        return recorded.Select(item => item.ToResponse()).ToList();
+        return new RecordReadingsResponse(recorded.Select(item => item.ToResponse()).ToList(), reachedLimits);
     }
 
     private static IEnumerable<ConsumptionReading> ToConsumptionReadings(MeterReadingRequest reading)

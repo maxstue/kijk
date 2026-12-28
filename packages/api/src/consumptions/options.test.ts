@@ -22,7 +22,7 @@ test('editing a reading refreshes statistics for both its old and new month', as
   }
   client.setQueryData(queryKeys.consumptions.stats('other', '2026', 'October'), []);
   const updated = { id: 'reading', value: 200 } as unknown as Consumption;
-  vi.mocked(update).mockResolvedValue(updated);
+  vi.mocked(update).mockResolvedValue({ entry: updated, reachedLimits: [] });
 
   await client
     .getMutationCache()
@@ -46,7 +46,7 @@ test('adding the first reading of a year refreshes years only in its space', asy
   const client = new QueryClient();
   client.setQueryData(queryKeys.consumptions.years('space'), [2026]);
   client.setQueryData(queryKeys.consumptions.years('other'), [2026]);
-  vi.mocked(recordReadings).mockResolvedValue([]);
+  vi.mocked(recordReadings).mockResolvedValue({ entries: [], reachedLimits: [] });
   await client
     .getMutationCache()
     .build(client, recordReadingsMutationOptions('space'))
@@ -82,11 +82,23 @@ test('an import refreshes consumption data of its space only when rows were save
   }
   const file = new File(['Date,Resource,Value'], 'consumptions.csv');
 
-  vi.mocked(importCsv).mockResolvedValue({ importedCount: 0, skippedCount: 0, errorCount: 1, errorSamples: [] });
+  vi.mocked(importCsv).mockResolvedValue({
+    importedCount: 0,
+    skippedCount: 0,
+    errorCount: 1,
+    errorSamples: [],
+    reachedLimits: [],
+  });
   await client.getMutationCache().build(client, importMutationOptions('space')).execute(file);
   expect(keys.some((key) => client.getQueryState(key)?.isInvalidated)).toBe(false);
 
-  vi.mocked(importCsv).mockResolvedValue({ importedCount: 2, skippedCount: 1, errorCount: 0, errorSamples: [] });
+  vi.mocked(importCsv).mockResolvedValue({
+    importedCount: 2,
+    skippedCount: 1,
+    errorCount: 0,
+    errorSamples: [],
+    reachedLimits: [],
+  });
   await client.getMutationCache().build(client, importMutationOptions('space')).execute(file);
   expect(keys.every((key) => client.getQueryState(key)?.isInvalidated)).toBe(true);
   expect(client.getQueryState(queryKeys.consumptions.years('other'))?.isInvalidated).toBe(false);
@@ -103,7 +115,7 @@ test('recording several readings refreshes the previous readings and meters', as
   for (const key of keys) {
     client.setQueryData(key, []);
   }
-  vi.mocked(recordReadings).mockResolvedValue([]);
+  vi.mocked(recordReadings).mockResolvedValue({ entries: [], reachedLimits: [] });
   await client
     .getMutationCache()
     .build(client, recordReadingsMutationOptions('space'))

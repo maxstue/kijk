@@ -36,12 +36,16 @@ public sealed class Limit : BaseEntity
     /// <summary>
     /// Records a new occurrence without overwriting the date while the limit remains reached.
     /// </summary>
-    public void RecordOccurrence(bool wasReached, bool isReached, DateTime utcNow)
+    /// <returns>Whether the active limit has just been reached.</returns>
+    public bool RecordOccurrence(bool wasReached, bool isReached, DateTime utcNow)
     {
-        if (Active && !wasReached && isReached)
+        if (!Active || wasReached || !isReached)
         {
-            LastOccurrence = utcNow;
+            return false;
         }
+
+        LastOccurrence = utcNow;
+        return true;
     }
 
     /// <summary>Gets or sets the id of <see cref="Resource" />.</summary>

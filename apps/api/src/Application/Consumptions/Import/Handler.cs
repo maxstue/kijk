@@ -107,7 +107,7 @@ public sealed class ImportHandler(IAppDbContext dbContext, CurrentUser currentUs
         }
 
         dbContext.Consumptions.AddRange(imported.Select(item => item.Consumption));
-        await LimitOccurrence.RecordAsync(
+        var reachedLimits = await LimitOccurrence.RecordAsync(
             dbContext,
             space.Id,
             before,
@@ -121,7 +121,7 @@ public sealed class ImportHandler(IAppDbContext dbContext, CurrentUser currentUs
         {
             logger.LogInformation("Imported {ImportedCount} consumptions and skipped {SkippedCount} existing ones", imported.Count, skipped);
         }
-        return new ConsumptionImportResponse(imported.Count, skipped, 0, []);
+        return new ConsumptionImportResponse(imported.Count, skipped, 0, [], reachedLimits);
     }
 
     /// <summary>
@@ -191,7 +191,7 @@ public sealed class ImportHandler(IAppDbContext dbContext, CurrentUser currentUs
         (consumption.MeterId, consumption.Date, consumption.ValueType, consumption.Value);
 
     private static ConsumptionImportResponse Rejected(List<CsvRowErrorResponse> errors) =>
-        new(0, 0, errors.Count, errors.OrderBy(item => item.RowNumber).Take(ConsumptionImportLimits.ErrorSamples).ToList());
+        new(0, 0, errors.Count, errors.OrderBy(item => item.RowNumber).Take(ConsumptionImportLimits.ErrorSamples).ToList(), []);
 
     private static async Task<byte[]?> ReadAsync(Stream content, CancellationToken cancellationToken)
     {

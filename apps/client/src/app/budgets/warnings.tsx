@@ -2,8 +2,9 @@ import * as budgetsOptions from '@kijk/api/budgets/options';
 import { useSuspenseQuery } from '@tanstack/react-query';
 
 import { useSpaceId } from '@/shared/hooks/use-active-space';
-import { useWarningToasts } from '@/shared/hooks/use-warning-toasts';
 import { formatStringToCurrency } from '@/shared/utils/format';
+
+import { useWarningToasts } from './use-warning-toasts';
 
 interface BudgetWarningsProps {
   month: number;
@@ -11,8 +12,8 @@ interface BudgetWarningsProps {
 }
 
 /**
- * Shows a warning toast when a budget of the given month becomes exceeded, with the same logic as consumption limits,
- * and dismisses it once the spending is back within the budget. Renders nothing.
+ * Shows a warning toast when a budget of the given month becomes exceeded, and dismisses it once the spending is back
+ * within the budget. Renders nothing.
  */
 export function BudgetWarnings({ month, year }: BudgetWarningsProps) {
   const spaceId = useSpaceId();

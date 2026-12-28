@@ -11,10 +11,9 @@ export interface WarningToast {
 }
 
 /**
- * Shared warning logic for reached limits and exceeded budgets: shows a dismissible warning toast when a warning
- * becomes active while the component is mounted, for example after a new entry, and dismisses it once the warning is
- * resolved. Warnings that are already active at first are not repeated on every visit; the pages show their state
- * themselves.
+ * Shows a dismissible warning toast when a warning becomes active while the component is mounted, for example after a
+ * new entry, and dismisses it once the warning is resolved. Warnings that are already active at first are not repeated
+ * on every visit; the pages show their state themselves.
  */
 export function useWarningToasts(warnings: WarningToast[]) {
   /** Whether each known warning was active before. */

@@ -53,6 +53,27 @@ public sealed record LimitPeriodResponse(
     bool IsComplete);
 
 /// <summary>
+/// An active limit that a change of the consumptions made reached.
+/// </summary>
+/// <param name="Id">The limit id.</param>
+/// <param name="Name">The name of the limit; the limit of a room has the one of the limit it belongs to.</param>
+/// <param name="Room">The room that the limit covers, or <see langword="null" /> for the whole resource.</param>
+/// <param name="Unit">The unit symbol of the values.</param>
+/// <param name="Limit">The threshold.</param>
+/// <param name="ActualValue">The total normalized consumption of the period after the change.</param>
+/// <param name="Period">The recurring calendar period.</param>
+/// <param name="PeriodStart">The inclusive UTC start of the period in which the limit was reached.</param>
+public sealed record ReachedLimitResponse(
+    Guid Id,
+    string Name,
+    string? Room,
+    string Unit,
+    decimal Limit,
+    decimal ActualValue,
+    Period Period,
+    DateTime PeriodStart);
+
+/// <summary>
 /// The resource governed by a consumption limit.
 /// </summary>
 public sealed record LimitResourceResponse(Guid Id, string Name, string Unit, string Color);

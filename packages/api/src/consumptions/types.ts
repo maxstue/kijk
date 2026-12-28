@@ -7,6 +7,9 @@ export type Consumption = Api.ConsumptionResponse;
 /** What a new or edited entry of a meter is compared with. */
 export type ConsumptionReference = Api.ConsumptionReferenceResponse;
 
+/** A limit that saving entries made reached, with the period in which that happened. */
+export type ReachedLimit = Api.ReachedLimitResponse;
+
 /** The result of a CSV import; nothing was saved when `errorCount` is greater than zero. */
 export type ConsumptionImportResult = Api.ConsumptionImportResponse;
 

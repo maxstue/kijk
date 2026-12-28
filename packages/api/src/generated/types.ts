@@ -490,6 +490,44 @@ export type CsvRowErrorResponse = {
   errors: string;
 };
 
+export type Period = 'Month' | 'Quarter' | 'Year';
+
+/** An active limit that a change of the consumptions made reached. */
+export type ReachedLimitResponse = {
+  /**
+   * The limit id.
+   *
+   * Format: `uuid`
+   */
+  id: string;
+  /** The name of the limit; the limit of a room has the one of the limit it belongs to. */
+  name: string;
+  /** The room that the limit covers, or `null` for the whole resource. */
+  room: string | null;
+  /** The unit symbol of the values. */
+  unit: string;
+  /**
+   * The threshold.
+   *
+   * Format: `double`
+   */
+  limit: number | string;
+  /**
+   * The total normalized consumption of the period after the change.
+   *
+   * Format: `double`
+   */
+  actualValue: number | string;
+  /** The recurring calendar period. */
+  period: Period;
+  /**
+   * The inclusive UTC start of the period in which the limit was reached.
+   *
+   * Format: `date-time`
+   */
+  periodStart: string;
+};
+
 /**
  * The result of a consumption import. The file is imported completely or not at all: when ErrorCount is greater than
  * zero, nothing was saved.
@@ -515,6 +553,8 @@ export type ConsumptionImportResponse = {
   errorCount: number | string;
   /** The first row errors, without the original row content. */
   errorSamples: CsvRowErrorResponse[];
+  /** The active limits that the imported consumptions made reached. */
+  reachedLimits: ReachedLimitResponse[];
 };
 
 /** The meter of a consumption entry. */
@@ -796,8 +836,6 @@ export type CreateCostRequest = {
   /** An optional note. */
   note: string | null;
 };
-
-export type Period = 'Month' | 'Quarter' | 'Year';
 
 /** The limit of a single room within the limit of a resource. */
 export type RoomLimitRequest = {
@@ -2010,6 +2048,14 @@ export type RecordReadingsRequest = {
   readings: MeterReadingRequest[];
 };
 
+/** The recorded readings. */
+export type RecordReadingsResponse = {
+  /** The created entries. */
+  entries: ConsumptionResponse[];
+  /** The active limits that the entries made reached. */
+  reachedLimits: ReachedLimitResponse[];
+};
+
 export type ResourceSort = 'Name' | 'Unit' | 'Color' | 'CreatorType';
 
 /** Request for setting a budget for a category from a month on. */
@@ -2231,6 +2277,14 @@ export type UpdateConsumptionRequest = {
   meterId?: string | null;
   /** The new description; an empty text removes it. */
   description?: string | null;
+};
+
+/** An updated consumption entry. */
+export type UpdateConsumptionResponse = {
+  /** The entry after the change. */
+  entry: ConsumptionResponse;
+  /** The active limits that the change made reached. */
+  reachedLimits: ReachedLimitResponse[];
 };
 
 /** The new values of a cost. Its resource never changes. */
@@ -3320,8 +3374,8 @@ export type ConsumptionsUpdatePath = {
   id: string;
 };
 
-/** A consumption entry. */
-export type ConsumptionsUpdateStatus200 = ConsumptionResponse;
+/** An updated consumption entry. */
+export type ConsumptionsUpdateStatus200 = UpdateConsumptionResponse;
 
 export type ConsumptionsUpdateStatus400 = HttpValidationProblemDetails;
 
@@ -3780,7 +3834,8 @@ export type ConsumptionsRecordReadingsPath = {
   spaceId: string;
 };
 
-export type ConsumptionsRecordReadingsStatus200 = ConsumptionResponse[];
+/** The recorded readings. */
+export type ConsumptionsRecordReadingsStatus200 = RecordReadingsResponse;
 
 export type ConsumptionsRecordReadingsStatus400 = HttpValidationProblemDetails;
 

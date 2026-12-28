@@ -16,6 +16,7 @@ import { toast } from 'sonner';
 
 import { DatePicker } from '@/app/consumptions/date-picker';
 import { getSelectableMeters } from '@/app/consumptions/helpers';
+import { notifyReachedLimits } from '@/app/consumptions/reached-limits';
 import type { ConsumptionUpdateFormSchema } from '@/app/consumptions/schemas';
 import { createUpdateSchema, descriptionMaxLength } from '@/app/consumptions/schemas';
 import { useReferences } from '@/app/consumptions/use-references';
@@ -79,8 +80,9 @@ export function ConsumptionUpdateForm({ initialData, onClose }: Props) {
       },
       {
         onError: (error) => toast.error(error.name, { description: error.message }),
-        onSuccess: () => {
+        onSuccess: ({ reachedLimits }) => {
           toast.success('Entry saved');
+          notifyReachedLimits(reachedLimits);
           onClose();
         },
       },

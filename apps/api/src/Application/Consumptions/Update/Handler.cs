@@ -24,8 +24,8 @@ public class UpdateHandler(
     /// <param name="id">The consumption id.</param>
     /// <param name="request">The changes.</param>
     /// <param name="cancellationToken">The request cancellation token.</param>
-    /// <returns>The updated consumption.</returns>
-    public async Task<Result<ConsumptionResponse>> HandleAsync(Guid id, UpdateConsumptionRequest request, CancellationToken cancellationToken)
+    /// <returns>The updated consumption and the limits it reached.</returns>
+    public async Task<Result<UpdateConsumptionResponse>> HandleAsync(Guid id, UpdateConsumptionRequest request, CancellationToken cancellationToken)
     {
         var space = await dbContext.Spaces
             .Include(x => x.Consumptions)
@@ -92,7 +92,7 @@ public class UpdateHandler(
             return calculationError;
         }
 
-        await LimitOccurrence.RecordAsync(
+        var reachedLimits = await LimitOccurrence.RecordAsync(
             dbContext,
             space.Id,
             before,
@@ -101,7 +101,7 @@ public class UpdateHandler(
             cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        return existingResourceUsage.ToResponse();
+        return new UpdateConsumptionResponse(existingResourceUsage.ToResponse(), reachedLimits);
     }
 
     /// <summary>Recalculates the original meter and, when the consumption moved, its new meter.</summary>

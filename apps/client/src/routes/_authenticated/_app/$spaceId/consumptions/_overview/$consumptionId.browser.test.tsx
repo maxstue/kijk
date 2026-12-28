@@ -87,7 +87,7 @@ test('shows the resulting consumption and saves a changed entry type', async () 
     http.get('http://localhost:5000/api/spaces/space/*', () => HttpResponse.json([])),
     http.put(`http://localhost:5000/api/spaces/space/consumptions/${id}`, async ({ request }) => {
       bodies.push(await request.json());
-      return HttpResponse.json(entry);
+      return HttpResponse.json({ entry, reachedLimits: [] });
     }),
   );
   await render(<Toaster position='top-right' />);

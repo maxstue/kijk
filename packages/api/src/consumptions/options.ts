@@ -120,12 +120,12 @@ export const recordReadingsMutationOptions = (spaceId: string) =>
     onSuccess: (_data, _variables, _result, { client }) => invalidateEntries(client, spaceId),
   });
 
-/** Mutation that updates a consumption; caches the result. */
+/** Mutation that updates a consumption; caches the updated entry. */
 export const updateMutationOptions = (spaceId: string) =>
   mutationOptions({
     mutationFn: (data: UpdateConsumptionData) => update(spaceId, data.id, data.consumption),
     onSuccess: async (data, _variables, _result, { client }) => {
-      client.setQueryData(queryKeys.consumptions.detail(spaceId, data.id), data);
+      client.setQueryData(queryKeys.consumptions.detail(spaceId, data.entry.id), data.entry);
 
       await invalidateEntries(client, spaceId);
     },

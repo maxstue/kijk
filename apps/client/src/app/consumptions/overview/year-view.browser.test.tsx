@@ -158,7 +158,7 @@ test('records all meters of a resource without leaving the year', async () => {
     http.get(`${api}/resources`, () => HttpResponse.json(listPage([resource, electricity]))),
     http.post(`${api}/consumptions/readings`, async ({ request }) => {
       bodies.push(await request.json());
-      return HttpResponse.json([]);
+      return HttpResponse.json({ entries: [], reachedLimits: [] });
     }),
   );
   const { router, screen } = await renderRoute({
@@ -219,7 +219,7 @@ describe('cells of the months', () => {
       http.post(`${api}/consumptions/readings`, async ({ request }) => {
         bodies.push(await request.json());
         saved.unshift(march);
-        return HttpResponse.json([]);
+        return HttpResponse.json({ entries: [], reachedLimits: [] });
       }),
     );
     const { router, screen } = await renderEditableYear([january]);

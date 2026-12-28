@@ -1498,7 +1498,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ConsumptionResponse"
+                  "$ref": "#/components/schemas/UpdateConsumptionResponse"
                 }
               }
             }
@@ -2245,10 +2245,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/ConsumptionResponse"
-                  }
+                  "$ref": "#/components/schemas/RecordReadingsResponse"
                 }
               }
             }
@@ -8256,7 +8253,8 @@
           "importedCount",
           "skippedCount",
           "errorCount",
-          "errorSamples"
+          "errorSamples",
+          "reachedLimits"
         ],
         "type": "object",
         "properties": {
@@ -8293,6 +8291,13 @@
               "$ref": "#/components/schemas/CsvRowErrorResponse"
             },
             "description": "The first row errors, without the original row content."
+          },
+          "reachedLimits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReachedLimitResponse"
+            },
+            "description": "The active limits that the imported consumptions made reached."
           }
         },
         "description": "The result of a consumption import. The file is imported completely or not at all: when\nErrorCount is greater than zero, nothing was saved."
@@ -11257,6 +11262,69 @@
         ],
         "description": "Represents how much of the purpose text a space keeps after an import."
       },
+      "ReachedLimitResponse": {
+        "required": [
+          "id",
+          "name",
+          "room",
+          "unit",
+          "limit",
+          "actualValue",
+          "period",
+          "periodStart"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The limit id.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The name of the limit; the limit of a room has the one of the limit it belongs to."
+          },
+          "room": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The room that the limit covers, or `null` for the whole resource."
+          },
+          "unit": {
+            "type": "string",
+            "description": "The unit symbol of the values."
+          },
+          "limit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The threshold.",
+            "format": "double"
+          },
+          "actualValue": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The total normalized consumption of the period after the change.",
+            "format": "double"
+          },
+          "period": {
+            "description": "The recurring calendar period.",
+            "$ref": "#/components/schemas/Period"
+          },
+          "periodStart": {
+            "type": "string",
+            "description": "The inclusive UTC start of the period in which the limit was reached.",
+            "format": "date-time"
+          }
+        },
+        "description": "An active limit that a change of the consumptions made reached."
+      },
       "ReceivedInvitationResponse": {
         "required": [
           "id",
@@ -11331,6 +11399,30 @@
           }
         },
         "description": "The readings or consumed amounts of several meters on one day."
+      },
+      "RecordReadingsResponse": {
+        "required": [
+          "entries",
+          "reachedLimits"
+        ],
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsumptionResponse"
+            },
+            "description": "The created entries."
+          },
+          "reachedLimits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReachedLimitResponse"
+            },
+            "description": "The active limits that the entries made reached."
+          }
+        },
+        "description": "The recorded readings."
       },
       "ResourceResponse": {
         "required": [
@@ -11961,6 +12053,27 @@
           }
         },
         "description": "Changes to a consumption; `null` values keep the current value."
+      },
+      "UpdateConsumptionResponse": {
+        "required": [
+          "entry",
+          "reachedLimits"
+        ],
+        "type": "object",
+        "properties": {
+          "entry": {
+            "description": "The entry after the change.",
+            "$ref": "#/components/schemas/ConsumptionResponse"
+          },
+          "reachedLimits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReachedLimitResponse"
+            },
+            "description": "The active limits that the change made reached."
+          }
+        },
+        "description": "An updated consumption entry."
       },
       "UpdateConsumptionValueTypes": {
         "enum": [

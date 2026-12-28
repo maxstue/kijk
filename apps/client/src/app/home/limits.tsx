@@ -1,10 +1,10 @@
 import * as dashboardOptions from '@kijk/api/dashboard/options';
-import type { DashboardLimit } from '@kijk/api/dashboard/types';
 import { Card, CardHeader, CardTitle, CardDescription } from '@kijk/ui/components/card';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
+import { formatLimitPeriod } from '@/shared/utils/limits';
 
 import { DashboardSectionContent } from './section-content';
 import { ThresholdItem } from './threshold-item';
@@ -40,7 +40,7 @@ export function Limits({ spaceId, year, month }: Props) {
             <ThresholdItem
               key={item.id}
               name={item.name ?? ''}
-              period={formatLongerPeriod(item)}
+              period={item.period === 'Month' ? undefined : formatLimitPeriod(item)}
               actual={Number(item.actualValue)}
               threshold={Number(item.threshold)}
               unit={item.unit ?? ''}
@@ -62,18 +62,4 @@ export function Limits({ spaceId, year, month }: Props) {
       </DashboardSectionContent>
     </Card>
   );
-}
-
-/** Names the period of a limit that covers more than the selected month. */
-function formatLongerPeriod({ period, periodStart }: Pick<DashboardLimit, 'period' | 'periodStart'>) {
-  const start = new Date(periodStart);
-  const year = start.getUTCFullYear();
-  switch (period) {
-    case 'Month':
-      return undefined;
-    case 'Quarter':
-      return `Q${Math.floor(start.getUTCMonth() / 3) + 1} ${year}`;
-    case 'Year':
-      return String(year);
-  }
 }
