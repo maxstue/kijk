@@ -8,12 +8,12 @@ import type { PropsWithChildren } from 'react';
 
 interface Props extends Required<PropsWithChildren> {}
 
-/** One button for how a page shows its data; what it shows belongs into the filter menu. */
+/** One button for how a page shows its data; what it shows belongs into the filter menu beside it. */
 export function DisplayMenu({ children }: Props) {
   return (
     <Popover>
-      <PopoverTrigger render={<Button variant='ghost' />}>
-        <SlidersHorizontal /> <span className='max-lg:sr-only'>Display</span>
+      <PopoverTrigger render={<Button className='md:ml-auto' variant='ghost' />}>
+        <SlidersHorizontal /> <span className='max-md:sr-only'>Display</span>
       </PopoverTrigger>
       <PopoverContent align='end' aria-label='Display' className='w-72 gap-3 p-3'>
         {children}

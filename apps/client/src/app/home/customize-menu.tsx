@@ -12,8 +12,6 @@ import {
 import { SlidersHorizontal } from 'lucide-react';
 import { useId } from 'react';
 
-import { PageActionLabel } from '@/shared/components/page-toolbar';
-
 import type { DashboardSection } from './types';
 
 const labels: Record<DashboardSection, string> = {
@@ -37,9 +35,9 @@ export function CustomizeMenu({ available, isDefault, visible, onReset, onVisibl
   const storageHintId = useId();
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button aria-label='Customize dashboard' variant='ghost' />}>
+      <DropdownMenuTrigger render={<Button aria-label='Customize dashboard' className='md:ml-auto' variant='ghost' />}>
         <SlidersHorizontal />
-        <PageActionLabel>Customize</PageActionLabel>
+        <span className='max-md:sr-only'>Customize</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align='end' aria-describedby={storageHintId} className='w-56'>
         <DropdownMenuGroup>

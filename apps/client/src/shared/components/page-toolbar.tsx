@@ -20,17 +20,24 @@ function PageToolbar({ className, ...props }: PageToolbarProps) {
   );
 }
 
+/** What narrows or arranges the content; on phones, the buttons after the first control are on the right. */
 function PageToolbarControls({ className, ...props }: PageToolbarControlsProps) {
   return (
     <div
       data-slot='page-toolbar-controls'
-      className={cn('flex min-w-0 flex-wrap items-center gap-2 only:col-span-full max-sm:gap-1', className)}
+      className={cn(
+        'flex min-w-0 flex-wrap items-center gap-2 only:col-span-full max-sm:gap-1 max-md:[&>:first-child]:mr-auto',
+        className,
+      )}
       {...props}
     />
   );
 }
 
-/** The actions of a page: in the app header, or beside the controls where there is no header. */
+/**
+ * What can be done on a page: one main action, and a menu for all others so that they fit on a phone. They are in the
+ * app header, or beside the controls where there is no header.
+ */
 function PageToolbarActions({ className, ...props }: PageToolbarActionsProps) {
   const headerSlot = useHeaderActionsSlot();
   const actions = (

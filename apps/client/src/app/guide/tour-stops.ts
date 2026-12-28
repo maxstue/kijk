@@ -44,7 +44,7 @@ export function getTourStops(
           destination: 'dashboard',
           title: 'Your dashboard',
           description:
-            'This is your space overview. Choose a month, year and resource to explore readings and consumption. The lower sections show costs, compare usage with limits and, when enabled, summarize your finances. Customize at the top hides sections you do not need.',
+            'This is your space overview. Choose a month, year and resource to explore readings and consumption. The lower sections show costs, compare usage with limits and, when enabled, summarize your finances. Customize hides sections you do not need.',
         });
         break;
       case 'consumptions':
@@ -53,7 +53,7 @@ export function getTourStops(
           'consumptions',
           'Consumptions',
           'This navigation entry opens your recorded values. Select Next to explore the page.',
-          'Use Display at the top to switch between Month and Year. Use the arrows for older entries, or select the period to jump. An empty month does not mean your older readings are gone.',
+          'Use Display to switch between Month and Year. Use the arrows for older entries, or select the period to jump. An empty month does not mean your older readings are gone.',
         );
         if (options.canRecord) {
           stops.push({
@@ -81,7 +81,7 @@ export function getTourStops(
           'limits',
           'Limits',
           'Limits helps you compare usage with a threshold. Select Next to see the limits in this space.',
-          'Limits compare a resource’s consumption with a threshold over a chosen period. Use Display at the top to switch between list and cards. Creating a limit is optional and depends on your role.',
+          'Limits compare a resource’s consumption with a threshold over a chosen period. Use Display to switch between list and cards. Creating a limit is optional and depends on your role.',
         );
         break;
       case 'finances':
@@ -119,7 +119,7 @@ export function getTourStops(
             'imports',
             'Imports',
             'Imports takes you from a bank CSV export to reviewed transactions.',
-            'New import at the top starts the upload and mapping flow. Review the preview, account and categories before confirming. Household settings configures import behavior. This tour does not upload files or confirm any transactions.',
+            'New import at the top starts the upload and mapping flow. Review the preview, account and categories before confirming. Household settings in the More actions menu configures import behavior. This tour does not upload files or confirm any transactions.',
           );
         }
         break;

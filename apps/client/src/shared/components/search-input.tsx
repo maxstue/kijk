@@ -110,7 +110,7 @@ export function SearchInput({ className, collapsible = false, onSearch, value: a
       <Button
         aria-expanded={isShown}
         aria-label={isShown ? 'Close search' : 'Open search'}
-        className='ml-auto md:hidden'
+        className='md:hidden'
         size='icon'
         variant='ghost'
         onClick={toggle}

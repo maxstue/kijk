@@ -101,8 +101,6 @@ function UsagePage() {
               void navigate({ search: (previous) => ({ ...previous, resourceId: value }) })
             }
           />
-        </PageToolbarControls>
-        <PageToolbarActions>
           <ConsumptionDisplay
             consumptions={consumptions}
             onlyTotals={onlyTotals ?? false}
@@ -112,6 +110,8 @@ function UsagePage() {
             }
             onViewChange={(value) => void navigate({ search: (previous) => ({ ...previous, view: value }) })}
           />
+        </PageToolbarControls>
+        <PageToolbarActions>
           <ConsumptionMoreActions>
             {view === 'month' && monthlyConsumptions.length > 0 ? (
               <ConsumptionExportMenuItem target={{ month, year }}>Export month as CSV</ConsumptionExportMenuItem>

@@ -102,8 +102,6 @@ export function LimitsSection({ view, onViewChange, query, onQueryChange }: Prop
               },
             ]}
           />
-        </PageToolbarControls>
-        <PageToolbarActions>
           <DisplayMenu>
             <DisplayViews label='Limits view' options={viewOptions} value={view} onChange={onViewChange} />
             <ListSort
@@ -112,6 +110,8 @@ export function LimitsSection({ view, onViewChange, query, onQueryChange }: Prop
               onChange={(sort) => update({ sort })}
             />
           </DisplayMenu>
+        </PageToolbarControls>
+        <PageToolbarActions>
           <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
             <DialogTrigger
               render={

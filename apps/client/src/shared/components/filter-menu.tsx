@@ -113,7 +113,7 @@ function FilterChip({ filter, onRemove }: FilterChipProps) {
   }
 
   return (
-    <ButtonGroup aria-label={`${filter.label} filter`} className='max-w-full'>
+    <ButtonGroup aria-label={`${filter.label} filter`} className='max-w-full max-md:order-1'>
       <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
         <DropdownMenuTrigger
           render={

@@ -1,16 +1,20 @@
 import * as importsOptions from '@kijk/api/imports/options';
-import type { ImportsQuery } from '@kijk/api/imports/types';
 import { SpacePermissions } from '@kijk/api/spaces/permissions';
 import * as usersOptions from '@kijk/api/users/options';
 import { Button } from '@kijk/ui/components/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@kijk/ui/components/dropdown-menu';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, Link, stripSearchParams } from '@tanstack/react-router';
-import { Plus, Settings } from 'lucide-react';
+import { MoreHorizontal, Plus, Settings } from 'lucide-react';
 import { z } from 'zod';
 
 import { importStatusLabels } from '@/app/imports/constants';
 import { ImportList } from '@/app/imports/import-list';
-import { ImportSortMenu } from '@/app/imports/import-sort-menu';
 import { RouteError } from '@/shared/components/errors/route-error';
 import { PageActionLabel, PageToolbarActions, PageToolbar } from '@/shared/components/page-toolbar';
 import { Loader } from '@/shared/components/ui/loaders/loader';
@@ -53,24 +57,27 @@ function ImportsPage() {
   const canImport = useSpacePermission(SpacePermissions.finances.import);
   const { data } = useSuspenseQuery(usersOptions.meQueryOptions());
   const activeSpace = data.user?.spaces?.find((space) => space.id === spaceId);
-  const query: ImportsQuery = { ...search, pageSize: tablePageSize };
-  const changeQuery = ({ pageSize: _pageSize, ...next }: ImportsQuery) =>
-    void navigate({ search: { ...search, ...next }, replace: next.search !== search.search });
 
   return (
     <div data-guide='imports' className='space-y-6 sm:pt-6'>
       <PageToolbar>
         <PageToolbarActions>
           <>
-            <ImportSortMenu query={query} onQueryChange={changeQuery} />
             {activeSpace && (
-              <Button
-                render={<Link to='/settings/spaces/$spaceId/imports' params={{ spaceId: activeSpace.id }} />}
-                variant='outline'
-                nativeButton={false}
-              >
-                <Settings /> <PageActionLabel>Household settings</PageActionLabel>
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={<Button aria-label='More actions' title='More actions' size='icon' variant='outline' />}
+                >
+                  <MoreHorizontal />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align='end' className='w-52'>
+                  <DropdownMenuItem
+                    render={<Link to='/settings/spaces/$spaceId/imports' params={{ spaceId: activeSpace.id }} />}
+                  >
+                    <Settings /> Household settings
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             )}
             {canImport && (
               <Button
@@ -83,7 +90,12 @@ function ImportsPage() {
           </>
         </PageToolbarActions>
       </PageToolbar>
-      <ImportList query={query} onQueryChange={changeQuery} />
+      <ImportList
+        query={{ ...search, pageSize: tablePageSize }}
+        onQueryChange={({ pageSize: _pageSize, ...query }) =>
+          void navigate({ search: { ...search, ...query }, replace: query.search !== search.search })
+        }
+      />
     </div>
   );
 }

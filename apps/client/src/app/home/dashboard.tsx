@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { cn } from 'cn';
 
 import { MonthSwitcher } from '@/shared/components/month-switcher';
-import { PageToolbar, PageToolbarActions, PageToolbarControls } from '@/shared/components/page-toolbar';
+import { PageToolbar, PageToolbarControls } from '@/shared/components/page-toolbar';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
 
 import { Budgets } from './budgets';
@@ -50,8 +50,6 @@ export function Dashboard({ spaceId, year, month, resourceId, view, onResourceCh
       <PageToolbar data-guide='dashboard'>
         <PageToolbarControls>
           <MonthSwitcher year={year} month={month} onChange={onChange} />
-        </PageToolbarControls>
-        <PageToolbarActions>
           <CustomizeMenu
             available={available}
             isDefault={isDefault}
@@ -59,7 +57,7 @@ export function Dashboard({ spaceId, year, month, resourceId, view, onResourceCh
             onReset={reset}
             onVisibleChange={setVisible}
           />
-        </PageToolbarActions>
+        </PageToolbarControls>
       </PageToolbar>
       {shown.has('consumptions') && (
         <>
