@@ -14,7 +14,7 @@ import type { ReachedLimits, YearColumn } from './year-table';
 /** Fills the cell; the row already has the usual hover color of a button. */
 const actionClassName =
   'h-10 w-full justify-end rounded-none px-4 font-normal hover:bg-foreground/10 focus-visible:ring-inset active:bg-foreground/10 dark:hover:bg-foreground/10 dark:active:bg-foreground/10';
-const linkClassName = cn(buttonVariants({ variant: 'ghost' }), actionClassName);
+const linkClassName = cn(buttonVariants({ variant: 'ghost' }), actionClassName, 'hover:text-inherit');
 const reachedClassName = 'text-amber-700 dark:text-amber-400';
 
 interface Props {

@@ -40,7 +40,7 @@ test('only warns about a limit that is reached after an entry', async () => {
     listPage([reachedBefore, { ...monthly, actualValue: 95, isExceeded: true }]),
   );
 
-  await expect.element(screen.getByText('Water has been reached', { exact: true })).toBeVisible();
+  await expect.element(screen.getByText('Limit reached: Water', { exact: true })).toBeVisible();
   await expect.element(screen.getByText('95 of 90 l used this month.')).toBeVisible();
-  await expect.element(screen.getByText('Water a year has been reached')).not.toBeInTheDocument();
+  await expect.element(screen.getByText('Limit reached: Water a year')).not.toBeInTheDocument();
 });

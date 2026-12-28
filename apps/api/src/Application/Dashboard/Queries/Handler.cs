@@ -12,6 +12,7 @@ namespace Kijk.Application.Dashboard.Queries;
 public sealed class QueriesHandler(IAppDbContext dbContext, CurrentUser currentUser)
 {
     private const decimal CloseToLimitPercentage = 80;
+    private const int MinimumShownLimits = 3;
 
     /// <summary>Gets January through December finance totals, separately per currency.</summary>
     /// <param name="year">The calendar year.</param>
@@ -134,7 +135,7 @@ public sealed class QueriesHandler(IAppDbContext dbContext, CurrentUser currentU
             .OrderByDescending(item => item.Limit.Threshold == 0 && item.Value.ActualValue > 0 ? decimal.MaxValue : item.Value.UtilizationPercentage)
             .ThenBy(item => item.Limit.Name, StringComparer.OrdinalIgnoreCase)
             .ThenBy(item => item.Limit.Id)
-            .Where((item, index) => item.Value.IsExceeded || index < 3)
+            .Where((item, index) => item.Value.IsExceeded || index < MinimumShownLimits)
             .Select(item => ToResponse(item.Limit, item.Value))
             .ToList();
     }

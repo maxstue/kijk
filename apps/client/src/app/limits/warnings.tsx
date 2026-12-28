@@ -19,7 +19,7 @@ export function LimitWarnings() {
     active: limit.active && limit.isExceeded,
     description: `${Number(limit.actualValue).toLocaleString()} of ${Number(limit.limit).toLocaleString()} ${limit.resource.unit} used${limit.room ? ` in ${limit.room}` : ''} this ${limit.period.toLowerCase()}.`,
     id: ['limit', spaceId, limit.id, limit.room].filter(Boolean).join('-'),
-    title: `${[limit.name, limit.room].filter(Boolean).join(' · ')} has been reached`,
+    title: `Limit reached: ${[limit.name, limit.room].filter(Boolean).join(' · ')}`,
   }));
 
   useWarningToasts(warnings);

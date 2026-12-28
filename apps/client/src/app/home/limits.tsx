@@ -40,7 +40,7 @@ export function Limits({ spaceId, year, month }: Props) {
             <ThresholdItem
               key={item.id}
               name={item.name ?? ''}
-              period={formatPeriod(item)}
+              period={formatLongerPeriod(item)}
               actual={Number(item.actualValue)}
               threshold={Number(item.threshold)}
               unit={item.unit ?? ''}
@@ -65,7 +65,7 @@ export function Limits({ spaceId, year, month }: Props) {
 }
 
 /** Names the period of a limit that covers more than the selected month. */
-function formatPeriod({ period, periodStart }: Pick<DashboardLimit, 'period' | 'periodStart'>) {
+function formatLongerPeriod({ period, periodStart }: Pick<DashboardLimit, 'period' | 'periodStart'>) {
   const start = new Date(periodStart);
   const year = start.getUTCFullYear();
   switch (period) {
