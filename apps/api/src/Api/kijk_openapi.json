@@ -9345,6 +9345,7 @@
           "remaining",
           "overrun",
           "percentage",
+          "period",
           "periodStart",
           "periodEnd"
         ],
@@ -9400,6 +9401,9 @@
               "string"
             ],
             "format": "double"
+          },
+          "period": {
+            "$ref": "#/components/schemas/Period"
           },
           "periodStart": {
             "type": "string",

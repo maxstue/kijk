@@ -17,7 +17,7 @@ export const consumptionsQueryOptions = (spaceId: string, year: number) =>
     queryKey: queryKeys.dashboard.consumptions(spaceId, year),
     queryFn: ({ signal }) => getConsumptions(spaceId, year, signal),
   });
-/** Current active limit definitions evaluated for the selected calendar period. */
+/** Active limits that are close to or beyond their threshold in the period of the selected month, most urgent first. */
 export const limitsQueryOptions = (spaceId: string, year: number, month: number) =>
   queryOptions({
     queryKey: queryKeys.dashboard.limits(spaceId, year, month),

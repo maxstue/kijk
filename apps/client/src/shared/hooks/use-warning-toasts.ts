@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 
-/** A warning that is shown as toast while `active` is true. */
+/** A warning that is shown as toast when `active` becomes true. */
 export interface WarningToast {
-  /** A stable id; the toast is updated in place and dismissed once the warning is no longer active. */
+  /** A stable id; the toast is dismissed once the warning is no longer active. */
   id: string;
   active: boolean;
   title: string;
@@ -11,38 +11,35 @@ export interface WarningToast {
 }
 
 /**
- * Shared warning logic for exceeded limits and budgets: shows a dismissible warning toast for every active warning and
- * dismisses it once the warning is resolved.
+ * Shared warning logic for reached limits and exceeded budgets: shows a dismissible warning toast when a warning
+ * becomes active while the component is mounted, for example after a new entry, and dismisses it once the warning is
+ * resolved. Warnings that are already active at first are not repeated on every visit; the pages show their state
+ * themselves.
  */
 export function useWarningToasts(warnings: WarningToast[]) {
-  const previous = useRef(new Map<string, WarningToast>());
+  /** Whether each known warning was active before. */
+  const previous = useRef(new Map<string, boolean>());
   useEffect(() => {
-    const active = new Map(warnings.filter((warning) => warning.active).map((warning) => [warning.id, warning]));
-    for (const id of previous.current.keys()) {
-      if (!active.has(id)) {
+    const current = new Map(warnings.map(({ active, id }) => [id, active]));
+    for (const [id, wasActive] of previous.current) {
+      if (wasActive && !current.get(id)) {
         toast.dismiss(id);
       }
     }
-    for (const warning of active.values()) {
-      const old = previous.current.get(warning.id);
-      if (old?.title === warning.title && old.description === warning.description) {
-        continue;
+    for (const { active, description, id, title } of warnings) {
+      if (active && previous.current.get(id) === false) {
+        toast.warning(title, { closeButton: true, description, dismissible: true, duration: 5_000, id });
       }
-      toast.warning(warning.title, {
-        closeButton: true,
-        description: warning.description,
-        dismissible: true,
-        duration: 5_000,
-        id: warning.id,
-      });
     }
-    previous.current = active;
+    previous.current = current;
   }, [warnings]);
 
   useEffect(
     () => () => {
-      for (const id of previous.current.keys()) {
-        toast.dismiss(id);
+      for (const [id, wasActive] of previous.current) {
+        if (wasActive) {
+          toast.dismiss(id);
+        }
       }
       previous.current.clear();
     },

@@ -73,7 +73,10 @@ test('combines server search, period and paging and restores them from the URL',
   worker.use(
     http.get('http://localhost:5000/api/spaces/space/limits', ({ request }) => {
       const params = new URL(request.url).searchParams;
-      requests.push(params);
+      // The warnings of the consumption area load all limits without a page.
+      if (params.has('page')) {
+        requests.push(params);
+      }
       return HttpResponse.json({ items: [], page: Number(params.get('page') ?? 1), pageSize: 10, totalCount: 25 });
     }),
   );

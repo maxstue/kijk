@@ -39,7 +39,7 @@ describe('rooms of a single resource', () => {
     ({
       active: true,
       history: [
-        { isExceeded: true, periodStart: '2026-01-01T00:00:00Z' },
+        { actualValue: 120, isExceeded: true, periodStart: '2026-01-01T00:00:00Z' },
         { isExceeded: false, periodStart: '2026-02-01T00:00:00Z' },
       ],
       limit: 40,
@@ -115,7 +115,10 @@ describe('rooms of a single resource', () => {
     const kitchen = limit('Kitchen', { limit: 5 });
 
     expect(findReachedLimits(total, [bathroom, kitchen], 2026, 0)).toEqual({
-      limits: [kitchen, bathroom],
+      limits: [
+        { actualValue: 120, limit: 5, room: 'Kitchen' },
+        { actualValue: 120, limit: 40, room: 'Bathroom' },
+      ],
       onlyRooms: true,
     });
     expect(findReachedLimits(total, [bathroom, limit(undefined)], 2026, 0)).toMatchObject({ onlyRooms: false });

@@ -11,8 +11,8 @@ interface BudgetWarningsProps {
 }
 
 /**
- * Shows a warning toast for every budget exceeded in the given month, with the same logic as consumption limits, and
- * dismisses it once the spending is back within the budget. Renders nothing.
+ * Shows a warning toast when a budget of the given month becomes exceeded, with the same logic as consumption limits,
+ * and dismisses it once the spending is back within the budget. Renders nothing.
  */
 export function BudgetWarnings({ month, year }: BudgetWarningsProps) {
   const spaceId = useSpaceId();

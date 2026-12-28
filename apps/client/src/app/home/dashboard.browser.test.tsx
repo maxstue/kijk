@@ -31,7 +31,7 @@ test('disabled finances stay unmounted while consumption zero and empty limits r
   );
   await expect.element(screen.getByRole('figure', { name: 'Sep 2026 highlighted in kWh' })).toBeVisible();
   await expect.element(screen.getByRole('cell', { name: '0', exact: true })).toBeInTheDocument();
-  await expect.element(screen.getByText('No monthly limits close to their threshold.')).toBeVisible();
+  await expect.element(screen.getByText('No limits close to their threshold.')).toBeVisible();
   expect(client.getQueryState(queryKeys.dashboard.finances('space', 2026))).toBeUndefined();
   await screen.getByRole('button', { name: 'Previous month' }).click();
   expect(change).toHaveBeenCalledWith({ year: 2026, month: 8 });
@@ -166,42 +166,31 @@ test('a failed section leaves other sections usable and does not appear empty', 
   );
   await expect.element(screen.getByRole('alert')).toBeVisible();
   expect(screen.getByRole('alert').element().textContent).toContain('Could not load this section.');
-  await expect.element(screen.getByText('No monthly limits close to their threshold.')).toBeVisible();
+  await expect.element(screen.getByText('No limits close to their threshold.')).toBeVisible();
   await screen.unmount();
   client.clear();
 });
 
-test('shows only the three most urgent monthly limits, excluding safe and quarterly limits', async () => {
+test('shows the limits of the API and names periods longer than the month', async () => {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
   client.setQueryData(queryKeys.users.me, { user: { spaces: [{ id: 'space', role: { permissions: [] } }] } });
   client.setQueryData(queryKeys.users.features, { finances: false });
   client.setQueryData(queryKeys.dashboard.consumptions('space', 2025), []);
-  const period = { periodStart: '2025-09-01T00:00:00Z', periodEnd: '2025-10-01T00:00:00Z' };
-  const limits = [70, 80, 90, 100, 110, 120].map((percentage) => ({
-    id: String(percentage),
-    name: `Usage ${percentage}`,
-    threshold: 100,
-    actualValue: percentage,
-    percentage,
-    remaining: Math.max(0, 100 - percentage),
-    overrun: Math.max(0, percentage - 100),
-    unit: 'kWh',
-    ...period,
-  }));
+  const limit = { actualValue: 97, overrun: 7, percentage: 107.78, remaining: 0, threshold: 90, unit: 'l' };
   client.setQueryData(queryKeys.dashboard.limits('space', 2025, 9), [
-    ...limits,
+    { ...limit, id: 'year', name: 'Yearly', period: 'Year', periodStart: '2025-01-01T00:00:00Z' },
+    { ...limit, id: 'quarter', name: 'Quarterly', period: 'Quarter', periodStart: '2025-07-01T00:00:00Z' },
+    { ...limit, id: 'month', name: 'Monthly', period: 'Month', periodStart: '2025-09-01T00:00:00Z' },
     {
+      ...limit,
       id: 'zero',
       name: 'Zero allowance',
-      threshold: 0,
-      actualValue: 5,
+      overrun: 97,
       percentage: null,
-      remaining: 0,
-      overrun: 5,
-      unit: 'kWh',
-      ...period,
+      period: 'Month',
+      periodStart: '2025-09-01T00:00:00Z',
+      threshold: 0,
     },
-    { ...limits[0], id: 'quarter', name: 'Quarterly', percentage: 999, periodStart: '2025-07-01T00:00:00Z' },
   ]);
   const screen = await render(
     <QueryClientProvider client={client}>
@@ -216,15 +205,11 @@ test('shows only the three most urgent monthly limits, excluding safe and quarte
       />
     </QueryClientProvider>,
   );
-  for (const name of ['Zero allowance', 'Usage 120', 'Usage 110']) {
-    await expect.element(screen.getByText(name, { exact: true })).toBeVisible();
-  }
-  const zeroAllowance = screen.getByText('Zero allowance', { exact: true }).element();
-  const nextLimit = screen.getByText('Usage 120', { exact: true }).element();
-  expect(zeroAllowance.compareDocumentPosition(nextLimit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  for (const name of ['Usage 100', 'Usage 90', 'Usage 80', 'Usage 70', 'Quarterly']) {
-    await expect.element(screen.getByText(name, { exact: true })).not.toBeInTheDocument();
-  }
+  const items = screen.getByRole('region', { name: 'Limits' }).getByRole('article');
+  await expect.element(items.nth(0)).toMatchTextContent(/^Yearly2025.*7 l over/);
+  await expect.element(items.nth(1)).toMatchTextContent(/^QuarterlyQ3 2025/);
+  await expect.element(items.nth(2)).toMatchTextContent(/^Monthly97/);
+  await expect.element(items.nth(3)).toMatchTextContent(/97 l over$/);
   await screen.unmount();
   client.clear();
 });

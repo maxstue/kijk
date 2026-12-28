@@ -17,7 +17,7 @@ export async function getConsumptions(spaceId: string, year: number, signal?: Ab
   return dashboardConsumptions({ client: apiClient(), path: { spaceId }, query: { year }, signal });
 }
 
-/** Loads the active limit definitions evaluated for a calendar month. */
+/** Loads the active limits that are close to or beyond their threshold in the period containing a month. */
 export async function getLimits(spaceId: string, year: number, month: number, signal?: AbortSignal) {
   return dashboardLimits({ client: apiClient(), path: { spaceId }, query: { year, month }, signal });
 }

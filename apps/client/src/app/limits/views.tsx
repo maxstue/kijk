@@ -134,6 +134,7 @@ function LimitUsage({ limit }: LimitDetailsProps) {
 
 function TotalUsage({ limit }: LimitDetailsProps) {
   const percentage = Number(limit.utilizationPercentage);
+  const overrun = Number(limit.actualValue) - Number(limit.limit);
 
   if (!hasReadings(limit.history, limit.periodStart)) {
     return (
@@ -161,7 +162,9 @@ function TotalUsage({ limit }: LimitDetailsProps) {
         percentage={percentage}
       />
       <p className='text-muted-foreground text-xs tabular-nums'>
-        {percentage.toLocaleString()}% used · {Number(limit.remainingValue).toLocaleString()} remaining
+        {overrun > 0
+          ? `${overrun.toLocaleString()} ${limit.resource.unit} over`
+          : `${percentage.toLocaleString()}% used · ${Number(limit.remainingValue).toLocaleString()} remaining`}
       </p>
     </div>
   );

@@ -50,13 +50,13 @@ test('shows annual area series with selected month highlighting and limit bounda
   ).toHaveText('21');
   await expect(limits.getByText('90 %', { exact: true })).toBeVisible();
   const zero = limits.getByRole('article').filter({ hasText: 'Zero allowance' });
-  await expect(zero.getByText('Exceeded by 5 kWh', { exact: true })).toBeVisible();
+  await expect(zero.getByText('5 kWh over', { exact: true })).toBeVisible();
   await expect(zero.getByRole('progressbar')).toHaveCount(0);
   await page.getByRole('button', { name: 'Next month', exact: true }).click();
   await expect(limits.getByRole('article').filter({ hasText: 'Monthly electricity' })).toContainText('Limit reached');
   await page.getByRole('button', { name: 'Next month', exact: true }).click();
   await expect(limits.getByText('110 %', { exact: true })).toBeVisible();
-  await expect(limits.getByText('Exceeded by 10 kWh', { exact: true })).toBeVisible();
+  await expect(limits.getByText('10 kWh over', { exact: true })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(consumptions.getByRole('img', { name: 'January to December 2025, kWh' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -133,7 +133,7 @@ test('shows empty sections without demo values on a narrow screen', async ({ pag
   await page.goto(`/${sharedId}?year=2025&month=9`);
   await expect(page.getByText('No shared financial data for this year.', { exact: true })).toBeVisible();
   await expect(page.getByText('No consumption data for this year.', { exact: true })).toBeVisible();
-  await expect(page.getByText('No monthly limits close to their threshold.', { exact: true })).toBeVisible();
+  await expect(page.getByText('No limits close to their threshold.', { exact: true })).toBeVisible();
   await expect(page.getByText('No shared budgets for this month.', { exact: true })).toBeVisible();
   for (const name of ['Limits', 'Budgets']) {
     expect((await page.getByRole('region', { name, exact: true }).boundingBox())!.height).toBeLessThan(250);
@@ -295,7 +295,7 @@ test('keeps section geometry stable as delayed consumption data replaces its ske
   await page.evaluate(() => (Reflect.get(window, 'dashboardLayoutObserver') as PerformanceObserver).disconnect());
 });
 
-test('shows only three ranked consumption limits and budgets without inner scrolling', async ({ page, request }) => {
+test('shows every reached limit and three ranked budgets without inner scrolling', async ({ page, request }) => {
   expect(
     (
       await request.post(`${mockApiOrigin}/__e2e/dashboard`, {
@@ -306,12 +306,13 @@ test('shows only three ranked consumption limits and budgets without inner scrol
   await page.goto(`/${sharedId}?year=2025&month=9`);
   const limits = page.getByRole('region', { name: 'Limits', exact: true });
   const budgets = page.getByRole('region', { name: 'Budgets', exact: true });
-  await expect(limits.getByRole('article')).toHaveCount(3);
+  await expect(limits.getByRole('article')).toHaveCount(4);
   await expect(budgets.getByRole('article')).toHaveCount(3);
   await expect(limits.getByRole('heading', { level: 3 })).toHaveText([
     'Consumption limit 130',
     'Consumption limit 120',
     'Consumption limit 110',
+    'Consumption limit 100',
   ]);
   await expect(page.getByRole('region', { name: 'Finances', exact: true }).getByRole('img')).toHaveCount(0);
   const consumption = page.getByRole('region', { name: 'Consumptions', exact: true });

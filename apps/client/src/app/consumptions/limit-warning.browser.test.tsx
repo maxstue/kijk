@@ -45,13 +45,13 @@ const limitWithExceededRoom = {
   utilizationPercentage: 65,
 };
 
-test('does not render a warning when no active limit is exceeded', async () => {
+test('does not render a warning when no active limit is reached', async () => {
   const screen = await renderWarning();
 
-  await expect.element(screen.getByRole('img', { name: 'Limit(s) exceeded' })).not.toBeInTheDocument();
+  await expect.element(screen.getByRole('img', { name: 'Limit reached' })).not.toBeInTheDocument();
 });
 
-test('renders exceeded limits returned by the API', async () => {
+test('renders reached limits returned by the API', async () => {
   worker.use(
     http.get('http://localhost:5000/api/spaces/space/limits', () =>
       HttpResponse.json(listPage([limitWithExceededRoom])),
@@ -59,7 +59,7 @@ test('renders exceeded limits returned by the API', async () => {
   );
   const screen = await renderWarning();
 
-  const warning = screen.getByRole('img', { name: 'Limit(s) exceeded' });
+  const warning = screen.getByRole('img', { name: 'Limit reached' });
   await expect.element(warning).toBeVisible();
   await warning.hover();
   await expect
@@ -75,11 +75,11 @@ test('warns only about limits that cover the room of the meter', async () => {
   );
   const kitchen = await renderWarning({ room: 'Kitchen' });
   await expect.element(kitchen.getByText('Entry')).toBeVisible();
-  await expect.element(kitchen.getByRole('img', { name: 'Limit(s) exceeded' })).not.toBeInTheDocument();
+  await expect.element(kitchen.getByRole('img', { name: 'Limit reached' })).not.toBeInTheDocument();
   await kitchen.unmount();
 
   const bathroom = await renderWarning({ room: 'bathroom' });
-  await expect.element(bathroom.getByRole('img', { name: 'Limit(s) exceeded' })).toBeVisible();
+  await expect.element(bathroom.getByRole('img', { name: 'Limit reached' })).toBeVisible();
 });
 
 function renderWarning(meter?: Pick<Meter, 'room'>) {

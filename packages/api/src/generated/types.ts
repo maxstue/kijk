@@ -1205,6 +1205,8 @@ export type DashboardLimit = {
   overrun: number | string;
   /** Format: `double` */
   percentage: (number | string) | null;
+  /** Represents a period of time. */
+  period: Period;
   /** Format: `date-time` */
   periodStart: string;
   /** Format: `date-time` */

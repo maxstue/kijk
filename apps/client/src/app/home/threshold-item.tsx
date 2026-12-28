@@ -3,6 +3,8 @@ import { Progress } from '@kijk/ui/components/progress';
 
 interface Props {
   name: string;
+  /** The period of the values, unless it is the selected month. */
+  period?: string;
   actual: number;
   threshold: number;
   unit: string;
@@ -11,12 +13,15 @@ interface Props {
   overrun: number;
 }
 
-/** Compact monthly usage row shared by consumption limits and financial budgets. */
-export function ThresholdItem({ name, actual, threshold, unit, percentage, remaining, overrun }: Props) {
+/** Compact usage row shared by consumption limits and financial budgets. */
+export function ThresholdItem({ name, period, actual, threshold, unit, percentage, remaining, overrun }: Props) {
   return (
     <article className='flex min-w-0 flex-col gap-2 border-b pb-4 last:border-0 last:pb-0'>
       <div className='flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1'>
-        <h3 className='text-sm font-medium'>{name}</h3>
+        <div className='flex min-w-0 flex-wrap items-baseline gap-x-2'>
+          <h3 className='text-sm font-medium'>{name}</h3>
+          {period ? <p className='text-muted-foreground text-xs'>{period}</p> : null}
+        </div>
         <p className='text-sm font-semibold tabular-nums'>
           {actual.toLocaleString()} / {threshold.toLocaleString()} {unit}
         </p>
@@ -32,7 +37,7 @@ export function ThresholdItem({ name, actual, threshold, unit, percentage, remai
       <div className='text-muted-foreground flex min-h-5 flex-wrap items-center justify-between gap-2 text-xs'>
         {overrun > 0 ? (
           <Badge variant='destructive'>
-            Exceeded by {overrun.toLocaleString()} {unit}
+            {overrun.toLocaleString()} {unit} over
           </Badge>
         ) : (
           <p>{remaining === 0 ? 'Limit reached' : `${remaining.toLocaleString()} ${unit} remaining`}</p>

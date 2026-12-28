@@ -202,10 +202,8 @@ function YearTable({ consumptions, costs, onlyTotals, year }: YearTableProps) {
         <p className='text-muted-foreground flex items-start gap-1.5 text-xs'>
           <TriangleAlert aria-hidden className='mt-0.5 size-3 shrink-0 text-amber-700 dark:text-amber-400' />
           <span>
-            Reaches an active monthly limit.{' '}
-            {reachedLimits.some(({ onlyRooms }) => onlyRooms)
-              ? 'Without color, only a room reaches its own limit. '
-              : null}
+            Monthly limit reached.{' '}
+            {reachedLimits.some(({ onlyRooms }) => onlyRooms) ? 'If gray, only a room reached its own limit. ' : null}
             Earlier months are compared with the current limit as well.
           </span>
         </p>
