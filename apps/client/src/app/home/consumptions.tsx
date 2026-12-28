@@ -11,6 +11,21 @@ import { ConsumptionsEmpty } from './consumptions-empty';
 import { DashboardSectionContent } from './section-content';
 import type { ConsumptionView } from './types';
 
+const viewDescriptions: Record<ConsumptionView, string> = {
+  consumption: 'Monthly consumption',
+  daily: 'Average consumption per day',
+  meter: 'Month-end meter reading',
+};
+
+/** The field of a month that each view draws. */
+const viewFields = { consumption: 'value', daily: 'dailyAverage', meter: 'meterReading' } as const;
+
+/** Explains a year without any value to draw. */
+const emptyViewHints: Partial<Record<ConsumptionView, string>> = {
+  daily: 'No daily average for this year. It needs an earlier entry to count the days from.',
+  meter: 'No meter reading for this year. Resources with several meters only show their consumption.',
+};
+
 interface Props {
   spaceId: string;
   year: number;
@@ -26,7 +41,7 @@ export function Consumptions({ spaceId, year, month, resourceId, view, onResourc
   // Meter readings only grow, so only the consumption is compared with the previous year.
   const previousYear = useQuery({
     ...dashboardOptions.consumptionsQueryOptions(spaceId, year - 1),
-    enabled: view === 'consumption',
+    enabled: view !== 'meter',
   });
   const resources = getResources(query.data);
   const selected = resources.find((resource) => resource.id === resourceId) ?? resources[0];
@@ -53,7 +68,7 @@ export function Consumptions({ spaceId, year, month, resourceId, view, onResourc
       <CardHeader className='min-h-16 has-data-[slot=card-action]:grid-cols-1 @3xl/home:has-data-[slot=card-action]:grid-cols-[1fr_auto]'>
         <CardTitle>Consumptions</CardTitle>
         <CardDescription>
-          {`January–December ${year} · ${view === 'meter' ? 'Month-end meter reading' : 'Monthly consumption'}`}
+          {`January–December ${year} · ${viewDescriptions[view]}`}
           {hasPreviousYear ? ` · Dashed: ${year - 1}` : null}
         </CardDescription>
         {isEmpty ? null : (
@@ -78,14 +93,17 @@ export function Consumptions({ spaceId, year, month, resourceId, view, onResourc
           <ConsumptionsEmpty month={month} spaceId={spaceId} year={year} />
         ) : (
           <div className='flex min-w-0 flex-col gap-3'>
-            {view === 'consumption' && previousYear.isError ? (
+            {view !== 'meter' && previousYear.isError ? (
               <ComparisonError year={year - 1} onRetry={() => void previousYear.refetch()} />
             ) : null}
-            <AnnualChart year={year} month={month} unit={selected.unit} series={series} />
-            {view === 'meter' && series[0].values.every((value) => value === null) ? (
-              <p className='text-muted-foreground text-center text-xs'>
-                No meter reading for this year. Resources with several meters only show their consumption.
-              </p>
+            <AnnualChart
+              year={year}
+              month={month}
+              unit={view === 'daily' ? `${selected.unit} per day` : selected.unit}
+              series={series}
+            />
+            {emptyViewHints[view] && series[0].values.every((value) => value === null) ? (
+              <p className='text-muted-foreground text-center text-xs'>{emptyViewHints[view]}</p>
             ) : null}
           </div>
         )}
@@ -131,7 +149,7 @@ function getPreviousYearSeries(
   year: number,
 ): AnnualSeries[] {
   const values = getMonthlyValues(rows, resourceId, view);
-  if (view !== 'consumption' || values.every((value) => value === null)) {
+  if (view === 'meter' || values.every((value) => value === null)) {
     return [];
   }
   return [{ label: String(year), color: 'var(--muted-foreground)', values, isReference: true }];
@@ -147,7 +165,7 @@ function getMonthlyRows(rows: ConsumptionMonth[] | undefined, resourceId: string
 /** Values of a resource from January to December; `null` for months without one. */
 function getMonthlyValues(rows: ConsumptionMonth[] | undefined, resourceId: string, view: ConsumptionView) {
   return getMonthlyRows(rows, resourceId).map((row) => {
-    const value = view === 'meter' ? row?.meterReading : row?.value;
+    const value = row?.[viewFields[view]];
     return value == null ? null : Number(value);
   });
 }

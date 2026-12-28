@@ -9,11 +9,13 @@ public record GetStatsConsumptionsResponseWrapper(IList<ConsumptionStatsResponse
 /// <param name="MonthTotal">Total of the selected month.</param>
 /// <param name="PreviousMonthTotal">Total of the month before the selected one.</param>
 /// <param name="PreviousYearMonthTotal">Total of the same month of the previous year.</param>
+/// <param name="DailyAverage">Average consumption per day since the entries before the selected month, or <see langword="null" /> when that period is unknown.</param>
 public record ConsumptionStatsResponse(
     ConsumptionStatsResourceResponse Resource,
     decimal MonthTotal,
     decimal PreviousMonthTotal,
-    decimal PreviousYearMonthTotal);
+    decimal PreviousYearMonthTotal,
+    decimal? DailyAverage);
 
 /// <summary>The resource a statistic belongs to.</summary>
 /// <param name="Id">The resource id.</param>

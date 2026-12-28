@@ -62,12 +62,13 @@ export function ConsumptionControls({
         aria-label='Consumption values'
         onValueChange={(values) => {
           const selected = values[0];
-          if (selected === 'meter' || selected === 'consumption') {
+          if (selected === 'consumption' || selected === 'daily' || selected === 'meter') {
             onViewChange(selected);
           }
         }}
       >
         <ToggleGroupItem value='consumption'>Consumption</ToggleGroupItem>
+        <ToggleGroupItem value='daily'>Per day</ToggleGroupItem>
         <ToggleGroupItem value='meter'>Meter reading</ToggleGroupItem>
       </ToggleGroup>
     </div>

@@ -104,7 +104,8 @@ public sealed class QueriesHandler(IAppDbContext dbContext, CurrentUser currentU
                 var last = ordered[^1];
                 return new ConsumptionMonth(month.Key, last.ResourceId, last.Resource.Name, last.Resource.Unit.Symbol, last.Resource.Color,
                     month.Sum(item => item.CalculatedConsumption), meterReadings?[last.Id],
-                    ordered.Select(item => item.Description).OfType<string>().Distinct().ToList());
+                    ordered.Select(item => item.Description).OfType<string>().Distinct().ToList(),
+                    DailyAverage.Calculate(resource, start.AddMonths(month.Key - 1)));
             });
         }).ToList();
     }
@@ -152,9 +153,9 @@ public sealed class QueriesHandler(IAppDbContext dbContext, CurrentUser currentU
 
 /// <summary>Monthly finance totals; HasData distinguishes a zero result from missing bookings.</summary>
 public sealed record FinanceMonth(int Month, string Currency, decimal Income, decimal Expenses, decimal Balance, bool HasData);
-/// <summary>Monthly consumption and the final effective meter reading; the reading is null until an absolute baseline exists and when several meters have entries in the year. Descriptions are the distinct ones of the entries in chronological order.</summary>
+/// <summary>Monthly consumption and the final effective meter reading; the reading is null until an absolute baseline exists and when several meters have entries in the year. Descriptions are the distinct ones of the entries in chronological order. DailyAverage is the consumption per day since the entries before the month and null when that period is unknown.</summary>
 public sealed record ConsumptionMonth(int Month, Guid ResourceId, string Name, string Unit, string Color, decimal Value, decimal? MeterReading,
-    IReadOnlyList<string> Descriptions);
+    IReadOnlyList<string> Descriptions, decimal? DailyAverage);
 /// <summary>A limit evaluated using its current definition; a zero threshold has no percentage.</summary>
 public sealed record DashboardLimit(Guid Id, string Name, string Unit, decimal Threshold, decimal ActualValue,
     decimal Remaining, decimal Overrun, decimal? Percentage, Period Period, DateTime PeriodStart, DateTime PeriodEnd);

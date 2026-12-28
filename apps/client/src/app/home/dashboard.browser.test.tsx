@@ -107,6 +107,48 @@ test('marks months with descriptions and shows them in the tooltip', async () =>
   client.clear();
 });
 
+test('compares the average per day with the previous year', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+  client.setQueryData(queryKeys.users.me, { user: { spaces: [{ id: 'space', role: { permissions: [] } }] } });
+  client.setQueryData(queryKeys.users.features, { finances: false });
+  const row = { resourceId: 'energy', name: 'Electricity', unit: 'kWh', meterReading: null, descriptions: [] };
+  client.setQueryData(queryKeys.dashboard.consumptions('space', 2025), [
+    { ...row, month: 1, value: 0, dailyAverage: null },
+    { ...row, month: 2, value: 280, dailyAverage: 10 },
+  ]);
+  client.setQueryData(queryKeys.dashboard.consumptions('space', 2024), [
+    { ...row, month: 2, value: 261, dailyAverage: 9 },
+  ]);
+  client.setQueryData(queryKeys.dashboard.limits('space', 2025, 2), []);
+  const change = vi.fn<(view: string) => void>();
+  const screen = await render(
+    <QueryClientProvider client={client}>
+      <Dashboard
+        view='daily'
+        onResourceChange={() => undefined}
+        onViewChange={change}
+        spaceId='space'
+        year={2025}
+        month={2}
+        onChange={() => undefined}
+      />
+    </QueryClientProvider>,
+  );
+  await expect.element(screen.getByRole('img', { name: 'January to December 2025, kWh per day' })).toBeVisible();
+  await expect.element(screen.getByRole('row', { name: 'Feb 10 9', exact: true })).toBeInTheDocument();
+  await expect.element(screen.getByRole('row', { name: 'Jan No data No data', exact: true })).toBeInTheDocument();
+  await expect.element(screen.getByRole('button', { name: 'Per day' })).toHaveAttribute('aria-pressed', 'true');
+  await screen.getByRole('button', { name: 'Consumption', exact: true }).click();
+  expect(change).toHaveBeenCalledWith('consumption');
+
+  client.setQueryData(queryKeys.dashboard.consumptions('space', 2025), [
+    { ...row, month: 1, value: 0, dailyAverage: null },
+  ]);
+  await expect.element(screen.getByText(/No daily average for this year/)).toBeVisible();
+  await screen.unmount();
+  client.clear();
+});
+
 test('an empty year offers recording instead of chart controls', async () => {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
   client.setQueryData(queryKeys.users.me, {

@@ -1,6 +1,6 @@
 import type { dashboardSections } from './constants';
 
-export type ConsumptionView = 'meter' | 'consumption';
+export type ConsumptionView = 'consumption' | 'daily' | 'meter';
 
 export interface AnnualSeries {
   label: string;

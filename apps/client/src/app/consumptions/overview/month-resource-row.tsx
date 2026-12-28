@@ -60,6 +60,11 @@ export function MonthResourceRow({
               <span className='block font-medium'>
                 {hasEntries ? `${Number(stats.monthTotal).toLocaleString()} ${resource.unit}` : '–'}
               </span>
+              {stats.dailyAverage == null ? null : (
+                <span className='block text-xs' title='Average since the last entry before the month'>
+                  {Number(stats.dailyAverage).toLocaleString()} {resource.unit} per day
+                </span>
+              )}
               {monthCost ? (
                 <span className='block text-xs'>
                   {[formatStringToCurrency(monthCost.amount), formatCostUnitPrice(monthCost)]

@@ -177,6 +177,13 @@ public partial class ConsumptionWorkflowTests
         await Assert.That(stats.Resource.Unit).IsEqualTo("km");
         await Assert.That(stats.MonthTotal).IsEqualTo(1_094m);
         await Assert.That(stats.PreviousMonthTotal).IsEqualTo(1_079m);
+        // 1,094 km in the 31 days since the February reading.
+        await Assert.That(stats.DailyAverage).IsEqualTo(35.29m);
+
+        var dashboard = await new Kijk.Application.Dashboard.Queries.QueriesHandler(dbContext, fixture.CurrentUser)
+            .ConsumptionsAsync(2026, CancellationToken.None);
+        await Assert.That(dashboard.Value.OrderBy(item => item.Month).Select(item => item.DailyAverage))
+            .IsEquivalentTo(new decimal?[] { 44.6m, 38.54m, 35.29m });
     }
 
     [Test]

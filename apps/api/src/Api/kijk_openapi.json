@@ -8341,7 +8341,8 @@
           "color",
           "value",
           "meterReading",
-          "descriptions"
+          "descriptions",
+          "dailyAverage"
         ],
         "type": "object",
         "properties": {
@@ -8388,9 +8389,18 @@
             "items": {
               "type": "string"
             }
+          },
+          "dailyAverage": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         },
-        "description": "Monthly consumption and the final effective meter reading; the reading is null until an absolute baseline exists and when several meters have entries in the year. Descriptions are the distinct ones of the entries in chronological order."
+        "description": "Monthly consumption and the final effective meter reading; the reading is null until an absolute baseline exists and when several meters have entries in the year. Descriptions are the distinct ones of the entries in chronological order. DailyAverage is the consumption per day since the entries before the month and null when that period is unknown."
       },
       "ConsumptionReferenceResponse": {
         "required": [
@@ -8591,7 +8601,8 @@
           "resource",
           "monthTotal",
           "previousMonthTotal",
-          "previousYearMonthTotal"
+          "previousYearMonthTotal",
+          "dailyAverage"
         ],
         "type": "object",
         "properties": {
@@ -8624,6 +8635,16 @@
               "string"
             ],
             "description": "Total of the same month of the previous year.",
+            "format": "double"
+          },
+          "dailyAverage": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Average consumption per day since the entries before the selected month, or `null` when that period is unknown.",
             "format": "double"
           }
         },
