@@ -53,7 +53,7 @@ interface Props {
   filters: Filter[];
 }
 
-/** One button for all filters of a page; each active filter follows as a chip that changes or removes it. */
+/** One button for all filters of a page; each active filter is a chip in the row below, which changes or removes it. */
 export function FilterMenu({ filters }: Props) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [isOpen, setIsOpen] = useState(false);
@@ -81,21 +81,23 @@ export function FilterMenu({ filters }: Props) {
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
-      {filters.map((filter) => (
-        <FilterChip
-          key={filter.label}
-          filter={filter}
-          onRemove={() => {
-            if (filter.multiple) {
-              filter.onChange([]);
-            } else {
-              filter.onChange(undefined);
-            }
-            // The chip disappears together with its focused button.
-            buttonRef.current?.focus();
-          }}
-        />
-      ))}
+      <div className='order-last flex w-full flex-wrap gap-2 empty:hidden'>
+        {filters.map((filter) => (
+          <FilterChip
+            key={filter.label}
+            filter={filter}
+            onRemove={() => {
+              if (filter.multiple) {
+                filter.onChange([]);
+              } else {
+                filter.onChange(undefined);
+              }
+              // The chip disappears together with its focused button.
+              buttonRef.current?.focus();
+            }}
+          />
+        ))}
+      </div>
     </>
   );
 }
@@ -113,7 +115,7 @@ function FilterChip({ filter, onRemove }: FilterChipProps) {
   }
 
   return (
-    <ButtonGroup aria-label={`${filter.label} filter`} className='max-w-full max-md:order-1'>
+    <ButtonGroup aria-label={`${filter.label} filter`} className='max-w-full'>
       <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
         <DropdownMenuTrigger
           render={

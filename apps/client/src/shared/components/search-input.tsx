@@ -69,7 +69,7 @@ export function SearchInput({ className, collapsible = false, onSearch, value: a
       role='search'
       className={cn(
         'min-w-32 flex-1 md:max-w-72',
-        collapsible && 'max-md:order-last max-md:max-w-none max-md:basis-full',
+        collapsible && 'max-md:order-1 max-md:max-w-none max-md:basis-full',
         collapsible && !isShown && 'max-md:hidden',
         className,
       )}
