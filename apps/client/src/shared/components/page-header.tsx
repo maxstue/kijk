@@ -22,13 +22,7 @@ interface PageHeaderTitleProps extends ComponentProps<'h2'> {}
 interface PageHeaderDescriptionProps extends ComponentProps<'p'> {}
 
 function PageHeader({ className, ...props }: PageHeaderProps) {
-  return (
-    <div
-      data-slot='page-header'
-      className={cn('grid grid-cols-1 items-start gap-3 sm:grid-cols-[minmax(0,1fr)_auto]', className)}
-      {...props}
-    />
-  );
+  return <div data-slot='page-header' className={cn('grid grid-cols-1 items-start gap-3', className)} {...props} />;
 }
 function PageHeaderContent({ className, ...props }: PageHeaderContentProps) {
   return <div data-slot='page-header-content' className={cn('min-w-0 space-y-1', className)} {...props} />;

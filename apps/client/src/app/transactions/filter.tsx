@@ -9,7 +9,7 @@ import { useSpaceId } from '@/shared/hooks/use-active-space';
 /** Stands for the transactions without a category among the options. */
 const uncategorizedOption = 'uncategorized';
 
-interface Filter {
+interface CategoryFilter {
   categoryIds?: string[];
   uncategorized?: boolean;
 }
@@ -19,7 +19,7 @@ interface Props {
   categoryIds: string[];
   /** Shows only transactions without a category, instead of those of the categories. */
   uncategorized: boolean;
-  onChange: (filter: Filter) => void;
+  onChange: (filter: CategoryFilter) => void;
 }
 
 /** Filter of the transaction list. */

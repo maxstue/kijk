@@ -108,7 +108,6 @@ export function SearchInput({ className, collapsible = false, onSearch, value: a
   return (
     <>
       <Button
-        aria-expanded={isShown}
         aria-label={isShown ? 'Close search' : 'Open search'}
         className='md:hidden'
         size='icon'

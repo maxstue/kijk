@@ -35,28 +35,31 @@ export function TransactionRow({ selection, transaction }: TransactionRowProps) 
       )}
       <TableCell className='hidden whitespace-nowrap @2xl/transactions:table-cell'>{date}</TableCell>
       <TableCell className='w-full max-w-0 @2xl/transactions:hidden'>
-        <EditTransactionDialog transaction={transaction}>
-          <button
-            className='focus-visible:ring-ring/50 block w-full truncate rounded-sm text-left font-medium outline-none after:absolute after:inset-0 focus-visible:ring-3 disabled:after:hidden'
-            disabled={!canRecord}
-            type='button'
-          >
-            {canRecord && <span className='sr-only'>Edit </span>}
-            {counterparty}
-          </button>
-        </EditTransactionDialog>
+        {canRecord ? (
+          <EditTransactionDialog transaction={transaction}>
+            <button
+              className='focus-visible:ring-ring/50 block w-full truncate rounded-sm text-left font-medium outline-none after:absolute after:inset-0 focus-visible:ring-3'
+              type='button'
+            >
+              <span className='sr-only'>Edit </span>
+              {counterparty}
+            </button>
+          </EditTransactionDialog>
+        ) : (
+          <div className='font-medium wrap-break-word whitespace-normal'>{counterparty}</div>
+        )}
         <div className='text-muted-foreground truncate text-xs'>
           {[date, transaction.status === 'Pending' && 'Pending', transaction.isTransfer && 'Transfer']
             .filter(Boolean)
             .join(' · ')}
         </div>
         {/* Everyone else sees these details in the opened transaction. */}
-        {!canRecord &&
-          [transaction.purpose, transaction.accountName].filter(Boolean).map((detail) => (
-            <div key={detail} className='text-muted-foreground truncate text-xs'>
-              {detail}
-            </div>
-          ))}
+        {!canRecord && (
+          <div className='text-muted-foreground text-xs wrap-break-word whitespace-normal'>
+            <div>{transaction.purpose}</div>
+            <div>{transaction.accountName}</div>
+          </div>
+        )}
       </TableCell>
       <TableCell className='hidden @2xl/transactions:table-cell'>
         <div className='font-medium'>{counterparty}</div>

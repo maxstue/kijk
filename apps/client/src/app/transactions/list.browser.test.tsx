@@ -5,8 +5,9 @@ import * as transactionsOptions from '@kijk/api/transactions/options';
 import type { Transaction, TransactionPageQuery } from '@kijk/api/transactions/types';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
+import { Toaster } from 'sonner';
 import { expect, onTestFinished, test } from 'vite-plus/test';
-import { page } from 'vite-plus/test/browser';
+import { page, userEvent } from 'vite-plus/test/browser';
 
 import { formatStringToCurrency } from '@/shared/utils/format';
 import { listPage } from '@/test/list-page';
@@ -50,6 +51,7 @@ async function renderList(width: number, permissions: string[] = [SpacePermissio
   const screen = await render(
     <QueryClientProvider client={client}>
       <TransactionList query={query} selectable onPageChange={() => {}} onPageSizeChange={() => {}} />
+      <Toaster />
     </QueryClientProvider>,
   );
   onTestFinished(() => screen.unmount());
@@ -110,7 +112,7 @@ test('does not delete a transaction while its changes are saved', async () => {
   await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
 });
 
-test('does not save a transaction while it is deleted', async () => {
+test('cannot be closed while it deletes a transaction', async () => {
   const deleting = Promise.withResolvers<void>();
   worker.use(
     http.delete('http://localhost:5000/api/spaces/space/transactions/:id', async () => {
@@ -121,15 +123,37 @@ test('does not save a transaction while it is deleted', async () => {
   );
   const screen = await renderList(390);
   await screen.getByText('Groceries').click({ force: true });
-  await screen.getByRole('textbox', { name: 'Purpose' }).fill('Changed');
   await screen.getByRole('button', { name: 'Delete transaction' }).click();
-  await screen.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
-  await screen.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
+  const confirmation = screen.getByRole('alertdialog');
+  await confirmation.getByRole('button', { name: 'Delete', exact: true }).click();
 
-  await expect.element(screen.getByRole('alertdialog')).not.toBeInTheDocument();
-  const save = screen.getByRole('dialog').element().querySelector('button[type="submit"]');
-  await expect.poll(() => save?.hasAttribute('disabled')).toBe(true);
+  await expect.element(confirmation.getByRole('button', { name: 'Cancel' })).toBeDisabled();
   deleting.resolve();
+  await expect.element(confirmation).not.toBeInTheDocument();
+  await expect.element(screen.getByText('Transaction deleted')).toBeVisible();
+});
+
+test('waits with deleting from the row until the changes of the closed dialog are saved', async () => {
+  const saving = Promise.withResolvers<void>();
+  worker.use(
+    http.put('http://localhost:5000/api/spaces/space/transactions/:id', async () => {
+      await saving.promise;
+      return HttpResponse.json(transaction);
+    }),
+    http.get('http://localhost:5000/api/spaces/space/*', () => HttpResponse.json(listPage([transaction]))),
+  );
+  const screen = await renderList(1024);
+  await screen.getByRole('button', { name: 'Edit transaction' }).click();
+  await screen.getByRole('textbox', { name: 'Purpose' }).fill('Changed');
+  await screen.getByRole('button', { name: 'Update transaction' }).click();
+  await userEvent.keyboard('{Escape}');
+  await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
+
+  await screen.getByRole('button', { name: 'Delete transaction' }).click();
+  const buttons = screen.getByRole('alertdialog').getByRole('button');
+  await expect.element(buttons.last()).toBeDisabled();
+  saving.resolve();
+  await expect.element(buttons.last()).toBeEnabled();
 });
 
 test('selects a transaction without opening it', async () => {
@@ -144,7 +168,7 @@ test('selects a transaction without opening it', async () => {
 test('shows the details in the row without the permission to record', async () => {
   const screen = await renderList(390, []);
 
-  await expect.element(screen.getByRole('button', { name: transaction.counterparty ?? '' })).toBeDisabled();
+  await expect.element(screen.getByRole('button', { name: transaction.counterparty ?? '' })).not.toBeInTheDocument();
   await expect.element(screen.getByText('Card payment').first()).toBeVisible();
   await expect.element(screen.getByText('DKB Giro').first()).toBeVisible();
 });
