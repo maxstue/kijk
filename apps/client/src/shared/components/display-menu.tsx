@@ -13,7 +13,7 @@ export function DisplayMenu({ children }: Props) {
   return (
     <Popover>
       <PopoverTrigger render={<Button variant='ghost' />}>
-        <SlidersHorizontal /> Display
+        <SlidersHorizontal /> <span className='max-lg:sr-only'>Display</span>
       </PopoverTrigger>
       <PopoverContent align='end' aria-label='Display' className='w-72 gap-3 p-3'>
         {children}

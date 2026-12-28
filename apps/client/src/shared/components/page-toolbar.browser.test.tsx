@@ -4,7 +4,9 @@ import { expect, onTestFinished, test } from 'vite-plus/test';
 import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
 
+import { HeaderActionsProvider, HeaderActionsSlot } from './header-actions';
 import {
+  PageAddButton,
   PageHeader,
   PageHeaderActions,
   PageHeaderContent,
@@ -13,44 +15,39 @@ import {
 } from './page-header';
 import { PageToolbar, PageToolbarActions, PageToolbarControls } from './page-toolbar';
 
-test.each([360, 1024])(
-  'keeps toolbar actions above controls on mobile and beside them on desktop at %i px',
+test.each([360, 800, 1024])(
+  'keeps the controls in one row and moves the actions to the header at %i px',
   async (width) => {
     const viewport = { width: window.innerWidth, height: window.innerHeight };
     await page.viewport(width, 768);
     onTestFinished(() => page.viewport(viewport.width, viewport.height));
-    const content = (actions: boolean) => (
-      <PageToolbar>
-        <PageToolbarControls>
-          <Button variant='outline'>Filters</Button>
-        </PageToolbarControls>
-        {actions && (
+    const screen = await render(
+      <HeaderActionsProvider>
+        <header>
+          <HeaderActionsSlot />
+        </header>
+        <PageToolbar>
+          <PageToolbarControls>
+            <Button variant='outline'>Filters</Button>
+          </PageToolbarControls>
           <PageToolbarActions>
-            <Button>Add transaction</Button>
+            <PageAddButton>Add transaction</PageAddButton>
           </PageToolbarActions>
-        )}
-      </PageToolbar>
+        </PageToolbar>
+      </HeaderActionsProvider>,
     );
-    const screen = await render(content(true));
     onTestFinished(() => screen.unmount());
+    const header = screen.getByRole('banner');
+    const action = screen.getByRole('button', { name: 'Add transaction' });
+    const controls = screen.getByRole('button', { name: 'Filters' });
+
+    await expect.poll(() => header.element().contains(action.element())).toBe(width < 768);
+    // Small screens only show the icon, the name stays for screen readers.
+    await expect.poll(() => action.element().getBoundingClientRect().width < 50).toBe(width < 1024);
+    const toolbar = controls.element().closest('[data-slot="page-toolbar"]')!;
     await expect
-      .poll(() => {
-        const controls = screen.getByRole('button', { name: 'Filters' }).element().getBoundingClientRect();
-        const actions = screen.getByRole('button', { name: 'Add transaction' }).element().getBoundingClientRect();
-        return width < 640
-          ? actions.bottom < controls.top
-          : Math.abs(actions.top - controls.top) < 2 && actions.left > controls.right;
-      })
-      .toBe(true);
-    await screen.rerender(content(false));
-    await expect.element(screen.getByRole('button', { name: 'Add transaction' })).not.toBeInTheDocument();
-    await expect
-      .poll(() => {
-        const controls = screen.getByRole('button', { name: 'Filters' }).element();
-        const toolbar = controls.closest('[data-slot="page-toolbar"]')!;
-        return toolbar.getBoundingClientRect().height === controls.getBoundingClientRect().height;
-      })
-      .toBe(true);
+      .poll(() => toolbar.getBoundingClientRect().height - controls.element().getBoundingClientRect().height)
+      .toBe(0);
   },
 );
 

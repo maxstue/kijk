@@ -21,7 +21,12 @@ import { ConsumptionMonthView } from '@/app/consumptions/overview/month-view';
 import { ConsumptionYearSwitcher } from '@/app/consumptions/overview/year-switcher';
 import { ConsumptionYearView } from '@/app/consumptions/overview/year-view';
 import { NotFound } from '@/shared/components/not-found';
-import { PageToolbarControls, PageToolbarActions, PageToolbar } from '@/shared/components/page-toolbar';
+import {
+  PageActionLabel,
+  PageToolbarControls,
+  PageToolbarActions,
+  PageToolbar,
+} from '@/shared/components/page-toolbar';
 import { Loader } from '@/shared/components/ui/loaders/loader';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
@@ -118,7 +123,7 @@ function UsagePage() {
               nativeButton={false}
               render={<Link params={{ spaceId }} search={{ month, year }} to='/$spaceId/consumptions/readings' />}
             >
-              <Plus /> Add consumption
+              <Plus /> <PageActionLabel>Add consumption</PageActionLabel>
             </Button>
           ) : null}
         </PageToolbarActions>

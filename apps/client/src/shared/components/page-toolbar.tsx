@@ -1,21 +1,23 @@
+import { useIsMobile } from '@kijk/core/hooks/use-mobile';
 import { cn } from 'cn';
 import type { ComponentProps } from 'react';
+import { createPortal } from 'react-dom';
+
+import { useHeaderActionsSlot } from '@/shared/components/header-actions';
 
 interface PageToolbarProps extends ComponentProps<'div'> {}
 interface PageToolbarControlsProps extends ComponentProps<'div'> {}
 interface PageToolbarActionsProps extends ComponentProps<'div'> {}
+interface PageActionLabelProps extends ComponentProps<'span'> {}
 
-/**
- * Shared responsive layout; callers compose controls and actions with ordinary UI components. On a phone the actions
- * are above the controls; `max-sm:order-none` on them puts them behind the first controls in the same row.
- */
-function PageToolbar({ className, children, ...props }: PageToolbarProps) {
+/** Shared responsive layout; callers compose controls and actions with ordinary UI components. */
+function PageToolbar({ className, ...props }: PageToolbarProps) {
   return (
-    <div data-slot='page-toolbar' className={cn('@container/toolbar', className)} {...props}>
-      <div className='flex flex-wrap items-start gap-x-2 gap-y-3 sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-4'>
-        {children}
-      </div>
-    </div>
+    <div
+      data-slot='page-toolbar'
+      className={cn('grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4 empty:hidden', className)}
+      {...props}
+    />
   );
 }
 
@@ -23,23 +25,29 @@ function PageToolbarControls({ className, ...props }: PageToolbarControlsProps) 
   return (
     <div
       data-slot='page-toolbar-controls'
-      className={cn('flex min-w-0 flex-wrap items-center gap-2 max-sm:w-full', className)}
+      className={cn('flex min-w-0 flex-wrap items-center gap-2 max-md:col-span-full max-sm:gap-1', className)}
       {...props}
     />
   );
 }
 
+/** The actions of a page: beside its controls, on phones in the app header. */
 function PageToolbarActions({ className, ...props }: PageToolbarActionsProps) {
-  return (
+  const isMobile = useIsMobile();
+  const headerSlot = useHeaderActionsSlot();
+  const actions = (
     <div
       data-slot='page-toolbar-actions'
-      className={cn(
-        'ml-auto flex items-center justify-end gap-2 max-sm:order-first max-sm:flex-wrap sm:col-start-2 sm:row-start-1',
-        className,
-      )}
+      className={cn('col-start-2 row-start-1 flex items-center justify-end gap-2', className)}
       {...props}
     />
   );
+  return isMobile && headerSlot ? createPortal(actions, headerSlot) : actions;
 }
 
-export { PageToolbar, PageToolbarControls, PageToolbarActions };
+/** Text of an action beside its icon; on small screens only screen readers get it. */
+function PageActionLabel({ className, ...props }: PageActionLabelProps) {
+  return <span className={cn('in-data-[slot=page-toolbar-actions]:max-lg:sr-only', className)} {...props} />;
+}
+
+export { PageToolbar, PageToolbarControls, PageToolbarActions, PageActionLabel };

@@ -3,13 +3,15 @@ import { cn } from 'cn';
 import { Plus } from 'lucide-react';
 import type { ComponentProps } from 'react';
 
+import { PageActionLabel } from '@/shared/components/page-toolbar';
+
 interface PageAddButtonProps extends Omit<ComponentProps<typeof Button>, 'variant' | 'size' | 'render'> {}
 
 /** Primary create action shared by page toolbars. */
 export function PageAddButton({ children, ...props }: PageAddButtonProps) {
   return (
     <Button {...props} variant='default' size='default'>
-      <Plus /> {children}
+      <Plus /> <PageActionLabel>{children}</PageActionLabel>
     </Button>
   );
 }

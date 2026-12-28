@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { importStatusLabels } from '@/app/imports/constants';
 import { ImportList } from '@/app/imports/import-list';
 import { RouteError } from '@/shared/components/errors/route-error';
-import { PageToolbarActions, PageToolbar } from '@/shared/components/page-toolbar';
+import { PageActionLabel, PageToolbarActions, PageToolbar } from '@/shared/components/page-toolbar';
 import { Loader } from '@/shared/components/ui/loaders/loader';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
@@ -63,7 +63,7 @@ function ImportsPage() {
                 variant='outline'
                 nativeButton={false}
               >
-                <Settings /> Household settings
+                <Settings /> <PageActionLabel>Household settings</PageActionLabel>
               </Button>
             )}
             {canImport && (
@@ -71,7 +71,7 @@ function ImportsPage() {
                 render={<Link params={{ spaceId: spaceId }} to='/$spaceId/finances/imports/new' />}
                 nativeButton={false}
               >
-                <Plus /> New import
+                <Plus /> <PageActionLabel>New import</PageActionLabel>
               </Button>
             )}
           </>

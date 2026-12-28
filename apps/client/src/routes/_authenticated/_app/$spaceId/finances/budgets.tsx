@@ -72,14 +72,14 @@ function BudgetsPage() {
   return (
     <div data-guide='budgets' className='space-y-6 sm:pt-6'>
       <PageToolbar>
-        <PageToolbarControls className='max-sm:w-auto'>
+        <PageToolbarControls>
           <MonthSwitcher
             month={month}
             year={year}
             onChange={(monthSearch) => navigate({ search: (previous) => ({ ...previous, ...monthSearch }) })}
           />
         </PageToolbarControls>
-        <PageToolbarActions className='max-sm:order-none'>
+        <PageToolbarActions>
           <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
             <DialogTrigger
               render={

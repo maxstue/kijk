@@ -22,7 +22,6 @@ import { TransactionExportMenuItem } from '@/app/transactions/export-menu-item';
 import { TransactionFilter } from '@/app/transactions/filter';
 import { TransactionList } from '@/app/transactions/list';
 import { RuleSuggestions } from '@/app/transactions/rule-suggestions';
-import { TransactionViewTabs } from '@/app/transactions/view-tabs';
 import { RouteError } from '@/shared/components/errors/route-error';
 import { MonthSwitcher } from '@/shared/components/month-switcher';
 import { PageAddButton } from '@/shared/components/page-header';
@@ -105,40 +104,28 @@ function TransactionsPage() {
   return (
     <div data-guide='transactions' className='space-y-6 sm:pt-6'>
       <PageToolbar>
-        <PageToolbarControls className='max-sm:contents'>
+        <PageToolbarControls>
           <MonthSwitcher
             month={search.month}
             year={search.year}
             onChange={(value) => navigate({ search: (previous) => ({ ...previous, ...value, page: undefined }) })}
           />
-          <div className='flex w-full flex-wrap items-center gap-2 max-sm:order-1 sm:contents'>
-            <TransactionViewTabs />
-            <SearchInput
-              aria-label='Search transactions'
-              placeholder='Search counterparty or purpose...'
-              value={search.search ?? ''}
-              onSearch={(value) =>
-                navigate({ search: (previous) => ({ ...previous, page: undefined, search: value || undefined }) })
-              }
-            />
-            {/* Uncategorized transactions have no category to filter by. */}
-            {search.uncategorized ? null : (
-              <TransactionFilter
-                categoryIds={search.categoryIds ?? []}
-                onCategoryIdsChange={(categoryIds) =>
-                  navigate({
-                    search: (previous) => ({
-                      ...previous,
-                      categoryIds: categoryIds.length > 0 ? categoryIds : undefined,
-                      page: undefined,
-                    }),
-                  })
-                }
-              />
-            )}
-          </div>
+          <SearchInput
+            aria-label='Search transactions'
+            collapsible
+            placeholder='Search counterparty or purpose...'
+            value={search.search ?? ''}
+            onSearch={(value) =>
+              navigate({ search: (previous) => ({ ...previous, page: undefined, search: value || undefined }) })
+            }
+          />
+          <TransactionFilter
+            categoryIds={search.categoryIds ?? []}
+            uncategorized={search.uncategorized ?? false}
+            onChange={(filter) => navigate({ search: (previous) => ({ ...previous, ...filter, page: undefined }) })}
+          />
         </PageToolbarControls>
-        <PageToolbarActions className='max-sm:order-none'>
+        <PageToolbarActions>
           <>
             <DropdownMenu>
               <DropdownMenuTrigger
@@ -158,9 +145,7 @@ function TransactionsPage() {
                 disabled={!canRecord}
                 title={canRecord ? undefined : 'Your role in this space does not allow recording transactions'}
               >
-                <span>
-                  Add<span className='max-sm:sr-only'> transaction</span>
-                </span>
+                Add transaction
               </PageAddButton>
             </CreateTransactionDialog>
           </>
