@@ -49,6 +49,12 @@ export function TransactionRow({ selection, transaction }: TransactionRowProps) 
             .filter(Boolean)
             .join(' · ')}
         </div>
+        {/* Everyone else sees these details in the opened transaction. */}
+        {!canRecord && (transaction.purpose || transaction.accountName) && (
+          <div className='text-muted-foreground truncate text-xs'>
+            {[transaction.purpose, transaction.accountName].filter(Boolean).join(' · ')}
+          </div>
+        )}
       </TableCell>
       <TableCell className='hidden @2xl/transactions:table-cell'>
         <div className='font-medium'>{counterparty}</div>

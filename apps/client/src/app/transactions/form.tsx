@@ -7,6 +7,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
+import { DeleteTransactionDialog } from '@/app/transactions/delete-dialog';
 import { getCreateDefaultValues, toFormValues, toRequest } from '@/app/transactions/helpers';
 import type { TransactionFormValues } from '@/app/transactions/schemas';
 import { transactionSchema } from '@/app/transactions/schemas';
@@ -29,7 +30,7 @@ interface Props {
   onClose: () => void;
 }
 
-/** Form to record a transaction, or to edit `initialData` when given. */
+/** Form to record a transaction, or to edit or delete `initialData` when given. */
 export function TransactionForm({ initialData, onClose }: Props) {
   const spaceId = useSpaceId();
   const createMutation = useMutation(transactionsOptions.recordMutationOptions(spaceId));
@@ -89,6 +90,13 @@ export function TransactionForm({ initialData, onClose }: Props) {
           {isPending ? <SpinnerIcon className='size-5 animate-spin' /> : submitLabel}
         </Button>
       </form>
+      {initialData && (
+        <DeleteTransactionDialog transaction={initialData}>
+          <Button disabled={isPending} variant='destructive'>
+            Delete transaction
+          </Button>
+        </DeleteTransactionDialog>
+      )}
     </Form>
   );
 }

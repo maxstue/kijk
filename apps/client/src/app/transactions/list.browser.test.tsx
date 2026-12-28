@@ -88,6 +88,28 @@ test('opens a transaction with a tap anywhere on the row and deletes it from the
   await expect.poll(() => deleted).toEqual(['transaction']);
 });
 
+test('does not delete a transaction while its changes are saved', async () => {
+  const saving = Promise.withResolvers<void>();
+  worker.use(
+    http.put('http://localhost:5000/api/spaces/space/transactions/:id', async () => {
+      await saving.promise;
+      return HttpResponse.json(transaction);
+    }),
+    http.get('http://localhost:5000/api/spaces/space/*', () => HttpResponse.json(listPage([]))),
+  );
+  const screen = await renderList(390);
+  await screen.getByText('Groceries').click({ force: true });
+  const deleteButton = screen.getByRole('button', { name: 'Delete transaction' });
+  await expect.element(deleteButton).toBeEnabled();
+
+  await screen.getByRole('textbox', { name: 'Purpose' }).fill('Changed');
+  await screen.getByRole('button', { name: 'Update transaction' }).click();
+
+  await expect.element(deleteButton).toBeDisabled();
+  saving.resolve();
+  await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
+});
+
 test('selects a transaction without opening it', async () => {
   const screen = await renderList(390);
 
@@ -97,10 +119,11 @@ test('selects a transaction without opening it', async () => {
   await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
 });
 
-test('does not open a transaction without the permission to record', async () => {
+test('shows the details in the row without the permission to record', async () => {
   const screen = await renderList(390, []);
 
   await expect.element(screen.getByRole('button', { name: transaction.counterparty ?? '' })).toBeDisabled();
+  await expect.element(screen.getByText('Card payment · DKB Giro')).toBeVisible();
 });
 
 test('keeps the columns where there is room', async () => {
