@@ -27,18 +27,27 @@ const warning: WarningToast = {
   description: 'Consumption is above the limit.',
 };
 
-test('does not reopen unchanged warnings on rerender and updates changed warning content', async () => {
-  const screen = await render(<Warnings warnings={[warning]} />);
-  try {
-    expect(toast.warning).toHaveBeenCalledTimes(1);
-    await screen.rerender(<Warnings warnings={[{ ...warning }]} />);
-    expect(toast.warning).toHaveBeenCalledTimes(1);
+const inactive: WarningToast = { ...warning, active: false };
 
+test('stays quiet about warnings that are already active at first', async () => {
+  const screen = await render(<Warnings warnings={[]} />);
+  try {
+    await screen.rerender(<Warnings warnings={[warning]} />);
     await screen.rerender(<Warnings warnings={[{ ...warning, description: 'Consumption increased further.' }]} />);
-    expect(toast.warning).toHaveBeenCalledTimes(2);
-    expect(toast.warning).toHaveBeenLastCalledWith(
+    expect(toast.warning).not.toHaveBeenCalled();
+  } finally {
+    await screen.unmount();
+  }
+});
+
+test('shows a warning once when it becomes active', async () => {
+  const screen = await render(<Warnings warnings={[inactive]} />);
+  try {
+    await screen.rerender(<Warnings warnings={[warning]} />);
+    await screen.rerender(<Warnings warnings={[{ ...warning }]} />);
+    expect(toast.warning).toHaveBeenCalledExactlyOnceWith(
       warning.title,
-      expect.objectContaining({ id: warning.id, description: 'Consumption increased further.' }),
+      expect.objectContaining({ id: warning.id, description: warning.description }),
     );
   } finally {
     await screen.unmount();
@@ -48,7 +57,7 @@ test('does not reopen unchanged warnings on rerender and updates changed warning
 test.each(['resolved', 'removed'] as const)('dismisses a warning when it is %s', async (change) => {
   const screen = await render(<Warnings warnings={[warning]} />);
   try {
-    await screen.rerender(<Warnings warnings={change === 'removed' ? [] : [{ ...warning, active: false }]} />);
+    await screen.rerender(<Warnings warnings={change === 'removed' ? [] : [inactive]} />);
     expect(toast.dismiss).toHaveBeenCalledWith(warning.id);
   } finally {
     await screen.unmount();

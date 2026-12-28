@@ -8,6 +8,7 @@ using Kijk.Infrastructure.Persistence;
 using Kijk.Shared;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using TUnit.Assertions.Enums;
 
 namespace Kijk.IntegrationTests.Persistence;
 
@@ -43,7 +44,45 @@ public partial class ConsumptionWorkflowTests
         await Assert.That(room.LastOccurrence).IsNotNull();
         await Assert.That((await queries.DetailsAsync(limit.Id, CancellationToken.None)).Value.Rooms.Single().Room).IsEqualTo("Bathroom");
         var dashboard = await new Kijk.Application.Dashboard.Queries.QueriesHandler(verify, fixture.CurrentUser).LimitsAsync(2026, 11, CancellationToken.None);
-        await Assert.That(dashboard.Value.Select(item => (item.Name, item.ActualValue))).IsEquivalentTo([("Water", 600m), ("Water · Bathroom", 100m)]);
+        await Assert.That(dashboard.Value.Select(item => (item.Name, item.ActualValue))).IsEquivalentTo([("Water · Bathroom", 100m)]);
+    }
+
+    [Test]
+    public async Task DashboardShowsEveryReachedLimitAndFillsUpWithTheClosestOnes()
+    {
+        await using var dbContext = PostgreSqlTestDatabase.CreateDbContext();
+        var fixture = await CreateFixtureAsync(dbContext);
+        var (_, _, kitchen) = await AddRoomMetersAsync(dbContext, fixture);
+        await RecordReadingAsync(dbContext, fixture, 0m, UtcDate(2026, 9, 30), kitchen.Id);
+        await RecordReadingAsync(dbContext, fixture, 10m, UtcDate(2026, 10, 31), kitchen.Id);
+        await RecordReadingAsync(dbContext, fixture, 100m, UtcDate(2026, 11, 30), kitchen.Id);
+        await AddLimitsAsync((Period.Month, null, 100m), (Period.Quarter, null, 100m), (Period.Year, null, 50m));
+
+        await Assert.That(await GetLimitsAsync(11)).IsEquivalentTo(
+            [("Water", Period.Year, 100m), ("Water", Period.Quarter, 100m), ("Water", Period.Month, 90m)], CollectionOrdering.Matching);
+        // October itself is far from its limit.
+        await Assert.That(await GetLimitsAsync(10)).IsEquivalentTo(
+            [("Water", Period.Year, 100m), ("Water", Period.Quarter, 100m)], CollectionOrdering.Matching);
+
+        // More than three limits are only shown when they are reached, so the month is left out.
+        await AddLimitsAsync((Period.Quarter, "Kitchen", 25m), (Period.Year, "Kitchen", 20m));
+        await Assert.That(await GetLimitsAsync(11)).IsEquivalentTo(
+            [("Water · Kitchen", Period.Year, 100m), ("Water · Kitchen", Period.Quarter, 100m), ("Water", Period.Year, 100m), ("Water", Period.Quarter, 100m)],
+            CollectionOrdering.Matching);
+
+        async Task AddLimitsAsync(params (Period Period, string? Room, decimal Threshold)[] limits)
+        {
+            dbContext.AddRange(limits.Select(item => Limit.Create(
+                new("Water", null, item.Threshold, item.Period, true, item.Room), fixture.Resource, fixture.User, fixture.Space)));
+            await dbContext.SaveChangesAsync();
+        }
+
+        async Task<List<(string, Period, decimal)>> GetLimitsAsync(int month)
+        {
+            var handler = new Kijk.Application.Dashboard.Queries.QueriesHandler(dbContext, fixture.CurrentUser);
+            var limits = await handler.LimitsAsync(2026, month, CancellationToken.None);
+            return limits.Value.Select(item => (item.Name, item.Period, item.ActualValue)).ToList();
+        }
     }
 
     [Test]

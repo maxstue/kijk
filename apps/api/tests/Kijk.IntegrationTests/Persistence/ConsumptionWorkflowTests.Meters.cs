@@ -296,10 +296,13 @@ public partial class ConsumptionWorkflowTests
         var result = await CreateHandler(dbContext, fixture.CurrentUser, MeterClock).Handler.HandleAsync(
             new RecordReadingsRequest(date, [new MeterReadingRequest(fixture.Resource.Id, value, meterId)]),
             CancellationToken.None);
-        return result.IsError ? result.Error : result.Value.Single();
+        return result.IsError ? result.Error : result.Value.Entries.Single();
     }
 
-    private static Task<Result<ConsumptionResponse>> UpdateAsync(AppDbContext dbContext, TestFixture fixture, Guid id, UpdateConsumptionRequest request) =>
-        new UpdateHandler(dbContext, fixture.CurrentUser, MeterClock, new UnitsNetConversionService(), NullLogger<UpdateHandler>.Instance)
+    private static async Task<Result<ConsumptionResponse>> UpdateAsync(AppDbContext dbContext, TestFixture fixture, Guid id, UpdateConsumptionRequest request)
+    {
+        var result = await new UpdateHandler(dbContext, fixture.CurrentUser, MeterClock, new UnitsNetConversionService(), NullLogger<UpdateHandler>.Instance)
             .HandleAsync(id, request, CancellationToken.None);
+        return result.IsError ? result.Error : result.Value.Entry;
+    }
 }

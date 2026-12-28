@@ -236,8 +236,8 @@ public class ConsumptionsEndpoints : IEndpointGroup
     /// <param name="request">The request body.</param>
     /// <param name="handler">The handler.</param>
     /// <param name="cancellationToken">The request cancellation token.</param>
-    /// <returns>The created entries, or a problem response when a reading is invalid.</returns>
-    private static async Task<Results<Ok<List<ConsumptionResponse>>, ProblemHttpResult>> RecordReadings(
+    /// <returns>The created entries and the limits they reached, or a problem response when a reading is invalid.</returns>
+    private static async Task<Results<Ok<RecordReadingsResponse>, ProblemHttpResult>> RecordReadings(
         RecordReadingsRequest request,
         RecordReadingsHandler handler,
         CancellationToken cancellationToken)
@@ -254,7 +254,7 @@ public class ConsumptionsEndpoints : IEndpointGroup
     /// <param name="handler">The handler.</param>
     /// <param name="cancellationToken">The request cancellation token.</param>
     /// <returns>The result, or a problem response on failure.</returns>
-    private static async Task<Results<Ok<ConsumptionResponse>, ProblemHttpResult>> Update(Guid id, UpdateConsumptionRequest request, UpdateHandler handler,
+    private static async Task<Results<Ok<UpdateConsumptionResponse>, ProblemHttpResult>> Update(Guid id, UpdateConsumptionRequest request, UpdateHandler handler,
         CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(id, request, cancellationToken);

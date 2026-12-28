@@ -14,6 +14,7 @@ import { toast } from 'sonner';
 
 import { DatePicker } from '@/app/consumptions/date-picker';
 import { findReference } from '@/app/consumptions/helpers';
+import { notifyReachedLimits } from '@/app/consumptions/reached-limits';
 import { createReadingRows } from '@/app/consumptions/readings/helpers';
 import { LeaveGuard } from '@/app/consumptions/readings/leave-guard';
 import { ReadingRow } from '@/app/consumptions/readings/row';
@@ -109,8 +110,9 @@ export function ReadingsForm({ autoFocus, initialDate, meterId, onSaved, resourc
       { date, readings: entered },
       {
         onError: (error) => toast.error(error.name, { description: error.message }),
-        onSuccess: () => {
+        onSuccess: ({ reachedLimits }) => {
           toast.success(entered.length === 1 ? '1 entry saved' : `${entered.length} entries saved`);
+          notifyReachedLimits(reachedLimits);
           onSaved(date);
         },
       },

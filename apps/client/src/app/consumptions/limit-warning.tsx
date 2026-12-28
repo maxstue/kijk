@@ -14,13 +14,13 @@ interface Props {
   resourceId: string;
 }
 
-/** Warning icon with tooltip when an active limit of the resource is exceeded. */
+/** Warning icon with tooltip when an active limit of the resource is reached. */
 export function LimitWarning({ meter, resourceId }: Props) {
   const spaceId = useSpaceId();
   const {
     data: { items: data },
   } = useSuspenseQuery(limitsOptions.listQueryOptions(spaceId));
-  const exceededLimits = toSingleLimits(data).filter(
+  const reachedLimits = toSingleLimits(data).filter(
     (limit) =>
       limit.active &&
       limit.isExceeded &&
@@ -28,22 +28,18 @@ export function LimitWarning({ meter, resourceId }: Props) {
       (!meter || !limit.room || getRoomKey(limit.room) === getRoomKey(meter.room)),
   );
 
-  if (exceededLimits.length === 0) {
+  if (reachedLimits.length === 0) {
     return null;
   }
 
   return (
     <Tooltip>
       <TooltipTrigger render={<span className='inline-flex shrink-0 cursor-help' />}>
-        <TriangleAlert
-          aria-label='Limit(s) exceeded'
-          role='img'
-          className='size-4 text-amber-600 dark:text-amber-400'
-        />
+        <TriangleAlert aria-label='Limit reached' role='img' className='size-4 text-amber-600 dark:text-amber-400' />
       </TooltipTrigger>
       <TooltipContent className='flex flex-col items-start justify-start space-y-1'>
-        <p className='font-bold'>Limit(s) exceeded</p>
-        {exceededLimits.map((limit) => (
+        <p className='font-bold'>Limit reached</p>
+        {reachedLimits.map((limit) => (
           <p key={`${limit.id}-${limit.room}`}>
             {limit.name}: {Number(limit.actualValue).toLocaleString()} of {Number(limit.limit).toLocaleString()}{' '}
             {limit.resource.unit} used{limit.room ? ` in ${limit.room}` : ''} this {limit.period.toLowerCase()}.

@@ -91,7 +91,7 @@ test('switches between the month and the year in the display menu', async () => 
 
 test('marks the months that reach a monthly limit', async () => {
   const limit = { active: true, period: 'Month', rooms: [] };
-  const january2026 = { periodStart: '2026-01-01T00:00:00Z' };
+  const january2026 = { actualValue: 85, periodStart: '2026-01-01T00:00:00Z' };
   const { screen } = await renderRoute({
     initialEntry: '/space/consumptions?view=year&year=2026',
     overviewRoute: appRoute,
@@ -115,10 +115,12 @@ test('marks the months that reach a monthly limit', async () => {
   });
 
   const january = screen.getByRole('row', { name: /^January/ });
-  await expect.element(january.getByRole('cell').nth(1)).toMatchTextContent(/^150Reaches the limit of 150 l$/);
-  await expect.element(january.getByRole('cell').nth(0)).toMatchTextContent(/^90Office reaches the limit of 80 kWh$/);
+  await expect.element(january.getByRole('cell').nth(1)).toMatchTextContent(/^150Limit of 150 l reached$/);
   await expect
-    .element(screen.getByText(/^Reaches an active monthly limit\. Without color, only a room reaches its own limit\./))
+    .element(january.getByRole('cell').nth(0))
+    .toMatchTextContent(/^90Office reached its limit: 85 of 80 kWh$/);
+  await expect
+    .element(screen.getByText(/^Monthly limit reached\. If gray, only a room reached its own limit\./))
     .toBeVisible();
 });
 
@@ -156,7 +158,7 @@ test('records all meters of a resource without leaving the year', async () => {
     http.get(`${api}/resources`, () => HttpResponse.json(listPage([resource, electricity]))),
     http.post(`${api}/consumptions/readings`, async ({ request }) => {
       bodies.push(await request.json());
-      return HttpResponse.json([]);
+      return HttpResponse.json({ entries: [], reachedLimits: [] });
     }),
   );
   const { router, screen } = await renderRoute({
@@ -217,7 +219,7 @@ describe('cells of the months', () => {
       http.post(`${api}/consumptions/readings`, async ({ request }) => {
         bodies.push(await request.json());
         saved.unshift(march);
-        return HttpResponse.json([]);
+        return HttpResponse.json({ entries: [], reachedLimits: [] });
       }),
     );
     const { router, screen } = await renderEditableYear([january]);

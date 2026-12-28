@@ -69,9 +69,24 @@ test('saves the filled meters together and returns to the month of the readings'
     http.get(`${api}/meters`, () => HttpResponse.json(meters)),
     http.post(`${api}/consumptions/readings`, async ({ request }) => {
       bodies.push(await request.json());
-      return HttpResponse.json([]);
+      return HttpResponse.json({
+        entries: [],
+        reachedLimits: [
+          {
+            id: 'limit',
+            name: 'Water',
+            room: 'Bathroom',
+            unit: 'L',
+            limit: 50,
+            actualValue: 60.5,
+            period: 'Month',
+            periodStart: '2026-01-01T00:00:00Z',
+          },
+        ],
+      });
     }),
   );
+  await render(<Toaster />);
   const { router, screen } = await renderPage();
   const bathroom = screen.getByRole('region', { name: 'Bathroom' });
 
@@ -87,6 +102,8 @@ test('saves the filled meters together and returns to the month of the readings'
 
   await expect.poll(() => router.state.location.pathname).toBe('/space/consumptions');
   expect(router.state.location.search).toMatchObject({ month: 'january', year: 2026 });
+  await expect.element(page.getByText('Limit reached: Water · Bathroom')).toBeVisible();
+  await expect.element(page.getByText('60.5 of 50 L used in January 2026.')).toBeVisible();
   expect(bodies).toEqual([
     {
       date: '2026-01-31T00:00:00.000Z',
@@ -147,7 +164,7 @@ test('saves a description with the reading and asks for a value first', async ()
     http.get(`${api}/meters`, () => HttpResponse.json(meters)),
     http.post(`${api}/consumptions/readings`, async ({ request }) => {
       bodies.push(await request.json());
-      return HttpResponse.json([]);
+      return HttpResponse.json({ entries: [], reachedLimits: [] });
     }),
   );
   const { router, screen } = await renderPage();
@@ -188,7 +205,7 @@ test('records the consumed amount without a meter reading', async () => {
     http.get(`${api}/meters`, () => HttpResponse.json(meters)),
     http.post(`${api}/consumptions/readings`, async ({ request }) => {
       bodies.push(await request.json());
-      return HttpResponse.json([]);
+      return HttpResponse.json({ entries: [], reachedLimits: [] });
     }),
   );
   const { router, screen } = await renderPage((client) => {
@@ -226,7 +243,7 @@ test('points out an unusually high consumption but still saves it', async () => 
     http.get(`${api}/meters`, () => HttpResponse.json(meters)),
     http.post(`${api}/consumptions/readings`, async ({ request }) => {
       bodies.push(await request.json());
-      return HttpResponse.json([]);
+      return HttpResponse.json({ entries: [], reachedLimits: [] });
     }),
   );
   const { router, screen } = await renderPage((client) => {

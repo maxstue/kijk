@@ -14,7 +14,11 @@ internal static class LimitOccurrence
             .Select(item => new ConsumptionSnapshot(item.ResourceId, item.Meter.Room, item.Date, item.CalculatedConsumption))
             .ToList();
 
-    internal static async Task RecordAsync(
+    /// <summary>
+    /// Stores on the affected active limits that the change made them reached.
+    /// </summary>
+    /// <returns>The limits that the change made reached, once per period; also for periods that have ended.</returns>
+    internal static async Task<IReadOnlyList<ReachedLimitResponse>> RecordAsync(
         IAppDbContext dbContext,
         Guid spaceId,
         IReadOnlyCollection<ConsumptionSnapshot> before,
@@ -29,11 +33,13 @@ internal static class LimitOccurrence
             .ToList();
 
         var limits = await dbContext.Limits
+            .Include(limit => limit.Resource.Unit)
             .Where(limit => limit.SpaceId == spaceId
                             && resourceIds.Contains(limit.ResourceId)
                             && limit.Active)
             .ToListAsync(cancellationToken);
 
+        var reached = new List<ReachedLimitResponse>();
         foreach (var limit in limits)
         {
             var ranges = before
@@ -53,9 +59,15 @@ internal static class LimitOccurrence
                     .Where(item => limit.Covers(item.ResourceId, item.Room) && item.Date >= start && item.Date < end)
                     .Sum(item => item.CalculatedConsumption);
 
-                limit.RecordOccurrence(beforeValue >= limit.Threshold, afterValue >= limit.Threshold, utcNow);
+                if (limit.RecordOccurrence(beforeValue >= limit.Threshold, afterValue >= limit.Threshold, utcNow))
+                {
+                    reached.Add(new ReachedLimitResponse(
+                        limit.Id, limit.Name, limit.Room, limit.Resource.Unit.Symbol, limit.Threshold, afterValue, limit.Period, start));
+                }
             }
         }
+
+        return reached;
     }
 
     internal sealed record ConsumptionSnapshot(Guid ResourceId, string? Room, DateTime Date, decimal CalculatedConsumption);

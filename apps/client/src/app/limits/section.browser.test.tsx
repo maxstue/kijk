@@ -171,6 +171,7 @@ test.each([375, 1280])('switches views and preserves history dialogs at %i px', 
   );
 
   await expect.element(screen.getByRole('table', { name: 'Consumption limits' })).toBeVisible();
+  await expect.element(screen.getByRole('table', { name: 'Consumption limits' })).toMatchTextContent(/20 kWh over/);
   await expect.element(screen.getByRole('columnheader', { name: 'History', exact: true })).not.toBeInTheDocument();
   await expect.element(screen.getByText('Limit reached in 1 of 2 completed recorded periods')).not.toBeInTheDocument();
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);

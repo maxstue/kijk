@@ -88,7 +88,7 @@ public class MeterHttpTests
         async Task<ConsumptionResponse> RecordAsync(DateTime date, decimal value)
         {
             using var response = await host.Client.PostAsJsonAsync($"{url}/readings", new RecordReadingsRequest(date, [new MeterReadingRequest(resource.Id, value)]), json);
-            return (await response.Content.ReadFromJsonAsync<List<ConsumptionResponse>>(json))!.Single();
+            return (await response.Content.ReadFromJsonAsync<RecordReadingsResponse>(json))!.Entries.Single();
         }
     }
 

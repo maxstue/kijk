@@ -104,7 +104,8 @@ export function hasSingleMeters(consumptions: Consumption[]) {
 
 /** Active monthly limits that a cell of the year table reaches. */
 export interface ReachedLimits {
-  limits: SingleLimit[];
+  /** The limits with the consumption that reached them. */
+  limits: Array<Pick<SingleLimit, 'actualValue' | 'limit' | 'room'>>;
   /** Whether only rooms within the column reach their limits, but not the column itself. */
   onlyRooms: boolean;
 }
@@ -121,12 +122,11 @@ export function findReachedLimits(
 ): ReachedLimits | undefined {
   const month = `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
   const reached = limits
-    .filter(
-      (limit) =>
-        limit.active &&
-        limit.period === 'Month' &&
-        limit.resource.id === column.resource.id &&
-        limit.history.some(({ isExceeded, periodStart }) => isExceeded && periodStart.startsWith(month)),
+    .filter(({ active, period, resource }) => active && period === 'Month' && resource.id === column.resource.id)
+    .flatMap(({ history, limit, room }) =>
+      history
+        .filter(({ isExceeded, periodStart }) => isExceeded && periodStart.startsWith(month))
+        .map(({ actualValue }) => ({ actualValue, limit, room })),
     )
     .toSorted((left, right) => Number(left.limit) - Number(right.limit));
   const own = reached.find((limit) => getRoomKey(limit.room) === column.scope);

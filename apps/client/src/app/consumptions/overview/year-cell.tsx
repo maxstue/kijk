@@ -14,8 +14,8 @@ import type { ReachedLimits, YearColumn } from './year-table';
 /** Fills the cell; the row already has the usual hover color of a button. */
 const actionClassName =
   'h-10 w-full justify-end rounded-none px-4 font-normal hover:bg-foreground/10 focus-visible:ring-inset active:bg-foreground/10 dark:hover:bg-foreground/10 dark:active:bg-foreground/10';
-const linkClassName = cn(buttonVariants({ variant: 'ghost' }), actionClassName);
-const reachedClassName = 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200';
+const linkClassName = cn(buttonVariants({ variant: 'ghost' }), actionClassName, 'hover:text-inherit');
+const reachedClassName = 'text-amber-700 dark:text-amber-400';
 
 interface Props {
   column: YearColumn;
@@ -38,16 +38,18 @@ export function YearCell({ column, editable, monthIndex, onAdd, reachedLimits, y
   const value = column.months[monthIndex]?.toLocaleString();
 
   const limitText = reachedLimits?.limits
-    .map(({ limit, room }) => {
-      const reaches = reachedLimits.onlyRooms ? `${room} reaches` : 'Reaches';
-      return `${reaches} the limit of ${Number(limit).toLocaleString()} ${resource.unit}`;
+    .map(({ actualValue, limit, room }) => {
+      const limitWithUnit = `${Number(limit).toLocaleString()} ${resource.unit}`;
+      return reachedLimits.onlyRooms
+        ? `${room} reached its limit: ${Number(actualValue).toLocaleString()} of ${limitWithUnit}`
+        : `Limit of ${limitWithUnit} reached`;
     })
     .join('. ');
-  // Without the color when only a room reaches its limit, because the shown value itself does not.
+  // Without the color when only a room reached its limit, because the shown value itself did not.
   const highlight = reachedLimits && !reachedLimits.onlyRooms && reachedClassName;
   const withLimit = (text: string) => (limitText ? `${text}. ${limitText}` : text);
   const limitIcon = limitText ? (
-    <TriangleAlert aria-hidden className='size-3 shrink-0 text-amber-700 dark:text-amber-400' />
+    <TriangleAlert aria-hidden className={cn('size-3 shrink-0', !highlight && 'text-muted-foreground')} />
   ) : null;
 
   if (!editable) {

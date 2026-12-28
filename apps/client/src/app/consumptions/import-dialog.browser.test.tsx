@@ -41,7 +41,13 @@ beforeEach(() => {
 });
 
 test('imports the selected file and closes with a summary', async () => {
-  importCsv.mockResolvedValue({ importedCount: 3, skippedCount: 1, errorCount: 0, errorSamples: [] });
+  importCsv.mockResolvedValue({
+    importedCount: 3,
+    skippedCount: 1,
+    errorCount: 0,
+    errorSamples: [],
+    reachedLimits: [],
+  });
   const screen = await openDialog();
 
   await screen.getByLabelText('CSV file').upload(csv);
@@ -62,6 +68,7 @@ test('keeps the dialog open with the rejected rows until another file is chosen'
     skippedCount: 0,
     errorCount: 2,
     errorSamples: [{ rowNumber: 3, errors: "Resource 'Water' is not available in this space" }],
+    reachedLimits: [],
   };
   importCsv.mockResolvedValue(rejected);
   const screen = await openDialog();
@@ -83,7 +90,7 @@ test('groups rows with the same error and keeps the actions in view', async () =
     rowNumber: index + 2,
     errors: `Resource '${index % 5 === 0 ? 'Strom' : 'Wasser'}' is not available in this space`,
   }));
-  importCsv.mockResolvedValue({ importedCount: 0, skippedCount: 0, errorCount: 359, errorSamples });
+  importCsv.mockResolvedValue({ importedCount: 0, skippedCount: 0, errorCount: 359, errorSamples, reachedLimits: [] });
   const screen = await openDialog();
 
   await screen.getByLabelText('CSV file').upload(csv);
@@ -109,7 +116,7 @@ test('keeps the file selection locked until the running import finishes', async 
 
   await expect.element(screen.getByLabelText('CSV file')).toBeDisabled();
   await expect.element(screen.getByRole('button', { name: 'Importing…' })).toBeDisabled();
-  pending.resolve({ importedCount: 1, skippedCount: 0, errorCount: 0, errorSamples: [] });
+  pending.resolve({ importedCount: 1, skippedCount: 0, errorCount: 0, errorSamples: [], reachedLimits: [] });
   await vi.waitFor(() =>
     expect(toast.success).toHaveBeenCalledWith('1 consumptions imported', { description: undefined }),
   );

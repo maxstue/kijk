@@ -1,6 +1,7 @@
 using Kijk.Application.Limits.Shared;
 using Kijk.Application.Shared.Finances;
 using Kijk.Application.Shared.Persistence;
+using Kijk.Domain.Entities;
 using Kijk.Domain.Services;
 using Kijk.Domain.ValueObjects;
 using Kijk.Shared;
@@ -10,6 +11,9 @@ namespace Kijk.Application.Dashboard.Queries;
 /// <summary>Reads aggregates shared by every member, without exposing transaction details.</summary>
 public sealed class QueriesHandler(IAppDbContext dbContext, CurrentUser currentUser)
 {
+    private const decimal CloseToLimitPercentage = 80;
+    private const int MinimumShownLimits = 3;
+
     /// <summary>Gets January through December finance totals, separately per currency.</summary>
     /// <param name="year">The calendar year.</param>
     /// <param name="cancellationToken">Request cancellation.</param>
@@ -105,11 +109,11 @@ public sealed class QueriesHandler(IAppDbContext dbContext, CurrentUser currentU
         }).ToList();
     }
 
-    /// <summary>Evaluates today's active limit definitions for the period containing the selected month.</summary>
+    /// <summary>Gets today's active limits that are close to or beyond their threshold in the period containing the selected month.</summary>
     /// <param name="year">The selected year.</param>
     /// <param name="month">The selected month.</param>
     /// <param name="cancellationToken">Request cancellation.</param>
-    /// <returns>Limits evaluated against their full calendar period.</returns>
+    /// <returns>Every reached limit, filled up to three with the closest ones and ordered by utilization over the full calendar period.</returns>
     public async Task<Result<List<DashboardLimit>>> LimitsAsync(int year, int month, CancellationToken cancellationToken)
     {
         if (year is < 2000 or > 9998 || month is < 1 or > 12)
@@ -121,20 +125,28 @@ public sealed class QueriesHandler(IAppDbContext dbContext, CurrentUser currentU
         var end = start.AddYears(1);
         var limits = await dbContext.Limits.Include(item => item.Resource.Unit)
             .Where(item => item.SpaceId == currentUser.ActiveSpaceId && item.Active)
-            .OrderBy(item => item.Name).ThenBy(item => item.ResourceId).ThenBy(item => item.Period)
-            .ThenBy(item => item.Room != null).ThenBy(item => item.Room).AsNoTracking().ToListAsync(cancellationToken);
+            .AsNoTracking().ToListAsync(cancellationToken);
         var consumptions = await dbContext.Consumptions.Include(item => item.Meter)
             .Where(item => item.SpaceId == currentUser.ActiveSpaceId && item.Date >= start && item.Date < end)
             .AsNoTracking().ToListAsync(cancellationToken);
-        return limits.Select(limit =>
-        {
-            var value = LimitEvaluation.Evaluate(limit, consumptions, reference);
-            // The limits of rooms have the name of the limit they belong to.
-            var name = limit.Room is null ? limit.Name : $"{limit.Name} · {limit.Room}";
-            return new DashboardLimit(limit.Id, name, limit.Resource.Unit.Symbol, limit.Threshold, value.ActualValue,
-                value.RemainingValue, Math.Max(0, value.ActualValue - limit.Threshold),
-                limit.Threshold == 0 ? null : value.UtilizationPercentage, value.PeriodStart, value.PeriodEnd);
-        }).ToList();
+        return limits
+            .Select(limit => (Limit: limit, Value: LimitEvaluation.Evaluate(limit, consumptions, reference)))
+            .Where(item => item.Value.IsExceeded || item.Value.UtilizationPercentage >= CloseToLimitPercentage)
+            .OrderByDescending(item => item.Limit.Threshold == 0 && item.Value.ActualValue > 0 ? decimal.MaxValue : item.Value.UtilizationPercentage)
+            .ThenBy(item => item.Limit.Name, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(item => item.Limit.Id)
+            .Where((item, index) => item.Value.IsExceeded || index < MinimumShownLimits)
+            .Select(item => ToResponse(item.Limit, item.Value))
+            .ToList();
+    }
+
+    private static DashboardLimit ToResponse(Limit limit, LimitEvaluation.EvaluatedLimit value)
+    {
+        // The limits of rooms have the name of the limit they belong to.
+        var name = limit.Room is null ? limit.Name : $"{limit.Name} · {limit.Room}";
+        return new DashboardLimit(limit.Id, name, limit.Resource.Unit.Symbol, limit.Threshold, value.ActualValue,
+            value.RemainingValue, Math.Max(0, value.ActualValue - limit.Threshold),
+            limit.Threshold == 0 ? null : value.UtilizationPercentage, limit.Period, value.PeriodStart, value.PeriodEnd);
     }
 }
 
@@ -145,7 +157,7 @@ public sealed record ConsumptionMonth(int Month, Guid ResourceId, string Name, s
     IReadOnlyList<string> Descriptions);
 /// <summary>A limit evaluated using its current definition; a zero threshold has no percentage.</summary>
 public sealed record DashboardLimit(Guid Id, string Name, string Unit, decimal Threshold, decimal ActualValue,
-    decimal Remaining, decimal Overrun, decimal? Percentage, DateTime PeriodStart, DateTime PeriodEnd);
+    decimal Remaining, decimal Overrun, decimal? Percentage, Period Period, DateTime PeriodStart, DateTime PeriodEnd);
 
 /// <summary>A shared monthly EUR budget evaluated against shared booked transactions only.</summary>
 public sealed record DashboardBudget(Guid Id, string Name, string Currency, decimal Amount, decimal Spent,

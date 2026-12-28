@@ -29,6 +29,7 @@ import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
 
 import { ConsumptionImportTemplateButton } from './import-template-button';
+import { notifyReachedLimits } from './reached-limits';
 
 const maxFileBytes = 1024 * 1024;
 
@@ -42,6 +43,7 @@ function notifyImported(result: ConsumptionImportResult) {
   const skipped = Number(result.skippedCount);
   const description = skipped > 0 ? `${skipped} rows already existed and were skipped.` : undefined;
   toast.success(imported > 0 ? `${imported} consumptions imported` : 'No new consumptions', { description });
+  notifyReachedLimits(result.reachedLimits);
 }
 
 /**

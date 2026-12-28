@@ -20,7 +20,6 @@ import { ConsumptionMonthNav } from '@/app/consumptions/overview/month-nav';
 import { ConsumptionMonthView } from '@/app/consumptions/overview/month-view';
 import { ConsumptionYearSwitcher } from '@/app/consumptions/overview/year-switcher';
 import { ConsumptionYearView } from '@/app/consumptions/overview/year-view';
-import { LimitWarnings } from '@/app/limits/warnings';
 import { NotFound } from '@/shared/components/not-found';
 import { PageToolbarControls, PageToolbarActions, PageToolbar } from '@/shared/components/page-toolbar';
 import { Loader } from '@/shared/components/ui/loaders/loader';
@@ -124,7 +123,6 @@ function UsagePage() {
           ) : null}
         </PageToolbarActions>
       </PageToolbar>
-      <LimitWarnings />
       {view === 'year' ? (
         <ConsumptionYearView
           consumptions={consumptions}

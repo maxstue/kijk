@@ -317,7 +317,7 @@ public partial class ConsumptionWorkflowTests
         await Assert.That(result.IsSuccess).IsTrue();
 
         // New entries carry the name of their resource; the tests tell them apart by an own one.
-        var entry = await recorder.DbContext.Consumptions.SingleAsync(item => item.Id == result.Value.Single().Id);
+        var entry = await recorder.DbContext.Consumptions.SingleAsync(item => item.Id == result.Value.Entries.Single().Id);
         entry.Name = name;
         await recorder.DbContext.SaveChangesAsync();
     }

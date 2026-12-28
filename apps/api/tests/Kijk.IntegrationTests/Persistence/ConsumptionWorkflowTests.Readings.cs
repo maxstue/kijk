@@ -3,6 +3,8 @@ using Kijk.Application.Consumptions.RecordReadings;
 using Kijk.Application.Consumptions.References;
 using Kijk.Application.Consumptions.Shared;
 using Kijk.Application.Consumptions.Update;
+using Kijk.Application.Limits.Shared;
+using Kijk.Application.Units.Shared;
 using Kijk.Domain.Entities;
 using Kijk.Infrastructure.Persistence;
 using Kijk.Shared;
@@ -36,6 +38,41 @@ public partial class ConsumptionWorkflowTests
         await Assert.That(result.Value.Select(item => (item.Name, item.Meter.Name, item.CalculatedConsumption)))
             .IsEquivalentTo(new (string, string?, decimal)[] { (fixture.Resource.Name, "Warm", 100m), (fixture.Resource.Name, "Cold", 60m) });
         await Assert.That(limit.LastOccurrence).IsNotNull();
+    }
+
+    [Test]
+    public async Task SavingReportsTheLimitsThatItMadeReachedAlsoForEarlierPeriods()
+    {
+        await using var dbContext = PostgreSqlTestDatabase.CreateDbContext();
+        var fixture = await CreateFixtureAsync(dbContext);
+        var monthly = Limit.Create(new LimitSettings("Monthly", null, 50m, Period.Month, true), fixture.Resource, fixture.User, fixture.Space);
+        var yearly = Limit.Create(new LimitSettings("Yearly", null, 1_000m, Period.Year, true), fixture.Resource, fixture.User, fixture.Space);
+        var inactive = Limit.Create(new LimitSettings("Inactive", null, 50m, Period.Quarter, false), fixture.Resource, fixture.User, fixture.Space);
+        dbContext.AddRange(monthly, yearly, inactive);
+        await dbContext.SaveChangesAsync();
+        var record = new RecordReadingsHandler(dbContext, fixture.CurrentUser, MeterClock, NullLogger<RecordReadingsHandler>.Instance);
+        var update = new UpdateHandler(dbContext, fixture.CurrentUser, MeterClock, new UnitsNetConversionService(), NullLogger<UpdateHandler>.Instance);
+
+        // The clock is in November; the entry belongs to October.
+        var reached = await RecordAsync(60m, UtcDate(2026, 10, 15));
+        var stillReached = await RecordAsync(10m, UtcDate(2026, 10, 20));
+        var below = await RecordAsync(10m, UtcDate(2026, 11, 20));
+        var updated = await update.HandleAsync(
+            below.Entries.Single().Id,
+            new UpdateConsumptionRequest(null, 55m, UpdateConsumptionValueTypes.Relative, null, null),
+            CancellationToken.None);
+
+        await Assert.That(reached.ReachedLimits.Single())
+            .IsEqualTo(new ReachedLimitResponse(monthly.Id, "Monthly", null, fixture.Resource.Unit.Symbol, 50m, 60m, Period.Month, UtcDate(2026, 10, 1)));
+        await Assert.That(stillReached.ReachedLimits).IsEmpty();
+        await Assert.That(below.ReachedLimits).IsEmpty();
+        await Assert.That(updated.Value.ReachedLimits.Select(item => (item.Id, item.ActualValue, item.PeriodStart)).Single())
+            .IsEqualTo((monthly.Id, 55m, UtcDate(2026, 11, 1)));
+
+        async Task<RecordReadingsResponse> RecordAsync(decimal value, DateTime date) =>
+            (await record.HandleAsync(
+                new RecordReadingsRequest(date, [new MeterReadingRequest(fixture.Resource.Id, value, ValueType: MeterReadingValueTypes.Relative)]),
+                CancellationToken.None)).Value;
     }
 
     [Test]
@@ -174,10 +211,13 @@ public partial class ConsumptionWorkflowTests
         await Assert.That(result.Value.Single().Name).IsEqualTo(fixture.Resource.Name);
     }
 
-    private static Task<Result<List<ConsumptionResponse>>> RecordReadingsAsync(
+    private static async Task<Result<List<ConsumptionResponse>>> RecordReadingsAsync(
         AppDbContext dbContext,
         TestFixture fixture,
-        params MeterReadingRequest[] readings) =>
-        new RecordReadingsHandler(dbContext, fixture.CurrentUser, MeterClock, NullLogger<RecordReadingsHandler>.Instance)
+        params MeterReadingRequest[] readings)
+    {
+        var result = await new RecordReadingsHandler(dbContext, fixture.CurrentUser, MeterClock, NullLogger<RecordReadingsHandler>.Instance)
             .HandleAsync(new RecordReadingsRequest(UtcDate(2026, 11, 30), readings), CancellationToken.None);
+        return result.IsError ? result.Error : result.Value.Entries.ToList();
+    }
 }

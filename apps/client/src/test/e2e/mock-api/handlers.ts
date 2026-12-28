@@ -334,7 +334,7 @@ export const handlers = [
     const periodEnd = new Date(Date.UTC(year, month, 1)).toISOString();
     if (dashboardScenario.manyThresholds) {
       return HttpResponse.json(
-        [70, 80, 90, 100, 110, 120, 130].map((percentage) => ({
+        [130, 120, 110, 100].map((percentage) => ({
           id: `limit-${percentage}`,
           name: `Consumption limit ${percentage}`,
           unit: 'kWh',
@@ -343,24 +343,13 @@ export const handlers = [
           remaining: Math.max(0, 100 - percentage),
           overrun: Math.max(0, percentage - 100),
           percentage,
+          period: 'Month',
           periodStart,
           periodEnd,
         })),
       );
     }
     return HttpResponse.json([
-      {
-        id: 'monthly',
-        name: 'Monthly electricity',
-        unit: 'kWh',
-        threshold: 100,
-        actualValue: month * 10,
-        remaining: Math.max(0, 100 - month * 10),
-        overrun: Math.max(0, month * 10 - 100),
-        percentage: month * 10,
-        periodStart,
-        periodEnd,
-      },
       {
         id: 'zero',
         name: 'Zero allowance',
@@ -370,9 +359,28 @@ export const handlers = [
         remaining: 0,
         overrun: 5,
         percentage: null,
+        period: 'Month',
         periodStart,
         periodEnd,
       },
+      // The API leaves out limits that are not close to their threshold.
+      ...(month >= 8
+        ? [
+            {
+              id: 'monthly',
+              name: 'Monthly electricity',
+              unit: 'kWh',
+              threshold: 100,
+              actualValue: month * 10,
+              remaining: Math.max(0, 100 - month * 10),
+              overrun: Math.max(0, month * 10 - 100),
+              percentage: month * 10,
+              period: 'Month',
+              periodStart,
+              periodEnd,
+            },
+          ]
+        : []),
     ]);
   }),
   http.put('*/api/users/default-space', async ({ request }) => {
