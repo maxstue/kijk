@@ -23,52 +23,41 @@ import {
 import { useMutation } from '@tanstack/react-query';
 import { Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import type { ReactElement } from 'react';
 import { toast } from 'sonner';
 
 import { TransactionForm } from '@/app/transactions/form';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { formatStringToCurrency } from '@/shared/utils/format';
 
-interface EditButtonProps {
-  disabled: boolean;
+interface TransactionDialogProps {
+  /** The button that opens the dialog. */
+  children: ReactElement;
   transaction: Transaction;
 }
 
-export function EditButton({ disabled, transaction }: EditButtonProps) {
+/** Edits a transaction or deletes it. */
+export function EditTransactionDialog({ children, transaction }: TransactionDialogProps) {
   const [open, setOpen] = useState(false);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger
-        render={
-          <Button
-            aria-label='Edit transaction'
-            className='text-muted-foreground'
-            disabled={disabled}
-            size='icon-sm'
-            variant='ghost'
-          />
-        }
-      >
-        <Pencil />
-      </DialogTrigger>
+      <DialogTrigger render={children} />
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Edit transaction</DialogTitle>
           <DialogDescription>Changing the category marks it as set by hand.</DialogDescription>
         </DialogHeader>
         <TransactionForm initialData={transaction} onClose={() => setOpen(false)} />
+        <DeleteTransactionDialog transaction={transaction}>
+          <Button variant='destructive'>Delete transaction</Button>
+        </DeleteTransactionDialog>
       </DialogContent>
     </Dialog>
   );
 }
 
-interface DeleteButtonProps {
-  disabled: boolean;
-  transaction: Transaction;
-}
-
-export function DeleteButton({ disabled, transaction }: DeleteButtonProps) {
+function DeleteTransactionDialog({ children, transaction }: TransactionDialogProps) {
   const spaceId = useSpaceId();
   const deleteMutation = useMutation(transactionsOptions.deleteMutationOptions(spaceId));
 
@@ -81,19 +70,7 @@ export function DeleteButton({ disabled, transaction }: DeleteButtonProps) {
 
   return (
     <AlertDialog>
-      <AlertDialogTrigger
-        render={
-          <Button
-            aria-label='Delete transaction'
-            className='text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:text-destructive dark:hover:bg-destructive/20'
-            disabled={disabled || deleteMutation.isPending}
-            size='icon-sm'
-            variant='ghost'
-          />
-        }
-      >
-        <Trash2 />
-      </AlertDialogTrigger>
+      <AlertDialogTrigger render={children} />
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Delete transaction?</AlertDialogTitle>
@@ -104,11 +81,48 @@ export function DeleteButton({ disabled, transaction }: DeleteButtonProps) {
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction variant='destructive' onClick={onDelete}>
+          <AlertDialogAction disabled={deleteMutation.isPending} variant='destructive' onClick={onDelete}>
             Delete
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
+  );
+}
+
+interface ActionButtonProps {
+  disabled: boolean;
+  transaction: Transaction;
+}
+
+export function EditButton({ disabled, transaction }: ActionButtonProps) {
+  return (
+    <EditTransactionDialog transaction={transaction}>
+      <Button
+        aria-label='Edit transaction'
+        className='text-muted-foreground'
+        disabled={disabled}
+        size='icon-sm'
+        variant='ghost'
+      >
+        <Pencil />
+      </Button>
+    </EditTransactionDialog>
+  );
+}
+
+export function DeleteButton({ disabled, transaction }: ActionButtonProps) {
+  return (
+    <DeleteTransactionDialog transaction={transaction}>
+      <Button
+        aria-label='Delete transaction'
+        className='text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:text-destructive dark:hover:bg-destructive/20'
+        disabled={disabled}
+        size='icon-sm'
+        variant='ghost'
+      >
+        <Trash2 />
+      </Button>
+    </DeleteTransactionDialog>
   );
 }

@@ -83,7 +83,7 @@ function UsagePage() {
   );
 
   return (
-    <div data-guide='consumptions' className='space-y-6 pt-6'>
+    <div data-guide='consumptions' className='space-y-6 sm:pt-6'>
       <PageToolbar>
         <PageToolbarControls data-guide='consumption-period'>
           <Suspense fallback={<Skeleton className='h-9 w-52' />}>

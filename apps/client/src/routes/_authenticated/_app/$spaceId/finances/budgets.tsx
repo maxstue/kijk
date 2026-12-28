@@ -70,16 +70,16 @@ function BudgetsPage() {
   const [showCreateDialog, setShowCreateDialog] = useState(false);
 
   return (
-    <div data-guide='budgets' className='space-y-6 pt-6'>
+    <div data-guide='budgets' className='space-y-6 sm:pt-6'>
       <PageToolbar>
-        <PageToolbarControls>
+        <PageToolbarControls className='max-sm:w-auto'>
           <MonthSwitcher
             month={month}
             year={year}
             onChange={(monthSearch) => navigate({ search: (previous) => ({ ...previous, ...monthSearch }) })}
           />
         </PageToolbarControls>
-        <PageToolbarActions>
+        <PageToolbarActions className='max-sm:order-none'>
           <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
             <DialogTrigger
               render={

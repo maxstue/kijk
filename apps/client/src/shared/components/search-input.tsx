@@ -45,7 +45,7 @@ export function SearchInput({ className, onSearch, value: appliedValue, ...props
   return (
     <form
       role='search'
-      className={cn('w-full sm:w-72', className)}
+      className={cn('w-full min-w-40 flex-1 sm:w-72 sm:flex-none', className)}
       onSubmit={(event) => {
         event.preventDefault();
         cancel();

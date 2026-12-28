@@ -103,40 +103,42 @@ function TransactionsPage() {
   const canRecord = useSpacePermission(SpacePermissions.finances.record);
 
   return (
-    <div data-guide='transactions' className='space-y-6 pt-6'>
+    <div data-guide='transactions' className='space-y-6 sm:pt-6'>
       <PageToolbar>
-        <PageToolbarControls>
-          <TransactionViewTabs />
+        <PageToolbarControls className='max-sm:contents'>
           <MonthSwitcher
             month={search.month}
             year={search.year}
             onChange={(value) => navigate({ search: (previous) => ({ ...previous, ...value, page: undefined }) })}
           />
-          <SearchInput
-            aria-label='Search transactions'
-            placeholder='Search counterparty or purpose...'
-            value={search.search ?? ''}
-            onSearch={(value) =>
-              navigate({ search: (previous) => ({ ...previous, page: undefined, search: value || undefined }) })
-            }
-          />
-          {/* Uncategorized transactions have no category to filter by. */}
-          {search.uncategorized ? null : (
-            <TransactionFilter
-              categoryIds={search.categoryIds ?? []}
-              onCategoryIdsChange={(categoryIds) =>
-                navigate({
-                  search: (previous) => ({
-                    ...previous,
-                    categoryIds: categoryIds.length > 0 ? categoryIds : undefined,
-                    page: undefined,
-                  }),
-                })
+          <div className='flex w-full flex-wrap items-center gap-2 max-sm:order-1 sm:contents'>
+            <TransactionViewTabs />
+            <SearchInput
+              aria-label='Search transactions'
+              placeholder='Search counterparty or purpose...'
+              value={search.search ?? ''}
+              onSearch={(value) =>
+                navigate({ search: (previous) => ({ ...previous, page: undefined, search: value || undefined }) })
               }
             />
-          )}
+            {/* Uncategorized transactions have no category to filter by. */}
+            {search.uncategorized ? null : (
+              <TransactionFilter
+                categoryIds={search.categoryIds ?? []}
+                onCategoryIdsChange={(categoryIds) =>
+                  navigate({
+                    search: (previous) => ({
+                      ...previous,
+                      categoryIds: categoryIds.length > 0 ? categoryIds : undefined,
+                      page: undefined,
+                    }),
+                  })
+                }
+              />
+            )}
+          </div>
         </PageToolbarControls>
-        <PageToolbarActions>
+        <PageToolbarActions className='max-sm:order-none'>
           <>
             <DropdownMenu>
               <DropdownMenuTrigger
@@ -156,7 +158,9 @@ function TransactionsPage() {
                 disabled={!canRecord}
                 title={canRecord ? undefined : 'Your role in this space does not allow recording transactions'}
               >
-                Add transaction
+                <span>
+                  Add<span className='max-sm:sr-only'> transaction</span>
+                </span>
               </PageAddButton>
             </CreateTransactionDialog>
           </>

@@ -55,7 +55,7 @@ function CategoriesPage() {
   const onSearchChange = (change: Partial<TableSearch>, options?: { replace?: boolean }) =>
     void navigate({ search: (previous) => ({ ...previous, ...change }), replace: options?.replace });
   return (
-    <div data-guide='categories' className='space-y-6 pt-6'>
+    <div data-guide='categories' className='space-y-6 sm:pt-6'>
       <Tabs
         value={tab}
         onValueChange={(next) => {

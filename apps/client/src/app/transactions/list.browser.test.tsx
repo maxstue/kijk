@@ -1,0 +1,112 @@
+import '@kijk/ui/globals.css';
+import { queryKeys } from '@kijk/api/query-keys';
+import { SpacePermissions } from '@kijk/api/spaces/permissions';
+import * as transactionsOptions from '@kijk/api/transactions/options';
+import type { Transaction, TransactionPageQuery } from '@kijk/api/transactions/types';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { http, HttpResponse } from 'msw';
+import { expect, onTestFinished, test } from 'vite-plus/test';
+import { page } from 'vite-plus/test/browser';
+
+import { formatStringToCurrency } from '@/shared/utils/format';
+import { listPage } from '@/test/list-page';
+import { worker } from '@/test/mocks/browser';
+import { render } from '@/test/render-space';
+
+import { TransactionList } from './list';
+
+const query: TransactionPageQuery = { month: 12, page: 1, pageSize: 50, year: 2026 };
+const transaction: Transaction = {
+  id: 'transaction',
+  accountId: null,
+  accountName: 'DKB Giro',
+  amount: -1234.5,
+  bookingDate: '2026-12-20',
+  categoryId: 'groceries',
+  categoryName: 'Groceries',
+  categorySource: null,
+  counterparty: 'A counterparty with a name that is much longer than a phone is wide',
+  currency: 'EUR',
+  isTransfer: false,
+  purpose: 'Card payment',
+  rememberKeywords: [],
+  rememberScope: null,
+  status: 'Pending',
+};
+
+async function renderList(width: number, permissions: string[] = [SpacePermissions.finances.record]) {
+  const viewport = { width: window.innerWidth, height: window.innerHeight };
+  await page.viewport(width, 844);
+  onTestFinished(() => page.viewport(viewport.width, viewport.height));
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+  client.setQueryData(queryKeys.users.me, { user: { spaces: [{ id: 'space', role: { permissions } }] } });
+  client.setQueryData(queryKeys.categories.list('space'), listPage([]));
+  client.setQueryData(queryKeys.accounts.list('space'), listPage([]));
+  client.setQueryData(transactionsOptions.listQueryOptions('space', query).queryKey, {
+    ...listPage([transaction]),
+    incoming: 0,
+    outgoing: -1234.5,
+  });
+  const screen = await render(
+    <QueryClientProvider client={client}>
+      <TransactionList query={query} selectable onPageChange={() => {}} onPageSizeChange={() => {}} />
+    </QueryClientProvider>,
+  );
+  onTestFinished(() => screen.unmount());
+  return screen;
+}
+
+test.each([320, 390])('shows the whole amount without scrolling at %i px', async (width) => {
+  const screen = await renderList(width);
+
+  const amounts = screen.getByText(formatStringToCurrency(-1234.5), { exact: true });
+  await expect.element(amounts.first()).toBeVisible();
+  for (const amount of amounts.elements()) {
+    expect(amount.getBoundingClientRect().right).toBeLessThanOrEqual(width);
+  }
+  const container = document.querySelector('[data-slot="table-container"]');
+  expect(container?.scrollWidth).toBe(container?.clientWidth);
+  await expect.element(screen.getByRole('button', { name: 'Edit transaction' })).not.toBeInTheDocument();
+  await expect.element(screen.getByText(/ · Pending$/)).toBeVisible();
+});
+
+test('opens a transaction with a tap anywhere on the row and deletes it from there', async () => {
+  const deleted: unknown[] = [];
+  worker.use(
+    http.delete('http://localhost:5000/api/spaces/space/transactions/:id', ({ params }) => {
+      deleted.push(params.id);
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+  const screen = await renderList(390);
+
+  await screen.getByText('Groceries').click({ force: true });
+  await expect.element(screen.getByRole('dialog', { name: 'Edit transaction' })).toBeVisible();
+  await screen.getByRole('button', { name: 'Delete transaction' }).click();
+  await screen.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
+
+  await expect.poll(() => deleted).toEqual(['transaction']);
+});
+
+test('selects a transaction without opening it', async () => {
+  const screen = await renderList(390);
+
+  await screen.getByRole('checkbox', { name: 'Select transaction' }).click();
+
+  await expect.element(screen.getByRole('toolbar', { name: 'Selected transactions' })).toBeVisible();
+  await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
+});
+
+test('does not open a transaction without the permission to record', async () => {
+  const screen = await renderList(390, []);
+
+  await expect.element(screen.getByRole('button', { name: transaction.counterparty ?? '' })).toBeDisabled();
+});
+
+test('keeps the columns where there is room', async () => {
+  const screen = await renderList(1024);
+
+  await expect.element(screen.getByText('Category', { exact: true })).toBeVisible();
+  await expect.element(screen.getByRole('button', { name: 'Edit transaction' })).toBeVisible();
+  await expect.element(screen.getByRole('combobox', { name: 'Category' })).toBeVisible();
+});
