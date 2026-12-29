@@ -7,7 +7,6 @@ import {
   SidebarMenuItem,
 } from '@kijk/ui/components/sidebar';
 import { Link, useMatchRoute } from '@tanstack/react-router';
-import { cn } from 'cn';
 import type { ReactNode } from 'react';
 
 import { CommandMenu } from '@/app/root/command-menu';
@@ -50,8 +49,7 @@ export function NavMain({ inbox }: Props) {
                       <Link
                         data-guide={`nav-${item.url.split('/').at(-1) === '$spaceId' ? 'dashboard' : item.url.split('/').at(-1)}`}
                         activeOptions={{ exact: item.url !== activeUrl }}
-                        className={cn(!item.isActive && 'cursor-not-allowed')}
-                        disabled={!item.isActive || !spaceId}
+                        disabled={!spaceId}
                         params={{ spaceId }}
                         to={item.url}
                         activeProps={{
