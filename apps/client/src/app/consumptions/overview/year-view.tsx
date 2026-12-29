@@ -11,7 +11,7 @@ import { useState } from 'react';
 
 import { YearCostRows } from '@/app/consumptions/costs/year-cost-rows';
 import { YearCosts } from '@/app/consumptions/costs/year-costs';
-import { getEntryDate, isFutureMonth } from '@/app/consumptions/helpers';
+import { formatMonth, getEntryDate, isFutureMonth } from '@/app/consumptions/helpers';
 import { ReadingsButton } from '@/app/consumptions/readings/button';
 import { ReadingsDialog } from '@/app/consumptions/readings/dialog';
 import { ResourceIcon } from '@/shared/components/resource-icon';
@@ -27,8 +27,7 @@ import { YearCell } from './year-cell';
 import type { YearColumn } from './year-table';
 import { createYearTable, findReachedLimits, isTotal } from './year-table';
 
-const monthFormatter = new Intl.DateTimeFormat(undefined, { month: 'long' });
-const monthLabels = Array.from({ length: 12 }, (_, index) => monthFormatter.format(new Date(2000, index)));
+const monthLabels = Array.from({ length: 12 }, (_, index) => formatMonth(index + 1));
 
 interface Props {
   /** Entries of the year, optionally of a single resource. */
