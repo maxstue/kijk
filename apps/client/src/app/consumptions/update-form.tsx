@@ -34,6 +34,7 @@ import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
 import type { Consumption } from '@/shared/types/domain';
 import { ValueTypes } from '@/shared/types/domain';
+import { showErrorToast } from '@/shared/utils/error-toast';
 import { getMeterLabel } from '@/shared/utils/meters';
 
 interface Props {
@@ -79,7 +80,7 @@ export function ConsumptionUpdateForm({ initialData, onClose }: Props) {
         id: data.id,
       },
       {
-        onError: (error) => toast.error(error.name, { description: error.message }),
+        onError: showErrorToast,
         onSuccess: ({ reachedLimits }) => {
           toast.success('Entry saved');
           notifyReachedLimits(reachedLimits);

@@ -50,7 +50,7 @@ public sealed class TodosEndpoints : IEndpointGroup
         Guid? personId = null)
     {
         var result = await handler.ListAsync(today, personId, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     private static async Task<Results<Ok<List<TodoOccurrenceResponse>>, ProblemHttpResult>> Plan(
@@ -62,7 +62,7 @@ public sealed class TodosEndpoints : IEndpointGroup
         Guid? personId = null)
     {
         var result = await handler.HandleAsync(start, end, today, personId, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     private static async Task<Results<Ok<List<DueTodoResponse>>, ProblemHttpResult>> Due(
@@ -71,7 +71,7 @@ public sealed class TodosEndpoints : IEndpointGroup
         CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(today, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     private static async Task<Results<Ok<TodoResponse>, ProblemHttpResult>> Details(
@@ -81,7 +81,7 @@ public sealed class TodosEndpoints : IEndpointGroup
         CancellationToken cancellationToken)
     {
         var result = await handler.DetailsAsync(id, today, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     private static async Task<Results<Ok<Guid>, ProblemHttpResult>> Create(
@@ -90,7 +90,7 @@ public sealed class TodosEndpoints : IEndpointGroup
         CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(request, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> Update(
@@ -100,13 +100,13 @@ public sealed class TodosEndpoints : IEndpointGroup
         CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(id, request, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.NoContent();
+        return result.ToNoContent();
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> Delete(Guid id, DeleteHandler handler, CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(id, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.NoContent();
+        return result.ToNoContent();
     }
 
     private static async Task<Results<Ok<TodoCompletionResponse>, ProblemHttpResult>> Complete(
@@ -116,7 +116,7 @@ public sealed class TodosEndpoints : IEndpointGroup
         CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(id, request, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     private static async Task<Results<Ok<TodoCompletionResponse>, ProblemHttpResult>> Skip(
@@ -126,7 +126,7 @@ public sealed class TodosEndpoints : IEndpointGroup
         CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(id, request, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> Reopen(
@@ -136,6 +136,6 @@ public sealed class TodosEndpoints : IEndpointGroup
         CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(id, completionId, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.NoContent();
+        return result.ToNoContent();
     }
 }

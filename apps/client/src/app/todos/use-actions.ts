@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { formatDay } from '@/app/todos/helpers';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { getToday } from '@/shared/utils/days';
+import { showErrorToast } from '@/shared/utils/error-toast';
 
 /** The next date of a todo. */
 interface TodoDate {
@@ -59,6 +60,6 @@ export function useTodoActions() {
 
 function showError(error: unknown) {
   if (error instanceof Error) {
-    toast.error(error.name, { description: error.message });
+    showErrorToast(error);
   }
 }

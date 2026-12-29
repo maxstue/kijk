@@ -17,6 +17,7 @@ import { resourceSchema } from '@/app/resources/schemas';
 import { Form, FormField } from '@/shared/components/form';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import type { Resource } from '@/shared/types/domain';
+import { showErrorToast } from '@/shared/utils/error-toast';
 
 interface Props {
   initialData: Resource;
@@ -44,9 +45,7 @@ export function ResourceTypeUpdateForm({ initialData, onClose }: Props) {
     mutate(
       { id: initialData.id, resource: data },
       {
-        onError(error) {
-          toast.error(error.name, { description: error.message });
-        },
+        onError: showErrorToast,
         onSuccess() {
           toast.success('Successfully updated');
           onClose();

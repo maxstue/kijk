@@ -14,6 +14,7 @@ import { useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
 import { useSpaceId } from '@/shared/hooks/use-active-space';
+import { showErrorToast } from '@/shared/utils/error-toast';
 
 interface LimitDeleteContentProps {
   limit: Limit;
@@ -42,9 +43,7 @@ export function LimitDeleteContent({ limit, onClose }: LimitDeleteContentProps) 
           onClick={(event) => {
             event.preventDefault();
             mutate(limit.id, {
-              onError(error) {
-                toast.error(error.name, { description: error.message });
-              },
+              onError: showErrorToast,
               onSuccess() {
                 toast.success(`Successfully deleted: ${limit.name}`);
                 onClose();

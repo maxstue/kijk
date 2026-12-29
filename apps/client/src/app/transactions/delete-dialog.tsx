@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 
 import { DeleteConfirmation } from '@/shared/components/delete-confirmation';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
+import { showErrorToast } from '@/shared/utils/error-toast';
 import { formatStringToCurrency } from '@/shared/utils/format';
 
 interface Props {
@@ -27,7 +28,7 @@ export function DeleteTransactionDialog({ children, transaction }: Props) {
 
   function onDelete() {
     mutate(transaction.id, {
-      onError: (error) => toast.error(error.name, { description: error.message }),
+      onError: showErrorToast,
       onSuccess: () => {
         toast.success('Transaction deleted');
         setOpen(false);

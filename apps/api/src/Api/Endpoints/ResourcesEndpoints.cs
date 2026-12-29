@@ -74,7 +74,7 @@ public class ResourcesEndpoints : IEndpointGroup
         CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(query.ToRequest(paging), cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     /// <summary>
@@ -87,7 +87,7 @@ public class ResourcesEndpoints : IEndpointGroup
     private static async Task<Results<Ok<ResourceResponse>, ProblemHttpResult>> Details(Guid id, DetailsHandler handler, CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(id, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     /// <summary>
@@ -117,7 +117,7 @@ public class ResourcesEndpoints : IEndpointGroup
     private static async Task<Results<Ok<ResourceResponse>, ProblemHttpResult>> Update(Guid id, UpdateResourceRequest request, UpdateHandler handler, CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(id, request, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     /// <summary>
@@ -130,6 +130,6 @@ public class ResourcesEndpoints : IEndpointGroup
     private static async Task<Results<NoContent, ProblemHttpResult>> Delete(Guid id, DeleteHandler handler, CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(id, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.NoContent();
+        return result.ToNoContent();
     }
 }

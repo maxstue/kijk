@@ -5,13 +5,13 @@ import { SpinnerIcon } from '@kijk/ui/components/icons';
 import { Input } from '@kijk/ui/components/input';
 import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
-import { toast } from 'sonner';
 
 import { meterSchema } from '@/app/resources/schemas';
 import type { MeterFormValues } from '@/app/resources/schemas';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/shared/components/form';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import type { Meter } from '@/shared/types/domain';
+import { showErrorToast } from '@/shared/utils/error-toast';
 
 interface Props {
   initialData?: Meter;
@@ -33,12 +33,10 @@ export function MeterForm({ initialData, onClose, resourceId }: Props) {
   });
 
   function onSubmit(values: MeterFormValues) {
-    const onError = (error: Error) => toast.error(error.name, { description: error.message });
-
     if (initialData) {
       updateMutation.mutate(
         { id: initialData.id, meter: { ...values, isArchived: initialData.isArchived } },
-        { onError, onSuccess: onClose },
+        { onError: showErrorToast, onSuccess: onClose },
       );
       return;
     }
@@ -46,7 +44,7 @@ export function MeterForm({ initialData, onClose, resourceId }: Props) {
     createMutation.mutate(
       { ...values, resourceId },
       {
-        onError,
+        onError: showErrorToast,
         onSuccess() {
           // Ready for the next meter, which is often in the same room. A reset field cannot take the focus.
           form.setFocus('name');

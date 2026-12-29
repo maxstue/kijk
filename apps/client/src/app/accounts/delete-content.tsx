@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 
 import { DeleteConfirmation } from '@/shared/components/delete-confirmation';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
+import { showErrorToast } from '@/shared/utils/error-toast';
 
 interface Props {
   account: Account;
@@ -18,9 +19,7 @@ export function AccountDeleteContent({ account, onClose }: Props) {
 
   const handleDelete = () => {
     mutate(account.id, {
-      onError(error) {
-        toast.error(error.name, { description: error.message });
-      },
+      onError: showErrorToast,
       onSuccess() {
         toast.success(`Successfully deleted: ${account.name}`);
         onClose();

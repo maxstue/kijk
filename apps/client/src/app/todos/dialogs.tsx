@@ -9,6 +9,7 @@ import { TodoUpdateForm } from '@/app/todos/update-form';
 import { DeleteConfirmation } from '@/shared/components/delete-confirmation';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { getToday } from '@/shared/utils/days';
+import { showErrorToast } from '@/shared/utils/error-toast';
 
 interface Props {
   selection: TodoSelection | null;
@@ -74,7 +75,7 @@ function DeleteTodo({ id, name, onClose }: DeleteTodoProps) {
       title={`Delete ${name}?`}
       onConfirm={() =>
         mutate(id, {
-          onError: (error) => toast.error(error.name, { description: error.message }),
+          onError: showErrorToast,
           onSuccess: () => {
             toast.success('Todo deleted');
             onClose();

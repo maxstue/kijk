@@ -9,7 +9,6 @@ import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Upload } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
 
 import {
   CsvFileField,
@@ -19,6 +18,7 @@ import {
 } from '@/shared/components/csv-file-field';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
+import { showErrorToast } from '@/shared/utils/error-toast';
 
 import { UploadAccountSelect } from './upload-account-select';
 import { UploadConsent } from './upload-consent';
@@ -52,7 +52,7 @@ export function ImportUploadForm() {
       createMutation.mutate(
         { accountId, file: selected },
         {
-          onError: (error) => toast.error(error.name, { description: error.message }),
+          onError: showErrorToast,
           onSuccess: (job) =>
             void navigate({
               params: { spaceId: spaceId, importId: job.id },
@@ -70,7 +70,7 @@ export function ImportUploadForm() {
     consentMutation.mutate(
       { sensitiveDataConsent: true },
       {
-        onError: (error) => toast.error(error.name, { description: error.message }),
+        onError: showErrorToast,
         onSuccess: () => upload(file),
       },
     );

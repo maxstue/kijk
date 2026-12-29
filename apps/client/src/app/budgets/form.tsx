@@ -23,6 +23,7 @@ import { FormSwitchItem } from '@/shared/components/form-switch-item';
 import { type Visibility, VisibilitySelect } from '@/shared/components/visibility-select';
 import { useActiveSpace, useSpaceId } from '@/shared/hooks/use-active-space';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
+import { showErrorToast } from '@/shared/utils/error-toast';
 import { formatMonthYear, toMonthStart } from '@/shared/utils/months';
 
 import { BudgetCategoryField } from './category-field';
@@ -60,7 +61,7 @@ export function BudgetForm({ categoryId, initialAmount, initialVisibility, month
     saveMutation.mutate(
       { ...values, validFrom: toMonthStart(year, month) },
       {
-        onError: (error) => toast.error(error.name, { description: error.message }),
+        onError: showErrorToast,
         onSuccess: () => {
           toast.success('Budget saved');
           onClose();

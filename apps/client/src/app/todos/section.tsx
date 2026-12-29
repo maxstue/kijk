@@ -1,8 +1,6 @@
 import * as spacesOptions from '@kijk/api/spaces/options';
 import { SpacePermissions } from '@kijk/api/spaces/permissions';
 import * as todosOptions from '@kijk/api/todos/options';
-import { Button } from '@kijk/ui/components/button';
-import { Card, CardContent } from '@kijk/ui/components/card';
 import {
   Dialog,
   DialogContent,
@@ -24,7 +22,9 @@ import type { TodoSelection, TodosView } from '@/app/todos/types';
 import { Week } from '@/app/todos/week';
 import { WeekSwitcher } from '@/app/todos/week-switcher';
 import { DisplayMenu, DisplayViews } from '@/shared/components/display-menu';
+import { EmptyState } from '@/shared/components/empty-state';
 import { FilterMenu } from '@/shared/components/filter-menu';
+import { LoadingError } from '@/shared/components/loading-error';
 import { PageAddButton } from '@/shared/components/page-header';
 import { PageToolbar, PageToolbarActions, PageToolbarControls } from '@/shared/components/page-toolbar';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
@@ -138,10 +138,10 @@ function WeekContent({ days, person, ...props }: WeekContentProps) {
   const query = { end: days[6], personId: person, start: days[0], today: props.today };
   const { data, isError, refetch } = useQuery(todosOptions.planQueryOptions(useSpaceId(), query));
   if (isError) {
-    return <LoadingError onRetry={() => void refetch()} />;
+    return <LoadingError message='Todos could not be loaded.' onRetry={() => void refetch()} />;
   }
   return data?.length === 0 ? (
-    <Empty title='Nothing planned this week' />
+    <NoTodos title='Nothing planned this week' />
   ) : (
     <Week {...props} days={days} items={data ?? []} />
   );
@@ -152,41 +152,18 @@ function ListContent({ person, ...props }: ContentProps) {
     todosOptions.listQueryOptions(useSpaceId(), { personId: person, today: props.today }),
   );
   if (isError) {
-    return <LoadingError onRetry={() => void refetch()} />;
+    return <LoadingError message='Todos could not be loaded.' onRetry={() => void refetch()} />;
   }
   if (!data) {
     return <output>Loading todos…</output>;
   }
-  return data.length === 0 ? <Empty title='No todos' /> : <TodoList {...props} todos={data} />;
+  return data.length === 0 ? <NoTodos title='No todos' /> : <TodoList {...props} todos={data} />;
 }
 
-interface LoadingErrorProps {
-  onRetry: () => void;
-}
-
-function LoadingError({ onRetry }: LoadingErrorProps) {
-  return (
-    <div role='alert'>
-      Todos could not be loaded.{' '}
-      <Button variant='outline' onClick={onRetry}>
-        Try again
-      </Button>
-    </div>
-  );
-}
-
-interface EmptyProps {
+interface NoTodosProps {
   title: string;
 }
 
-function Empty({ title }: EmptyProps) {
-  return (
-    <Card className='border-dashed'>
-      <CardContent className='flex flex-col items-center gap-2 py-12 text-center'>
-        <ListTodo className='text-muted-foreground size-8' />
-        <p className='font-medium'>{title}</p>
-        <p className='text-muted-foreground text-sm'>Add what has to be done at home, once or regularly.</p>
-      </CardContent>
-    </Card>
-  );
+function NoTodos({ title }: NoTodosProps) {
+  return <EmptyState description='Add what has to be done at home, once or regularly.' icon={ListTodo} title={title} />;
 }

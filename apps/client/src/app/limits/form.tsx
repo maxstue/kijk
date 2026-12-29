@@ -14,6 +14,7 @@ import { Form } from '@/shared/components/form';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
 import type { Meter } from '@/shared/types/domain';
+import { showErrorToast } from '@/shared/utils/error-toast';
 
 import { AmountFields } from './amount-fields';
 import { NameField, ResourceField, PeriodField, DescriptionField, ActiveField, SubmitButton } from './form-fields';
@@ -54,7 +55,6 @@ export function LimitForm({ initialData, onClose }: Props) {
       ...values,
       rooms: values.rooms.flatMap(({ limit, room }) => (limit === null ? [] : [{ limit, room }])),
     };
-    const onError = (error: Error) => toast.error(error.name, { description: error.message });
     const onSuccess = () => {
       toast.success(initialData ? 'Limit updated' : 'Limit created');
       onClose();
@@ -62,11 +62,11 @@ export function LimitForm({ initialData, onClose }: Props) {
 
     if (initialData) {
       const { resourceId: _, ...limit } = data;
-      updateMutation.mutate({ id: initialData.id, limit }, { onError, onSuccess });
+      updateMutation.mutate({ id: initialData.id, limit }, { onError: showErrorToast, onSuccess });
       return;
     }
 
-    createMutation.mutate(data, { onError, onSuccess });
+    createMutation.mutate(data, { onError: showErrorToast, onSuccess });
   }
 
   return (

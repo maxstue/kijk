@@ -21,6 +21,7 @@ import { DecimalInput } from '@/shared/components/decimal-input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/shared/components/form';
 import { MonthSwitcher } from '@/shared/components/month-switcher';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
+import { showErrorToast } from '@/shared/utils/error-toast';
 import { toMonthStart } from '@/shared/utils/months';
 
 /** Values a new cost starts with. */
@@ -63,7 +64,7 @@ export function CostForm({ cost, defaults, onClose }: Props) {
 
   function onSubmit({ resourceId, ...values }: CostFormValues) {
     const callbacks = {
-      onError: (error: Error) => toast.error(error.name, { description: error.message }),
+      onError: showErrorToast,
       onSuccess: () => {
         toast.success('Cost saved');
         onClose();

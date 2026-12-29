@@ -14,6 +14,7 @@ import {
 } from '@/app/resources/form-fields';
 import { Form, FormField } from '@/shared/components/form';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
+import { showErrorToast } from '@/shared/utils/error-toast';
 
 import { resourceSchema } from './schemas';
 import type { ResourceFormValues } from './schemas';
@@ -39,9 +40,7 @@ export function ResourceTypeCreateForm({ onClose }: Props) {
 
   function onSubmit(data: ResourceFormValues) {
     mutate(data, {
-      onError(error) {
-        toast.error(error.name, { description: error.message });
-      },
+      onError: showErrorToast,
       onSuccess() {
         toast.success('Successfully created');
         onClose?.();

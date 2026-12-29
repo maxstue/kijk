@@ -1,7 +1,6 @@
 import * as accountsOptions from '@kijk/api/accounts/options';
 import * as importsOptions from '@kijk/api/imports/options';
 import type { ImportsQuery } from '@kijk/api/imports/types';
-import { Button } from '@kijk/ui/components/button';
 import { Card, CardContent } from '@kijk/ui/components/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@kijk/ui/components/table';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
@@ -13,6 +12,7 @@ import { DisplayMenu } from '@/shared/components/display-menu';
 import { FilterMenu } from '@/shared/components/filter-menu';
 import { ListPagination } from '@/shared/components/list-pagination';
 import { ListSort } from '@/shared/components/list-sort';
+import { LoadingError } from '@/shared/components/loading-error';
 import { SearchInput } from '@/shared/components/search-input';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { formatDateTime } from '@/shared/utils/format';
@@ -78,14 +78,7 @@ export function ImportList({ query, onQueryChange }: Props) {
           </DisplayMenu>
         </div>
         {isPending && <output>Loading imports…</output>}
-        {isError && (
-          <div role='alert'>
-            Imports could not be loaded.{' '}
-            <Button variant='outline' onClick={() => void refetch()}>
-              Try again
-            </Button>
-          </div>
-        )}
+        {isError && <LoadingError message='Imports could not be loaded.' onRetry={() => void refetch()} />}
         {data && (
           <ListPagination
             {...data}

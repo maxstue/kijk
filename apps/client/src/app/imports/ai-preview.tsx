@@ -11,11 +11,11 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { cn } from 'cn';
 import { Sparkles } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
 
 import { useImportPending } from '@/app/imports/use-import-pending';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { useFeature } from '@/shared/hooks/use-feature';
+import { showErrorToast } from '@/shared/utils/error-toast';
 
 interface ImportAiCategorizationProps {
   job: ImportJob;
@@ -82,7 +82,7 @@ function AiPreviewCard({ job, onStarted }: AiPreviewCardProps) {
     categorizeMutation.mutate(
       { aiDataSharing: 'Strict', selectedTextKeys: selected.map((item) => item.key) },
       {
-        onError: (error) => toast.error(error.name, { description: error.message }),
+        onError: showErrorToast,
         onSuccess: () => onStarted?.(),
       },
     );

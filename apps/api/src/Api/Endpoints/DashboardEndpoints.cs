@@ -37,30 +37,30 @@ public sealed class DashboardEndpoints : IEndpointGroup
     private static async Task<Results<Ok<List<FinanceMonth>>, ProblemHttpResult>> Finances(int year, QueriesHandler handler, CancellationToken cancellationToken)
     {
         var result = await handler.FinancesAsync(year, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     private static async Task<Results<Ok<List<DashboardBudget>>, ProblemHttpResult>> Budgets(int year, int month, QueriesHandler handler, CancellationToken cancellationToken)
     {
         var result = await handler.BudgetsAsync(year, month, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     private static async Task<Results<Ok<List<ConsumptionMonth>>, ProblemHttpResult>> Consumptions(int year, QueriesHandler handler, CancellationToken cancellationToken)
     {
         var result = await handler.ConsumptionsAsync(year, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     private static async Task<Results<Ok<List<DashboardLimit>>, ProblemHttpResult>> Limits(int year, int month, QueriesHandler handler, CancellationToken cancellationToken)
     {
         var result = await handler.LimitsAsync(year, month, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     private static async Task<Results<Ok<MissingEntriesResponse>, ProblemHttpResult>> MissingEntries(MissingEntriesHandler handler, CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 }

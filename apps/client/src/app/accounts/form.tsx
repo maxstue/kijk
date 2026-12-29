@@ -13,6 +13,7 @@ import type { AccountFormValues } from '@/app/accounts/schemas';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/shared/components/form';
 import { VisibilitySelect } from '@/shared/components/visibility-select';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
+import { showErrorToast } from '@/shared/utils/error-toast';
 
 interface Props {
   /** Whether the member may create or keep shared accounts (finances:configure). */
@@ -42,18 +43,17 @@ export function AccountForm({ canShare, initialData, onClose, showVisibility }: 
 
   function onSubmit(values: AccountFormValues) {
     const data = { ibanLast4: values.ibanLast4 || null, name: values.name, visibility: values.visibility };
-    const onError = (error: Error) => toast.error(error.name, { description: error.message });
     const onSuccess = () => {
       toast.success(initialData ? 'Account updated' : 'Account created');
       onClose();
     };
 
     if (initialData) {
-      updateMutation.mutate({ data, id: initialData.id }, { onError, onSuccess });
+      updateMutation.mutate({ data, id: initialData.id }, { onError: showErrorToast, onSuccess });
       return;
     }
 
-    createMutation.mutate(data, { onError, onSuccess });
+    createMutation.mutate(data, { onError: showErrorToast, onSuccess });
   }
 
   return (

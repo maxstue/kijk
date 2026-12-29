@@ -66,7 +66,7 @@ public sealed class ImportsEndpoints : IEndpointGroup
     private static async Task<Results<Ok<int>, ProblemHttpResult>> ResetOverrides(Guid id, ResetOverridesHandler handler, CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(id, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     private static async Task<Results<Ok<PageResponse<ImportJobResponse>>, ProblemHttpResult>> List(
@@ -78,13 +78,13 @@ public sealed class ImportsEndpoints : IEndpointGroup
         Guid? accountId = null)
     {
         var result = await handler.ListAsync(query.ToRequest(paging), status, accountId, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     private static async Task<Results<Ok<ImportJobResponse>, ProblemHttpResult>> Details(Guid id, QueriesHandler handler, CancellationToken cancellationToken)
     {
         var result = await handler.DetailsAsync(id, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     private static async Task<Results<Ok<ImportPreviewResponse>, ProblemHttpResult>> FilePreview(
@@ -96,7 +96,7 @@ public sealed class ImportsEndpoints : IEndpointGroup
         CancellationToken cancellationToken)
     {
         var result = await handler.FilePreviewAsync(id, delimiter, encoding, headerRowIndex, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     private static async Task<Results<Ok<ImportCandidatePageResponse>, ProblemHttpResult>> Candidates(
@@ -107,7 +107,7 @@ public sealed class ImportsEndpoints : IEndpointGroup
         CancellationToken cancellationToken)
     {
         var result = await handler.CandidatesAsync(id, query.ToRequest(paging), cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     private static async Task<Results<AcceptedAtRoute<ImportJobResponse>, ProblemHttpResult>> Start(
@@ -141,7 +141,7 @@ public sealed class ImportsEndpoints : IEndpointGroup
         CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(id, candidateId, request, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     private static async Task<Results<Ok<ImportJobResponse>, ProblemHttpResult>> Commit(
@@ -151,19 +151,19 @@ public sealed class ImportsEndpoints : IEndpointGroup
         CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(id, request, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     private static async Task<Results<Ok<ImportJobResponse>, ProblemHttpResult>> Cancel(Guid id, CancelHandler handler, CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(id, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     private static async Task<Results<Ok<AiPreviewResponse>, ProblemHttpResult>> AiDataPreview(Guid id, AiDataPreviewHandler handler, CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(id, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     private static async Task<Results<Accepted<ImportJobResponse>, ProblemHttpResult>> StartCategorization(
@@ -179,7 +179,7 @@ public sealed class ImportsEndpoints : IEndpointGroup
     private static async Task<Results<Ok<ImportSettingsResponse>, ProblemHttpResult>> Settings(SettingsHandler handler, CancellationToken cancellationToken)
     {
         var result = await handler.ReadAsync(cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     private static async Task<Results<Ok<ImportSettingsResponse>, ProblemHttpResult>> UpdateSettings(
@@ -188,6 +188,6 @@ public sealed class ImportsEndpoints : IEndpointGroup
         CancellationToken cancellationToken)
     {
         var result = await handler.UpdateAsync(request, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 }

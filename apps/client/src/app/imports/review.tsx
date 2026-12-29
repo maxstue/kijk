@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { formatImportMonth } from '@/app/imports/helpers';
 import { useImportPending } from '@/app/imports/use-import-pending';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
+import { showErrorToast } from '@/shared/utils/error-toast';
 
 import type { ReviewActionProps } from './review-actions';
 import { ImportReviewContext, type ImportReviewState } from './review-context';
@@ -53,7 +54,7 @@ export function ImportReview({ job, stage, onStageChange, children, query, onQue
     commitMutation.mutate(
       { acceptErrors, includedEdgeMonths },
       {
-        onError: (error) => toast.error(error.name, { description: error.message }),
+        onError: showErrorToast,
         onSuccess: (result) => toast.success(`${result.importedCount} transactions imported`),
       },
     );
@@ -94,7 +95,7 @@ export function ImportReview({ job, stage, onStageChange, children, query, onQue
     onResetOverrides: () =>
       resetMutation.mutate(undefined, {
         onSuccess: (count) => toast.success(`${count} manual overrides reset`),
-        onError: (error) => toast.error(error.name, { description: error.message }),
+        onError: showErrorToast,
       }),
     showAiPreview,
     onAiPreviewChange: setShowAiPreview,

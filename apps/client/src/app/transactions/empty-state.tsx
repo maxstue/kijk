@@ -1,6 +1,7 @@
 import type { TransactionPageQuery } from '@kijk/api/transactions/types';
-import { Card, CardContent } from '@kijk/ui/components/card';
 import { ReceiptText } from 'lucide-react';
+
+import { EmptyState } from '@/shared/components/empty-state';
 
 interface TransactionEmptyStateProps {
   query: TransactionPageQuery;
@@ -16,12 +17,10 @@ export function TransactionEmptyState({ query }: TransactionEmptyStateProps) {
   }
 
   return (
-    <Card className='border-dashed'>
-      <CardContent className='flex flex-col items-center gap-2 py-12 text-center'>
-        <ReceiptText className='text-muted-foreground size-8' />
-        <p className='font-medium'>{query.uncategorized ? 'Everything is categorized' : 'No transactions'}</p>
-        <p className='text-muted-foreground text-sm'>{description}</p>
-      </CardContent>
-    </Card>
+    <EmptyState
+      description={description}
+      icon={ReceiptText}
+      title={query.uncategorized ? 'Everything is categorized' : 'No transactions'}
+    />
   );
 }

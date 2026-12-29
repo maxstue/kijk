@@ -47,7 +47,7 @@ public sealed class MetersEndpoints : IEndpointGroup
     private static async Task<Results<Ok<List<MeterResponse>>, ProblemHttpResult>> List(ListHandler handler, CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     private static async Task<Results<Ok<MeterResponse>, ProblemHttpResult>> Create(
@@ -56,7 +56,7 @@ public sealed class MetersEndpoints : IEndpointGroup
         CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(request, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     private static async Task<Results<Ok<MeterResponse>, ProblemHttpResult>> Update(
@@ -66,6 +66,6 @@ public sealed class MetersEndpoints : IEndpointGroup
         CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(id, request, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 }

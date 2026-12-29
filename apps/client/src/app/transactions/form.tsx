@@ -14,6 +14,7 @@ import type { TransactionFormValues } from '@/app/transactions/schemas';
 import { transactionSchema } from '@/app/transactions/schemas';
 import { Form } from '@/shared/components/form';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
+import { showErrorToast } from '@/shared/utils/error-toast';
 
 import {
   DirectionField,
@@ -46,17 +47,19 @@ export function TransactionForm({ initialData, onClose }: Props) {
   });
 
   function onSubmit(values: TransactionFormValues) {
-    const onError = (error: Error) => toast.error(error.name, { description: error.message });
     const onSuccess = () => {
       toast.success(initialData ? 'Transaction updated' : 'Transaction recorded');
       onClose();
     };
 
     if (initialData) {
-      updateMutation.mutate({ id: initialData.id, transaction: toRequest(values) }, { onError, onSuccess });
+      updateMutation.mutate(
+        { id: initialData.id, transaction: toRequest(values) },
+        { onError: showErrorToast, onSuccess },
+      );
       return;
     }
-    createMutation.mutate(toRequest(values), { onError, onSuccess });
+    createMutation.mutate(toRequest(values), { onError: showErrorToast, onSuccess });
   }
 
   return (

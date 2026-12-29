@@ -20,6 +20,7 @@ import { DeleteConfirmation } from '@/shared/components/delete-confirmation';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
 import { formatCostUnitPrice, formatPeriod } from '@/shared/utils/costs';
+import { showErrorToast } from '@/shared/utils/error-toast';
 import { formatStringToCurrency } from '@/shared/utils/format';
 
 interface Props {
@@ -100,7 +101,7 @@ function CostActions({ cost }: CostActionsProps) {
           title={`Delete the cost of ${label}?`}
           onConfirm={() =>
             mutate(cost.id, {
-              onError: (error) => toast.error(error.name, { description: error.message }),
+              onError: showErrorToast,
               onSuccess: () => {
                 toast.success('Cost deleted');
                 close();

@@ -25,6 +25,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
 import { ValueTypes } from '@/shared/types/domain';
+import { showErrorToast } from '@/shared/utils/error-toast';
 
 interface Props {
   /** Whether a value has the focus at first: the one of `meterId`, or else the first. */
@@ -109,7 +110,7 @@ export function ReadingsForm({ autoFocus, initialDate, meterId, onSaved, resourc
     mutate(
       { date, readings: entered },
       {
-        onError: (error) => toast.error(error.name, { description: error.message }),
+        onError: showErrorToast,
         onSuccess: ({ reachedLimits }) => {
           toast.success(entered.length === 1 ? '1 entry saved' : `${entered.length} entries saved`);
           notifyReachedLimits(reachedLimits);

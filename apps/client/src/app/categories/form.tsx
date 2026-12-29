@@ -14,6 +14,7 @@ import { categorySchema } from '@/app/categories/schemas';
 import type { CategoryFormValues } from '@/app/categories/schemas';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/shared/components/form';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
+import { showErrorToast } from '@/shared/utils/error-toast';
 
 interface Props {
   initialData?: Category;
@@ -38,18 +39,17 @@ export function CategoryForm({ initialData, onClose }: Props) {
 
   function onSubmit(values: CategoryFormValues) {
     const data = { ...values, icon: initialData?.icon ?? customCategoryIcon };
-    const onError = (error: Error) => toast.error(error.name, { description: error.message });
     const onSuccess = () => {
       toast.success(initialData ? 'Category updated' : 'Category created');
       onClose();
     };
 
     if (initialData) {
-      updateMutation.mutate({ data, id: initialData.id }, { onError, onSuccess });
+      updateMutation.mutate({ data, id: initialData.id }, { onError: showErrorToast, onSuccess });
       return;
     }
 
-    createMutation.mutate(data, { onError, onSuccess });
+    createMutation.mutate(data, { onError: showErrorToast, onSuccess });
   }
 
   return (

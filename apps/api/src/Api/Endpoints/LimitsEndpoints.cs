@@ -43,7 +43,7 @@ public sealed class LimitsEndpoints : IEndpointGroup
         Period? period = null)
     {
         var result = await handler.ListAsync(query.ToRequest(paging), resourceId, period, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     private static async Task<Results<Ok<LimitResponse>, ProblemHttpResult>> Details(
@@ -52,7 +52,7 @@ public sealed class LimitsEndpoints : IEndpointGroup
         CancellationToken cancellationToken)
     {
         var result = await handler.DetailsAsync(id, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     private static async Task<Results<CreatedAtRoute<LimitResponse>, ProblemHttpResult>> Create(
@@ -72,7 +72,7 @@ public sealed class LimitsEndpoints : IEndpointGroup
         CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(id, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.NoContent();
+        return result.ToNoContent();
     }
 
     private static async Task<Results<Ok<LimitResponse>, ProblemHttpResult>> Update(
@@ -82,6 +82,6 @@ public sealed class LimitsEndpoints : IEndpointGroup
         CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(id, request, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 }

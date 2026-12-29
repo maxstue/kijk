@@ -8,9 +8,9 @@ import { TableCell, TableRow } from '@kijk/ui/components/table';
 import { useMutation } from '@tanstack/react-query';
 import { cn } from 'cn';
 import { Sparkles } from 'lucide-react';
-import { toast } from 'sonner';
 
 import { useSpaceId } from '@/shared/hooks/use-active-space';
+import { showErrorToast } from '@/shared/utils/error-toast';
 import { formatStringToCurrency } from '@/shared/utils/format';
 
 const uncategorized = 'none';
@@ -33,7 +33,7 @@ export function CandidateRow({ candidate, categories, importId, manualOverrides 
         candidateId: candidate.id,
         importId,
       },
-      { onError: (error) => toast.error(error.name, { description: error.message }) },
+      { onError: showErrorToast },
     );
   }
 

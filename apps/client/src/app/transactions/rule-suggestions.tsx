@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 
 import { useSpaceId } from '@/shared/hooks/use-active-space';
+import { showErrorToast } from '@/shared/utils/error-toast';
 
 const hiddenKey = 'hidden-rule-suggestions';
 const hiddenSchema = z.array(z.string());
@@ -97,7 +98,7 @@ function SuggestionRow({ canRecord, onHide, suggestion }: SuggestionRowProps) {
     categorizeMutation.mutate(
       { correction: { categoryId: suggestion.categoryId, remember: true }, id: suggestion.transactionId },
       {
-        onError: (error) => toast.error(error.name, { description: error.message }),
+        onError: showErrorToast,
         onSuccess: ({ appliedToOthers }) =>
           toast.success(`${suggestion.label} is now ${suggestion.categoryName}`, {
             description: `${Number(appliedToOthers)} more transactions categorized`,

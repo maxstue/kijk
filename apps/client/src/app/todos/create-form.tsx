@@ -13,6 +13,7 @@ import { todoSchema } from '@/app/todos/schemas';
 import { Form } from '@/shared/components/form';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { getToday, toDay } from '@/shared/utils/days';
+import { showErrorToast } from '@/shared/utils/error-toast';
 
 interface Props {
   onClose: () => void;
@@ -30,7 +31,7 @@ export function TodoCreateForm({ onClose }: Props) {
     mutate(
       { ...values, dueOn: toDay(dueOn) },
       {
-        onError: (error) => toast.error(error.name, { description: error.message }),
+        onError: showErrorToast,
         onSuccess: () => {
           toast.success('Todo added');
           onClose();
