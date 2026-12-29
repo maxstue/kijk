@@ -20,6 +20,7 @@ test('shows one row per resource and opens the entries of its meters by room', a
   const row = screen.getByRole('button', { name: /^Water/ });
   await expect.element(row).toMatchTextContent(/2 entries/);
   await expect.element(row).toMatchTextContent(/16 m³/);
+  await expect.element(row).toMatchTextContent(/~0\.53 m³ per day/);
   await expect.element(row).toMatchTextContent(/\+2 vs\. previous month/);
   await expect.element(row).toMatchTextContent(/-4 vs\. November 2025/);
   await expect.element(screen.getByText(/Meter reading 660 m³/)).not.toBeInTheDocument();
@@ -37,7 +38,7 @@ test('expands and collapses all resources and marks those without entries or a p
   const { screen } = await renderMonth();
   const rowOfGas = screen.getByRole('button', { name: /^Gas/ });
   await expect.element(rowOfGas).toMatchTextContent(/No entries this month/);
-  await expect.element(screen.getByRole('button', { name: /^Electricity/ })).not.toMatchTextContent(/vs\./);
+  await expect.element(screen.getByRole('button', { name: /^Electricity/ })).not.toMatchTextContent(/vs\.|per day/);
 
   await screen.getByRole('button', { name: 'Expand all' }).click();
   await expect.element(screen.getByText(/Meter reading 3,507 kWh/)).toBeVisible();
@@ -132,8 +133,9 @@ function stat(
   monthTotal: number,
   previousMonthTotal: number,
   previousYearMonthTotal: number,
+  dailyAverage: number | null = null,
 ): ConsumptionStats {
-  return { resource, monthTotal, previousMonthTotal, previousYearMonthTotal };
+  return { resource, monthTotal, previousMonthTotal, previousYearMonthTotal, dailyAverage };
 }
 
 function seedQueryClient(client: QueryClient) {
@@ -150,6 +152,6 @@ function seedQueryClient(client: QueryClient) {
   client.setQueryData(queryKeys.costs.all('space'), []);
   client.setQueryData(queryKeys.limits.list('space'), listPage([]));
   client.setQueryData(queryKeys.consumptions.stats('space', '2026', 'november'), {
-    stats: [stat(water, 16, 14, 20), stat(electricity, 8, 0, 0), stat(gas, 0, 30, 0)],
+    stats: [stat(water, 16, 14, 20, 0.53), stat(electricity, 8, 0, 0), stat(gas, 0, 30, 0)],
   });
 }

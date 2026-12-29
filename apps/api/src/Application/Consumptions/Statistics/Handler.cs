@@ -1,5 +1,6 @@
 using Kijk.Application.Consumptions.Shared;
 using Kijk.Application.Shared.Persistence;
+using Kijk.Domain.Services;
 using Kijk.Shared;
 
 namespace Kijk.Application.Consumptions.Statistics;
@@ -45,9 +46,21 @@ public class StatisticsHandler(IAppDbContext dbContext, CurrentUser currentUser)
                 new ConsumptionStatsResourceResponse(group.Key.ResourceId, group.Key.Name, group.Key.Symbol, group.Key.Color, group.Key.Icon),
                 group.Sum(item => item.Date >= selected && item.Date < next ? item.CalculatedConsumption : 0m),
                 group.Sum(item => item.Date >= previous && item.Date < selected ? item.CalculatedConsumption : 0m),
-                group.Sum(item => item.Date < afterLastYear ? item.CalculatedConsumption : 0m)))
+                group.Sum(item => item.Date < afterLastYear ? item.CalculatedConsumption : 0m),
+                null))
             .ToListAsync(cancellationToken);
 
-        return new GetStatsConsumptionsResponseWrapper(stats);
+        // The days of an average start at the entry before the month, which can be of any age.
+        var metersOfMonth = dbContext.Consumptions
+            .Where(item => item.SpaceId == currentUser.ActiveSpaceId && item.Date >= selected && item.Date < next)
+            .Select(item => item.MeterId);
+        var timelines = (await dbContext.Consumptions
+            .AsNoTracking()
+            .Where(item => item.SpaceId == currentUser.ActiveSpaceId && item.Date < next && metersOfMonth.Contains(item.MeterId))
+            .ToListAsync(cancellationToken))
+            .ToLookup(item => item.ResourceId);
+
+        return new GetStatsConsumptionsResponseWrapper(
+            [.. stats.Select(item => item with { DailyAverage = DailyAverage.Calculate(timelines[item.Resource.Id], selected) })]);
     }
 }

@@ -25,13 +25,14 @@ export function BudgetChart({ categories }: BudgetChartProps) {
     },
   ]);
 
+  const colors = { Budget: 'var(--muted-foreground)', Spent: 'var(--primary)' };
   const definition = defineChart({
     marks: [barY(data, { x: 'name', y: 'value', z: 'series', color: 'series', layout: group(), radius: 4 })],
     scales: {
       x: { scale: () => scaleBand<string>().padding(0.2), axis: { line: false, ticks: { size: 0, padding: 8 } } },
       y: { scale: scaleLinear, nice: true, grid: true, axis: { line: false, ticks: { size: 0 } } },
     },
-    color: { domain: ['Budget', 'Spent'], range: ['var(--muted-foreground)', 'var(--primary)'] },
+    color: { domain: Object.keys(colors), range: Object.values(colors) },
     theme: chartTheme,
     focus: 'group-x',
     tooltip: {
@@ -40,5 +41,17 @@ export function BudgetChart({ categories }: BudgetChartProps) {
     },
   });
 
-  return <Chart ariaLabel='Budget and spending per category' definition={definition} height={288} />;
+  return (
+    <div className='flex min-w-0 flex-col gap-4'>
+      <ul aria-label='Legend' className='text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 text-xs'>
+        {Object.entries(colors).map(([label, color]) => (
+          <li key={label} className='flex items-center gap-2'>
+            <span aria-hidden className='size-2 shrink-0 rounded-xs' style={{ backgroundColor: color }} />
+            {label}
+          </li>
+        ))}
+      </ul>
+      <Chart ariaLabel='Budget and spending per category' definition={definition} height={288} />
+    </div>
+  );
 }

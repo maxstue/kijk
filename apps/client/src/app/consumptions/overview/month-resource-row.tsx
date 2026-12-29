@@ -9,7 +9,7 @@ import { ReadingsDialogButton } from '@/app/consumptions/readings/dialog-button'
 import { ResourceIcon } from '@/shared/components/resource-icon';
 import type { Consumption, ConsumptionStats } from '@/shared/types/domain';
 import { formatCostUnitPrice } from '@/shared/utils/costs';
-import { formatStringToCurrency } from '@/shared/utils/format';
+import { formatAverage, formatStringToCurrency } from '@/shared/utils/format';
 
 interface Props {
   /** Date a new entry starts with. */
@@ -60,6 +60,11 @@ export function MonthResourceRow({
               <span className='block font-medium'>
                 {hasEntries ? `${Number(stats.monthTotal).toLocaleString()} ${resource.unit}` : '–'}
               </span>
+              {stats.dailyAverage == null ? null : (
+                <span className='block text-xs' title='Average since the last entry before the month'>
+                  {formatAverage(Number(stats.dailyAverage))} {resource.unit} per day
+                </span>
+              )}
               {monthCost ? (
                 <span className='block text-xs'>
                   {[formatStringToCurrency(monthCost.amount), formatCostUnitPrice(monthCost)]

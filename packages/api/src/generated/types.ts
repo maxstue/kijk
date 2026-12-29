@@ -574,7 +574,8 @@ export type ConsumptionMeterResponse = {
 /**
  * Monthly consumption and the final effective meter reading; the reading is null until an absolute baseline exists and
  * when several meters have entries in the year. Descriptions are the distinct ones of the entries in chronological
- * order.
+ * order. DailyAverage is the consumption per day since the entries before the month and null when that period is
+ * unknown.
  */
 export type ConsumptionMonth = {
   /** Format: `int32` */
@@ -589,6 +590,8 @@ export type ConsumptionMonth = {
   /** Format: `double` */
   meterReading: (number | string) | null;
   descriptions: string[];
+  /** Format: `double` */
+  dailyAverage: (number | string) | null;
 };
 
 export type ConsumptionValueType = 'Absolute' | 'Relative';
@@ -749,6 +752,12 @@ export type ConsumptionStatsResponse = {
    * Format: `double`
    */
   previousYearMonthTotal: number | string;
+  /**
+   * Average consumption per day since the entries before the selected month, or `null` when that period is unknown.
+   *
+   * Format: `double`
+   */
+  dailyAverage: (number | string) | null;
 };
 
 /** What the space paid for a resource in one or more whole months. */

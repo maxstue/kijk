@@ -5,19 +5,25 @@ import { tooltip } from '@tanstack/charts/tooltip';
 import { curveMonotoneX } from 'd3-shape';
 
 import { months } from './constants';
+import { getShownValue } from './helpers';
 import { type AnnualChartProps } from './types';
 
 interface AnnualChartDefinitionOptions extends AnnualChartProps {
   now: Date;
 }
 const curve = d3Curve(curveMonotoneX);
-export function createAnnualChartDefinition({ series, year, month, unit, now }: AnnualChartDefinitionOptions) {
+export function createAnnualChartDefinition({
+  series,
+  year,
+  month,
+  unit,
+  formatValue,
+  now,
+}: AnnualChartDefinitionOptions) {
   const data = series.flatMap((group) => {
     return months.flatMap((_, index) => {
-      const future =
-        !group.isReference && (year > now.getFullYear() || (year === now.getFullYear() && index > now.getMonth()));
-      const value = group.values[index];
-      if (future || value == null) {
+      const value = getShownValue(group, year, index, now);
+      if (value === null) {
         return [];
       }
       return [
@@ -63,7 +69,16 @@ export function createAnnualChartDefinition({ series, year, month, unit, now }: 
           ...(group.isReference && { strokeDasharray: '4 4' }),
           curve,
         });
-        const dots = dot(isolated, { x: 'month', y: 'value', color: 'series', r: 3 });
+        // Hollow, because a filled dot marks a month with a description.
+        const dots = dot(isolated, {
+          x: 'month',
+          y: 'value',
+          color: 'series',
+          r: 3,
+          fill: 'var(--card)',
+          stroke: group.color,
+          strokeWidth: 1.5,
+        });
         if (group.isReference) {
           return [line, dots];
         }
@@ -116,14 +131,14 @@ export function createAnnualChartDefinition({ series, year, month, unit, now }: 
     tooltip: {
       use: tooltip,
       content: (points) => ({
-        title: points[0] ? `${months[points[0].datum.month - 1]} ${year}` : undefined,
+        title: points[0] ? months[points[0].datum.month - 1] : undefined,
         rows: points
           .filter(
             (point, index, items) => items.findIndex((candidate) => candidate.datum.id === point.datum.id) === index,
           )
           .map((point) => ({
             label: point.datum.series,
-            value: `${point.datum.value.toLocaleString()} ${unit}`,
+            value: `${formatValue(point.datum.value)} ${unit}`,
             color: point.datum.color,
           })),
       }),

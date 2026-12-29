@@ -280,6 +280,7 @@ export const handlers = [
       unit: 'kWh',
       value: index === 0 ? 0 : consumptionBase + index + year - 2025,
       meterReading: 1000 + index * 10 + (personal ? 1000 : 0),
+      dailyAverage: index === 0 ? null : (consumptionBase + index + year - 2025) / 30,
       descriptions: [],
     }));
     if (dashboardScenario.sparseReadings) {
@@ -314,6 +315,7 @@ export const handlers = [
               unit: 'm³',
               value: 7,
               meterReading: null,
+              dailyAverage: null,
             },
           ]
         : readings,

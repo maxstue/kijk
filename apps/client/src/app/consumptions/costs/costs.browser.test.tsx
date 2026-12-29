@@ -203,6 +203,7 @@ function renderPage(search: string, costs: Cost[], permissions: string[] = [Spac
           monthTotal: 210,
           previousMonthTotal: 0,
           previousYearMonthTotal: 0,
+          dailyAverage: null,
         })),
       });
       client.setQueryData(queryKeys.consumptions.years('space'), { years: [2026, 2025] });
