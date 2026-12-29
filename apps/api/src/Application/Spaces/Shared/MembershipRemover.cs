@@ -13,20 +13,8 @@ namespace Kijk.Application.Spaces.Shared;
 public sealed class MembershipRemover(IAppDbContext dbContext, TimeProvider timeProvider)
 {
     /// <summary>
-    /// Locks the space row until the surrounding transaction ends, so membership checks and changes in the space run
-    /// one after another. Call inside a transaction; lock several spaces in ascending id order.
-    /// </summary>
-    /// <param name="spaceId">The space.</param>
-    /// <param name="cancellationToken">A token to cancel the operation.</param>
-    /// <returns>The locked space, or <see langword="null" /> when it does not exist.</returns>
-    public Task<Space?> LockSpaceAsync(Guid spaceId, CancellationToken cancellationToken) =>
-        dbContext.Spaces
-            .FromSqlInterpolated($"SELECT * FROM spaces WHERE id = {spaceId} FOR UPDATE")
-            .SingleOrDefaultAsync(cancellationToken);
-
-    /// <summary>
     /// Returns whether the member is the space's only administrator. Administrators are the members who may delete
-    /// the space. Call after <see cref="LockSpaceAsync" /> so the answer stays true until the transaction ends.
+    /// the space. Call after <see cref="SpaceLock.LockSpaceAsync" /> so the answer stays true until the transaction ends.
     /// </summary>
     /// <param name="spaceId">The space.</param>
     /// <param name="userId">The member.</param>
@@ -43,7 +31,7 @@ public sealed class MembershipRemover(IAppDbContext dbContext, TimeProvider time
     /// Removes the member and their private data from a shared space that keeps at least one other member. If no
     /// administrator would remain, the longest-standing other member becomes one; leaving and removing reject that
     /// case beforehand, so only the account deletion relies on it. Call inside a transaction after
-    /// <see cref="LockSpaceAsync" />.
+    /// <see cref="SpaceLock.LockSpaceAsync" />.
     /// </summary>
     /// <param name="spaceId">The shared space.</param>
     /// <param name="userId">The member who goes.</param>

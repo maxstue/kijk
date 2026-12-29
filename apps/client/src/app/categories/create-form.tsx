@@ -5,10 +5,11 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { customCategoryIcon } from '@/app/categories/constants';
-import { ColorField, KindField, NameField, SubmitButton } from '@/app/categories/form-fields';
-import type { CategoryFormValues } from '@/app/categories/schemas';
-import { categorySchema } from '@/app/categories/schemas';
+import { ColorField, KindField, NameField } from '@/app/categories/form-fields';
+import type { CreateCategoryValues } from '@/app/categories/schemas';
+import { createCategorySchema } from '@/app/categories/schemas';
 import { Form } from '@/shared/components/form';
+import { SubmitButton } from '@/shared/components/submit-button';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { showErrorToast } from '@/shared/utils/error-toast';
 
@@ -19,12 +20,12 @@ interface Props {
 /** Form to add a custom category; it belongs into a dialog. */
 export function CategoryCreateForm({ onClose }: Props) {
   const { isPending, mutate } = useMutation(categoriesOptions.createMutationOptions(useSpaceId()));
-  const form = useForm<CategoryFormValues>({
+  const form = useForm<CreateCategoryValues>({
     defaultValues: { color: '#64748b', kind: 'Expense', name: '' },
-    resolver: zodResolver(categorySchema),
+    resolver: zodResolver(createCategorySchema),
   });
 
-  function onSubmit(values: CategoryFormValues) {
+  function onSubmit(values: CreateCategoryValues) {
     mutate(
       { ...values, icon: customCategoryIcon },
       {
@@ -43,7 +44,7 @@ export function CategoryCreateForm({ onClose }: Props) {
         <NameField />
         <KindField />
         <ColorField />
-        <SubmitButton isPending={isPending} label='Add' />
+        <SubmitButton className='mt-6' isPending={isPending} label='Add' />
       </form>
     </Form>
   );

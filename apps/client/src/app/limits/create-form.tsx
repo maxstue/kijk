@@ -12,11 +12,11 @@ import {
   NameField,
   PeriodField,
   ResourceField,
-  SubmitButton,
+  LimitSubmitButton,
 } from '@/app/limits/form-fields';
 import { getRoomLimits } from '@/app/limits/helpers';
-import type { LimitFormValues } from '@/app/limits/schemas';
-import { limitSchema } from '@/app/limits/schemas';
+import type { CreateLimitValues } from '@/app/limits/schemas';
+import { createLimitSchema } from '@/app/limits/schemas';
 import { Form } from '@/shared/components/form';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { showErrorToast } from '@/shared/utils/error-toast';
@@ -25,7 +25,7 @@ interface Props {
   onClose: () => void;
 }
 
-const defaultValues: LimitFormValues = {
+const defaultValues: CreateLimitValues = {
   active: true,
   description: '',
   limit: Number.NaN,
@@ -40,9 +40,9 @@ export function LimitCreateForm({ onClose }: Props) {
   const spaceId = useSpaceId();
   const { data: meters } = useSuspenseQuery(metersOptions.listQueryOptions(spaceId));
   const { isPending, mutate } = useMutation(limitsOptions.createMutationOptions(spaceId));
-  const form = useForm<LimitFormValues>({ defaultValues, resolver: zodResolver(limitSchema) });
+  const form = useForm<CreateLimitValues>({ defaultValues, resolver: zodResolver(createLimitSchema) });
 
-  function onSubmit({ rooms, ...values }: LimitFormValues) {
+  function onSubmit({ rooms, ...values }: CreateLimitValues) {
     mutate(
       { ...values, rooms: getRoomLimits(rooms) },
       {
@@ -66,7 +66,7 @@ export function LimitCreateForm({ onClose }: Props) {
         <AmountFields />
         <DescriptionField />
         <ActiveField />
-        <SubmitButton isPending={isPending} label='Create limit' />
+        <LimitSubmitButton isPending={isPending} label='Create limit' />
       </form>
     </Form>
   );

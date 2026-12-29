@@ -26,7 +26,7 @@ export function useTodoActions() {
     try {
       await reopenMutation.mutateAsync({ completionId, id });
     } catch (error) {
-      showError(error);
+      showErrorToast(error);
     }
   }
 
@@ -35,7 +35,7 @@ export function useTodoActions() {
       const completion = await completeMutation.mutateAsync({ completion: { dueOn, today: getToday() }, id });
       showUndo(`Done: ${name}`, id, completion);
     } catch (error) {
-      showError(error);
+      showErrorToast(error);
     }
   }
 
@@ -44,7 +44,7 @@ export function useTodoActions() {
       const completion = await skipMutation.mutateAsync({ id, skip: { dueOn, today: getToday() } });
       showUndo(`Skipped: ${name}`, id, completion);
     } catch (error) {
-      showError(error);
+      showErrorToast(error);
     }
   }
 
@@ -56,10 +56,4 @@ export function useTodoActions() {
   }
 
   return { complete, reopen, skip };
-}
-
-function showError(error: unknown) {
-  if (error instanceof Error) {
-    showErrorToast(error);
-  }
 }

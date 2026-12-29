@@ -13,13 +13,13 @@ import {
   DirectionField,
   PendingField,
   PurposeField,
-  SubmitButton,
   TransferField,
 } from '@/app/transactions/form-fields';
-import { getCreateDefaultValues, toRequest } from '@/app/transactions/helpers';
-import type { TransactionFormValues } from '@/app/transactions/schemas';
-import { transactionSchema } from '@/app/transactions/schemas';
+import { getCreateDefaultValues, toCreateRequest } from '@/app/transactions/helpers';
+import type { CreateTransactionValues } from '@/app/transactions/schemas';
+import { createTransactionSchema } from '@/app/transactions/schemas';
 import { Form } from '@/shared/components/form';
+import { SubmitButton } from '@/shared/components/submit-button';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { showErrorToast } from '@/shared/utils/error-toast';
 
@@ -30,13 +30,13 @@ interface Props {
 /** Form to record a transaction; it belongs into a dialog. */
 export function TransactionCreateForm({ onClose }: Props) {
   const { isPending, mutate } = useMutation(transactionsOptions.recordMutationOptions(useSpaceId()));
-  const form = useForm<TransactionFormValues>({
+  const form = useForm<CreateTransactionValues>({
     defaultValues: getCreateDefaultValues(),
-    resolver: zodResolver(transactionSchema),
+    resolver: zodResolver(createTransactionSchema),
   });
 
-  function onSubmit(values: TransactionFormValues) {
-    mutate(toRequest(values), {
+  function onSubmit(values: CreateTransactionValues) {
+    mutate(toCreateRequest(values), {
       onError: showErrorToast,
       onSuccess: () => {
         toast.success('Transaction recorded');
@@ -61,7 +61,7 @@ export function TransactionCreateForm({ onClose }: Props) {
         </div>
         <PendingField />
         <TransferField />
-        <SubmitButton isPending={isPending} label='Record transaction' />
+        <SubmitButton className='mt-2' isPending={isPending} label='Record transaction' />
       </form>
     </Form>
   );

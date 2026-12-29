@@ -2592,6 +2592,12 @@ export type UpdateTodoRequest = {
   /** What is to be done. */
   name: string;
   /**
+   * The next date that the user saw, so that nobody opens a date again that someone else has done meanwhile.
+   *
+   * Format: `date`
+   */
+  currentDueOn: string;
+  /**
    * The next date.
    *
    * Format: `date`

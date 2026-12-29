@@ -20,7 +20,7 @@ public sealed class LeaveHandler(IAppDbContext dbContext, CurrentUser currentUse
     public async Task<Result<bool>> HandleAsync(Guid spaceId, CancellationToken cancellationToken)
     {
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
-        var space = await membershipRemover.LockSpaceAsync(spaceId, cancellationToken);
+        var space = await dbContext.LockSpaceAsync(spaceId, cancellationToken);
         if (space is null || !await dbContext.UserSpaces.AnyAsync(link => link.SpaceId == spaceId && link.UserId == currentUser.Id, cancellationToken))
         {
             return Error.NotFound("Space could not be found");

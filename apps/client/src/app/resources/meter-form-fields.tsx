@@ -1,5 +1,3 @@
-import { Button } from '@kijk/ui/components/button';
-import { SpinnerIcon } from '@kijk/ui/components/icons';
 import { Input } from '@kijk/ui/components/input';
 import { useFormContext } from 'react-hook-form';
 
@@ -43,19 +41,5 @@ export function MeterRoomField() {
         </FormItem>
       )}
     />
-  );
-}
-
-interface MeterSubmitButtonProps {
-  isPending: boolean;
-  label: string;
-}
-
-/** Submits the form. */
-export function MeterSubmitButton({ isPending, label }: MeterSubmitButtonProps) {
-  return (
-    <Button disabled={isPending} type='submit'>
-      {isPending ? <SpinnerIcon className='size-5 animate-spin' /> : label}
-    </Button>
   );
 }

@@ -5,6 +5,7 @@ import { Input } from '@kijk/ui/components/input';
 import { useFormContext } from 'react-hook-form';
 
 import type { TodoFormValues } from '@/app/todos/schemas';
+import { nameMaxLength } from '@/app/todos/schemas';
 import { DatePicker } from '@/shared/components/date-picker';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/shared/components/form';
 
@@ -19,7 +20,7 @@ export function NameField() {
         <FormItem>
           <FormLabel>Todo</FormLabel>
           <FormControl>
-            <Input maxLength={100} placeholder='Clean the bathroom' {...field} />
+            <Input maxLength={nameMaxLength} placeholder='Clean the bathroom' {...field} />
           </FormControl>
           <FormMessage />
         </FormItem>

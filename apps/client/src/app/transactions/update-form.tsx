@@ -17,13 +17,13 @@ import {
   DirectionField,
   PendingField,
   PurposeField,
-  SubmitButton,
   TransferField,
 } from '@/app/transactions/form-fields';
-import { toFormValues, toRequest } from '@/app/transactions/helpers';
-import type { TransactionFormValues } from '@/app/transactions/schemas';
-import { transactionSchema } from '@/app/transactions/schemas';
+import { toFormValues, toUpdateRequest } from '@/app/transactions/helpers';
+import type { UpdateTransactionValues } from '@/app/transactions/schemas';
+import { updateTransactionSchema } from '@/app/transactions/schemas';
 import { Form } from '@/shared/components/form';
+import { SubmitButton } from '@/shared/components/submit-button';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { showErrorToast } from '@/shared/utils/error-toast';
 
@@ -38,14 +38,14 @@ export function TransactionUpdateForm({ onClose, transaction }: Props) {
   const { mutate } = useMutation(transactionsOptions.updateMutationOptions(spaceId));
   // Includes deleting, so a transaction is never saved and deleted at the same time.
   const isPending = useIsMutating({ mutationKey: queryKeys.transactions.mutations(spaceId) }) > 0;
-  const form = useForm<TransactionFormValues>({
+  const form = useForm<UpdateTransactionValues>({
     defaultValues: toFormValues(transaction),
-    resolver: zodResolver(transactionSchema),
+    resolver: zodResolver(updateTransactionSchema),
   });
 
-  function onSubmit(values: TransactionFormValues) {
+  function onSubmit(values: UpdateTransactionValues) {
     mutate(
-      { id: transaction.id, transaction: toRequest(values) },
+      { id: transaction.id, transaction: toUpdateRequest(values) },
       {
         onError: showErrorToast,
         onSuccess: () => {
@@ -72,7 +72,12 @@ export function TransactionUpdateForm({ onClose, transaction }: Props) {
         </div>
         <PendingField />
         <TransferField />
-        <SubmitButton disabled={!form.formState.isDirty} isPending={isPending} label='Update transaction' />
+        <SubmitButton
+          className='mt-2'
+          disabled={!form.formState.isDirty}
+          isPending={isPending}
+          label='Update transaction'
+        />
       </form>
       <DeleteTransactionDialog transaction={transaction}>
         <Button disabled={isPending} variant='destructive'>

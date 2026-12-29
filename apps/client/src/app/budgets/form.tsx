@@ -1,8 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as budgetsOptions from '@kijk/api/budgets/options';
 import { SpacePermissions } from '@kijk/api/spaces/permissions';
-import { Button } from '@kijk/ui/components/button';
-import { SpinnerIcon } from '@kijk/ui/components/icons';
 import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -20,6 +18,7 @@ import {
   FormMessage,
 } from '@/shared/components/form';
 import { FormSwitchItem } from '@/shared/components/form-switch-item';
+import { SubmitButton } from '@/shared/components/submit-button';
 import { type Visibility, VisibilitySelect } from '@/shared/components/visibility-select';
 import { useActiveSpace, useSpaceId } from '@/shared/hooks/use-active-space';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
@@ -116,9 +115,7 @@ export function BudgetForm({ categoryId, initialAmount, initialVisibility, month
             />
           )}
         />
-        <Button className='mt-2' disabled={saveMutation.isPending} type='submit'>
-          {saveMutation.isPending ? <SpinnerIcon className='size-5 animate-spin' /> : 'Save budget'}
-        </Button>
+        <SubmitButton className='mt-2' isPending={saveMutation.isPending} label='Save budget' />
       </form>
     </Form>
   );

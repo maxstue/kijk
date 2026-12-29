@@ -42,6 +42,18 @@ test('adds the bill of the shown month', async () => {
   ]);
 });
 
+test('asks for the resource when the year shows all of them', async () => {
+  worker.use(http.get(url, () => HttpResponse.json([])));
+  const { screen } = await renderPage('view=year&year=2026', []);
+
+  await screen.getByRole('button', { name: 'Add cost' }).click();
+  await screen.getByRole('button', { name: 'Save cost' }).click();
+
+  await expect
+    .element(screen.getByRole('dialog').getByRole('paragraph').filter({ hasText: 'Select a resource' }))
+    .toBeVisible();
+});
+
 test('points a month to the longer bill it belongs to', async () => {
   const { screen } = await renderPage('view=month&month=november&year=2026', [
     cost(power, '2026-01', '2026-12', 750, 2500),

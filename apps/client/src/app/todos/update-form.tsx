@@ -3,14 +3,15 @@ import * as todosOptions from '@kijk/api/todos/options';
 import type { Todo } from '@kijk/api/todos/types';
 import { useMutation } from '@tanstack/react-query';
 import { parseISO } from 'date-fns';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { DateField, FormButtons, NameField } from '@/app/todos/form-fields';
 import { PeopleField } from '@/app/todos/people-field';
 import { RepeatField } from '@/app/todos/repeat-field';
-import type { TodoFormValues } from '@/app/todos/schemas';
-import { todoSchema } from '@/app/todos/schemas';
+import type { UpdateTodoValues } from '@/app/todos/schemas';
+import { updateTodoSchema } from '@/app/todos/schemas';
 import { Form } from '@/shared/components/form';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { getToday, toDay } from '@/shared/utils/days';
@@ -24,11 +25,13 @@ interface Props {
 /** Form to change a todo; it belongs into a dialog. */
 export function TodoUpdateForm({ onClose, todo }: Props) {
   const { isPending, mutate } = useMutation(todosOptions.updateMutationOptions(useSpaceId()));
-  const form = useForm<TodoFormValues>({ defaultValues: getDefaultValues(todo), resolver: zodResolver(todoSchema) });
+  // What the user saw when they opened the form, even if the todo is loaded again meanwhile.
+  const [defaultValues] = useState(() => getDefaultValues(todo));
+  const form = useForm<UpdateTodoValues>({ defaultValues, resolver: zodResolver(updateTodoSchema) });
 
-  function onSubmit({ dueOn, ...values }: TodoFormValues) {
+  function onSubmit({ dueOn, ...values }: UpdateTodoValues) {
     mutate(
-      { id: todo.id, todo: { ...values, dueOn: toDay(dueOn) } },
+      { id: todo.id, todo: { ...values, currentDueOn: toDay(defaultValues.dueOn), dueOn: toDay(dueOn) } },
       {
         onError: showErrorToast,
         onSuccess: () => {
@@ -61,7 +64,7 @@ function getTurns({ assignees, nextPerson }: Todo) {
   return [...ids.slice(next), ...ids.slice(0, next)];
 }
 
-function getDefaultValues({ assignees, dueOn, name, repeat }: Todo): TodoFormValues {
+function getDefaultValues({ assignees, dueOn, name, repeat }: Todo): UpdateTodoValues {
   return {
     assigneeIds: assignees.map(({ id }) => id),
     dueOn: parseISO(dueOn ?? getToday()),

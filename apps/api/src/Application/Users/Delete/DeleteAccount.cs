@@ -64,7 +64,7 @@ public sealed class AccountEraser(
             .ToListAsync(cancellationToken);
         foreach (var spaceId in sharedSpaceIds)
         {
-            await membershipRemover.LockSpaceAsync(spaceId, cancellationToken);
+            await dbContext.LockSpaceAsync(spaceId, cancellationToken);
         }
 
         var memberships = await dbContext.UserSpaces

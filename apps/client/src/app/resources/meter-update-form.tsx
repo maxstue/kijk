@@ -4,10 +4,11 @@ import { Button } from '@kijk/ui/components/button';
 import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 
-import { MeterNameField, MeterRoomField, MeterSubmitButton } from '@/app/resources/meter-form-fields';
-import type { MeterFormValues } from '@/app/resources/schemas';
-import { meterSchema } from '@/app/resources/schemas';
+import { MeterNameField, MeterRoomField } from '@/app/resources/meter-form-fields';
+import type { UpdateMeterValues } from '@/app/resources/schemas';
+import { updateMeterSchema } from '@/app/resources/schemas';
 import { Form } from '@/shared/components/form';
+import { SubmitButton } from '@/shared/components/submit-button';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import type { Meter } from '@/shared/types/domain';
 import { showErrorToast } from '@/shared/utils/error-toast';
@@ -20,12 +21,12 @@ interface Props {
 /** Form to rename a meter or move it to another room. */
 export function MeterUpdateForm({ meter, onClose }: Props) {
   const { isPending, mutate } = useMutation(metersOptions.updateMutationOptions(useSpaceId()));
-  const form = useForm<MeterFormValues>({
+  const form = useForm<UpdateMeterValues>({
     defaultValues: { name: meter.name ?? '', room: meter.room ?? '' },
-    resolver: zodResolver(meterSchema),
+    resolver: zodResolver(updateMeterSchema),
   });
 
-  function onSubmit(values: MeterFormValues) {
+  function onSubmit(values: UpdateMeterValues) {
     mutate(
       { id: meter.id, meter: { ...values, isArchived: meter.isArchived } },
       { onError: showErrorToast, onSuccess: onClose },
@@ -41,7 +42,7 @@ export function MeterUpdateForm({ meter, onClose }: Props) {
           <Button type='button' variant='ghost' onClick={onClose}>
             Cancel
           </Button>
-          <MeterSubmitButton isPending={isPending} label='Save' />
+          <SubmitButton isPending={isPending} label='Save' />
         </div>
       </form>
     </Form>

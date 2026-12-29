@@ -5,7 +5,7 @@ import { useFormContext } from 'react-hook-form';
 
 import { formatRepeat } from '@/app/todos/helpers';
 import type { TodoFormValues } from '@/app/todos/schemas';
-import { repeatUnits } from '@/app/todos/schemas';
+import { maxInterval, repeatUnits } from '@/app/todos/schemas';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/shared/components/form';
 
 const presets = [
@@ -86,7 +86,7 @@ function CustomRepeat() {
               <Input
                 {...field}
                 inputMode='numeric'
-                max={99}
+                max={maxInterval}
                 min={1}
                 type='number'
                 value={Number.isNaN(value) ? '' : value}

@@ -22,9 +22,10 @@ public sealed class UpdateHandler(IAppDbContext dbContext, TodoStore store)
         }
 
         await using var transaction = started.Value;
-        if (await store.FindAsync(id, cancellationToken) is not { } todo)
+        var found = await store.FindWithDateAsync(id, request.CurrentDueOn, cancellationToken);
+        if (found.IsError)
         {
-            return Error.NotFound("Todo could not be found");
+            return found.Error;
         }
 
         if (!await store.AreMembersAsync(request.AssigneeIds, cancellationToken))
@@ -32,7 +33,7 @@ public sealed class UpdateHandler(IAppDbContext dbContext, TodoStore store)
             return Error.Validation("Only members of the space can be assigned");
         }
 
-        todo.Update(new TodoSettings(request.Name.Trim(), request.DueOn, request.Repeat?.Interval, request.Repeat?.Unit, request.AssigneeIds));
+        found.Value.Update(new TodoSettings(request.Name.Trim(), request.DueOn, request.Repeat?.Interval, request.Repeat?.Unit, request.AssigneeIds));
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return true;

@@ -1,7 +1,5 @@
 import * as accountsOptions from '@kijk/api/accounts/options';
 import * as categoriesOptions from '@kijk/api/categories/options';
-import { Button } from '@kijk/ui/components/button';
-import { SpinnerIcon } from '@kijk/ui/components/icons';
 import { Input } from '@kijk/ui/components/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@kijk/ui/components/select';
 import { ToggleGroup, ToggleGroupItem } from '@kijk/ui/components/toggle-group';
@@ -247,20 +245,5 @@ export function PurposeField() {
         </FormItem>
       )}
     />
-  );
-}
-
-interface SubmitButtonProps {
-  disabled?: boolean;
-  isPending: boolean;
-  label: string;
-}
-
-/** Submits the form. */
-export function SubmitButton({ disabled, isPending, label }: SubmitButtonProps) {
-  return (
-    <Button className='mt-2' disabled={disabled || isPending} type='submit'>
-      {isPending ? <SpinnerIcon className='size-5 animate-spin' /> : label}
-    </Button>
   );
 }

@@ -13477,6 +13477,7 @@
       "UpdateTodoRequest": {
         "required": [
           "name",
+          "currentDueOn",
           "dueOn",
           "repeat",
           "assigneeIds"
@@ -13486,6 +13487,11 @@
           "name": {
             "type": "string",
             "description": "What is to be done."
+          },
+          "currentDueOn": {
+            "type": "string",
+            "description": "The next date that the user saw, so that nobody opens a date again that someone else has done meanwhile.",
+            "format": "date"
           },
           "dueOn": {
             "type": "string",

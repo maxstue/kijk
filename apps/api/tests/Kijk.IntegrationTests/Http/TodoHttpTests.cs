@@ -123,7 +123,7 @@ public class TodoHttpTests
         foreach (var request in invalid)
         {
             await AssertStatusAsync(HttpStatusCode.BadRequest, host.Client.PostAsJsonAsync(url, request, Json));
-            var update = new UpdateTodoRequest(request.Name, request.DueOn, request.Repeat, request.AssigneeIds);
+            var update = new UpdateTodoRequest(request.Name, Today, request.DueOn, request.Repeat, request.AssigneeIds);
             await AssertStatusAsync(HttpStatusCode.BadRequest, host.Client.PutAsJsonAsync($"{url}/{todo.Id}", update, Json));
         }
 
@@ -131,7 +131,7 @@ public class TodoHttpTests
         await AssertStatusAsync(HttpStatusCode.BadRequest, host.Client.GetAsync($"{url}/plan?start={Today:O}&end={Today.AddDays(42):O}&today={Today:O}"));
         await AssertStatusAsync(HttpStatusCode.OK, host.Client.GetAsync($"{url}/plan?start={Today:O}&end={Today.AddDays(41):O}&today={Today:O}"));
 
-        await AssertStatusAsync(HttpStatusCode.NoContent, host.Client.PutAsJsonAsync($"{url}/{todo.Id}", new UpdateTodoRequest("Clean kitchen", Today.AddDays(1), null, [seed.OtherId]), Json));
+        await AssertStatusAsync(HttpStatusCode.NoContent, host.Client.PutAsJsonAsync($"{url}/{todo.Id}", new UpdateTodoRequest("Clean kitchen", Today, Today.AddDays(1), null, [seed.OtherId]), Json));
         var updated = await DetailsAsync(host.Client, url, todo.Id);
         await Assert.That(updated is { Name: "Clean kitchen", Repeat: null, NextPerson.Name: "Other" }).IsTrue();
         await Assert.That(await ListAsync(host.Client, url, seed.ActorId)).IsEmpty();
@@ -139,7 +139,7 @@ public class TodoHttpTests
         using var stranger = host.CreateClient("stranger-auth");
         var strangerUrl = $"/api/spaces/{seed.StrangerSpaceId}/todos";
         await AssertStatusAsync(HttpStatusCode.NotFound, stranger.GetAsync($"{strangerUrl}/{todo.Id}?today={Today:O}"));
-        await AssertStatusAsync(HttpStatusCode.NotFound, stranger.PutAsJsonAsync($"{strangerUrl}/{todo.Id}", new UpdateTodoRequest("Taken", Today, null, []), Json));
+        await AssertStatusAsync(HttpStatusCode.NotFound, stranger.PutAsJsonAsync($"{strangerUrl}/{todo.Id}", new UpdateTodoRequest("Taken", Today.AddDays(1), Today, null, []), Json));
         await AssertStatusAsync(HttpStatusCode.NotFound, stranger.PostAsJsonAsync($"{strangerUrl}/{todo.Id}/completions", new CompleteTodoRequest(Today.AddDays(1), Today)));
         await AssertStatusAsync(HttpStatusCode.NotFound, stranger.DeleteAsync($"{strangerUrl}/{todo.Id}"));
         await Assert.That(await ListAsync(stranger, strangerUrl)).IsEmpty();
@@ -178,6 +178,22 @@ public class TodoHttpTests
     }
 
     [Test]
+    public async Task AnOutdatedEditDoesNotOpenADoneDateAgain()
+    {
+        var seed = await SeedAsync("Member");
+        await using var host = await SpaceApiHost.StartAsync("actor-auth");
+        var url = $"/api/spaces/{seed.SpaceId}/todos";
+        var todo = await CreateAsync(host.Client, url, new CreateTodoRequest("Clean bathroom", Today, Weekly, []));
+        await CompleteAsync(host.Client, $"{url}/{todo.Id}", Today);
+
+        await AssertStatusAsync(HttpStatusCode.Conflict, host.Client.PutAsJsonAsync($"{url}/{todo.Id}", new UpdateTodoRequest("Clean kitchen", Today, Today, Weekly, []), Json));
+
+        var unchanged = await DetailsAsync(host.Client, url, todo.Id);
+        await Assert.That(unchanged.Name).IsEqualTo("Clean bathroom");
+        await Assert.That(unchanged.DueOn).IsEqualTo(Today.AddDays(7));
+    }
+
+    [Test]
     public async Task ChangesThatWaitForARemovalAreRejected()
     {
         var seed = await SeedAsync("Member");
@@ -195,7 +211,7 @@ public class TodoHttpTests
         Task<HttpResponseMessage>[] requests =
         [
             host.Client.PostAsJsonAsync(url, valid, Json),
-            host.Client.PutAsJsonAsync($"{url}/{todo.Id}", new UpdateTodoRequest("Changed", Today, null, []), Json),
+            host.Client.PutAsJsonAsync($"{url}/{todo.Id}", new UpdateTodoRequest("Changed", Today.AddDays(7), Today, null, []), Json),
             host.Client.PostAsJsonAsync($"{url}/{todo.Id}/completions", new CompleteTodoRequest(Today.AddDays(7), Today)),
             host.Client.PostAsJsonAsync($"{url}/{todo.Id}/skips", new SkipTodoRequest(Today.AddDays(7), Today)),
             host.Client.DeleteAsync($"{url}/{todo.Id}/completions/{first.Id}"),

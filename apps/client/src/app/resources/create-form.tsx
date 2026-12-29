@@ -1,7 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as resourcesOptions from '@kijk/api/resources/options';
-import { Button } from '@kijk/ui/components/button';
-import { SpinnerIcon } from '@kijk/ui/components/icons';
 import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -13,11 +11,12 @@ import {
   ResourceUnitField,
 } from '@/app/resources/form-fields';
 import { Form, FormField } from '@/shared/components/form';
+import { SubmitButton } from '@/shared/components/submit-button';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { showErrorToast } from '@/shared/utils/error-toast';
 
-import { resourceSchema } from './schemas';
-import type { ResourceFormValues } from './schemas';
+import { createResourceSchema } from './schemas';
+import type { CreateResourceValues } from './schemas';
 
 interface Props {
   onClose?: () => void;
@@ -35,10 +34,10 @@ export function ResourceTypeCreateForm({ onClose }: Props) {
       name: '',
       unitId: '',
     },
-    resolver: zodResolver(resourceSchema),
+    resolver: zodResolver(createResourceSchema),
   });
 
-  function onSubmit(data: ResourceFormValues) {
+  function onSubmit(data: CreateResourceValues) {
     mutate(data, {
       onError: showErrorToast,
       onSuccess() {
@@ -55,9 +54,7 @@ export function ResourceTypeCreateForm({ onClose }: Props) {
         <FormField control={form.control} name='unitId' render={(props) => <ResourceUnitField {...props} />} />
         <FormField control={form.control} name='color' render={(props) => <ResourceColorField {...props} />} />
         <FormField control={form.control} name='icon' render={(props) => <ResourceIconField {...props} />} />
-        <Button className='mt-6' disabled={isPending} type='submit'>
-          {isPending ? <SpinnerIcon className='size-5 animate-spin' /> : 'Add'}
-        </Button>
+        <SubmitButton className='mt-6' isPending={isPending} label='Add' />
       </form>
     </Form>
   );

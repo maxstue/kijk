@@ -30,9 +30,14 @@ public sealed class PlanHandler(IAppDbContext dbContext, CurrentUser currentUser
             return error;
         }
 
-        if (end < start || end.DayNumber - start.DayNumber >= MaxPlanDays || start.Year < 2000 || end.Year > 2100)
+        if (end < start || end.DayNumber - start.DayNumber >= MaxPlanDays)
         {
             return Error.Validation($"The plan covers up to {MaxPlanDays} days");
+        }
+
+        if (start < Todo.EarliestDate || end > Todo.LatestDate)
+        {
+            return Error.Validation("There is no plan for this time");
         }
 
         var done = await dbContext.TodoCompletions

@@ -1,6 +1,5 @@
 using Kijk.Application.Shared.Authorization;
 using Kijk.Application.Shared.Persistence;
-using Kijk.Application.Spaces.Shared;
 using Kijk.Domain.Authorization;
 using Kijk.Domain.Entities;
 using Kijk.Shared;
@@ -9,7 +8,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 namespace Kijk.Application.Todos.Shared;
 
 /// <summary>Loads and checks what the changes of todos need.</summary>
-public sealed class TodoStore(IAppDbContext dbContext, CurrentUser currentUser, MembershipRemover membershipRemover)
+public sealed class TodoStore(IAppDbContext dbContext, CurrentUser currentUser)
 {
     /// <summary>
     /// Starts a transaction in which no other change of the space's todos or members runs, so that a todo is not
@@ -22,7 +21,7 @@ public sealed class TodoStore(IAppDbContext dbContext, CurrentUser currentUser, 
     {
         var spaceId = currentUser.ActiveSpaceId!.Value;
         var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
-        await membershipRemover.LockSpaceAsync(spaceId, cancellationToken);
+        await dbContext.LockSpaceAsync(spaceId, cancellationToken);
         if (await dbContext.AuthorizeSpaceAsync(currentUser.Id, spaceId, SpacePermissions.Todos.Manage, cancellationToken) is { } error)
         {
             await transaction.DisposeAsync();

@@ -59,6 +59,7 @@ export const createMutationOptions = (spaceId: string) =>
 /** Mutation that changes a todo. */
 export const updateMutationOptions = (spaceId: string) =>
   mutationOptions({
+    mutationKey: queryKeys.todos.mutations(spaceId),
     mutationFn: (data: UpdateTodoData) => update(spaceId, data),
     onSuccess: (_data, _variables, _result, { client }) => invalidate(client, queryKeys.todos.all(spaceId)),
   });
@@ -66,6 +67,7 @@ export const updateMutationOptions = (spaceId: string) =>
 /** Mutation that deletes a todo. */
 export const deleteMutationOptions = (spaceId: string) =>
   mutationOptions({
+    mutationKey: queryKeys.todos.mutations(spaceId),
     mutationFn: (id: string) => remove(spaceId, id),
     onSuccess: (_data, _variables, _result, { client }) => invalidate(client, queryKeys.todos.all(spaceId)),
   });
@@ -73,6 +75,7 @@ export const deleteMutationOptions = (spaceId: string) =>
 /** Mutation that completes the next date; it also refetches after an error, as someone else was faster. */
 export const completeMutationOptions = (spaceId: string) =>
   mutationOptions({
+    mutationKey: queryKeys.todos.mutations(spaceId),
     mutationFn: (data: CompleteTodoData) => complete(spaceId, data),
     onSettled: (_data, _error, _variables, _result, { client }) => invalidate(client, queryKeys.todos.all(spaceId)),
   });
@@ -80,6 +83,7 @@ export const completeMutationOptions = (spaceId: string) =>
 /** Mutation that skips the next date; it also refetches after an error, as someone else was faster. */
 export const skipMutationOptions = (spaceId: string) =>
   mutationOptions({
+    mutationKey: queryKeys.todos.mutations(spaceId),
     mutationFn: (data: SkipTodoData) => skip(spaceId, data),
     onSettled: (_data, _error, _variables, _result, { client }) => invalidate(client, queryKeys.todos.all(spaceId)),
   });
@@ -87,6 +91,7 @@ export const skipMutationOptions = (spaceId: string) =>
 /** Mutation that undoes a completion; it also refetches after an error, as someone else was faster. */
 export const reopenMutationOptions = (spaceId: string) =>
   mutationOptions({
+    mutationKey: queryKeys.todos.mutations(spaceId),
     mutationFn: (data: ReopenTodoData) => reopen(spaceId, data),
     onSettled: (_data, _error, _variables, _result, { client }) => invalidate(client, queryKeys.todos.all(spaceId)),
   });

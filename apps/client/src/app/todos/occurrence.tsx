@@ -60,11 +60,11 @@ export function Occurrence({ canManage, item, onSelect, today }: Props) {
           {person ? <Person person={person} /> : <span>{isDone ? 'Done' : 'Anyone'}</span>}
           {status === 'Overdue' && <span className='text-destructive'>{formatOverdue(dueOn, today)}</span>}
         </div>
-        {canManage && !isDone && (
+        {canManage && (!isDone || !item.isRepeating) && (
           <TodoMenu
             className='shrink-0 xl:-mr-1.5'
-            disabled={isPending}
             id={id}
+            isDone={isDone}
             name={name}
             onSelect={onSelect}
             onSkip={isNext && item.isRepeating ? () => startTransition(() => skip({ dueOn, id, name })) : undefined}

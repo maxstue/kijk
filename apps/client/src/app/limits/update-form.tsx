@@ -13,11 +13,11 @@ import {
   NameField,
   PeriodField,
   ResourceField,
-  SubmitButton,
+  LimitSubmitButton,
 } from '@/app/limits/form-fields';
 import { getRoomLimits, getRoomValues } from '@/app/limits/helpers';
-import type { LimitFormValues } from '@/app/limits/schemas';
-import { limitSchema } from '@/app/limits/schemas';
+import type { UpdateLimitValues } from '@/app/limits/schemas';
+import { updateLimitSchema } from '@/app/limits/schemas';
 import { Form } from '@/shared/components/form';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import type { Meter } from '@/shared/types/domain';
@@ -33,12 +33,12 @@ export function LimitUpdateForm({ limit, onClose }: Props) {
   const spaceId = useSpaceId();
   const { data: meters } = useSuspenseQuery(metersOptions.listQueryOptions(spaceId));
   const { isPending, mutate } = useMutation(limitsOptions.updateMutationOptions(spaceId));
-  const form = useForm<LimitFormValues>({
+  const form = useForm<UpdateLimitValues>({
     defaultValues: getDefaultValues(limit, meters),
-    resolver: zodResolver(limitSchema),
+    resolver: zodResolver(updateLimitSchema),
   });
 
-  function onSubmit({ resourceId: _, rooms, ...values }: LimitFormValues) {
+  function onSubmit({ resourceId: _, rooms, ...values }: UpdateLimitValues) {
     mutate(
       { id: limit.id, limit: { ...values, rooms: getRoomLimits(rooms) } },
       {
@@ -62,13 +62,13 @@ export function LimitUpdateForm({ limit, onClose }: Props) {
         <AmountFields />
         <DescriptionField />
         <ActiveField />
-        <SubmitButton disabled={!form.formState.isDirty} isPending={isPending} label='Update limit' />
+        <LimitSubmitButton disabled={!form.formState.isDirty} isPending={isPending} label='Update limit' />
       </form>
     </Form>
   );
 }
 
-function getDefaultValues(limit: Limit, meters: Meter[]): LimitFormValues {
+function getDefaultValues(limit: Limit, meters: Meter[]): UpdateLimitValues {
   return {
     active: limit.active,
     description: limit.description ?? '',

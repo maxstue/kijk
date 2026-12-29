@@ -212,6 +212,7 @@ test('changes and deletes a todo', async () => {
   await expect.element(dialog).not.toBeInTheDocument();
   expect(requests).toHaveBeenCalledWith('PUT', 'bathroom', {
     name: 'Clean kitchen',
+    currentDueOn: yesterday,
     dueOn: yesterday,
     repeat: { interval: 2, unit: 'Week' },
     assigneeIds: [max.id, lena.id],
@@ -242,6 +243,52 @@ test('the edit form always starts with the current date', async () => {
 
   await openForm();
   await expect.element(dialog.getByRole('button', { name: formatCalendarDate('2030-01-15') })).toBeVisible();
+});
+
+test('sends the date the user saw, even if the todo is loaded again meanwhile', async () => {
+  const { queryClient } = await renderTodos('?view=list');
+  await page.getByRole('button', { name: 'Actions for Clean bathroom' }).click();
+  await page.getByRole('menuitem', { name: 'Edit' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('textbox', { name: 'Todo' }).fill('Clean kitchen');
+
+  details = { ...todo, dueOn: '2030-01-15' };
+  await queryClient.invalidateQueries({ queryKey: queryKeys.todos.all('space') });
+  await dialog.getByRole('button', { name: 'Save' }).click();
+
+  await expect
+    .poll(() => requests.mock.lastCall)
+    .toEqual(['PUT', 'bathroom', expect.objectContaining({ currentDueOn: yesterday, dueOn: yesterday })]);
+});
+
+test('offers another try when the todo cannot be loaded', async () => {
+  worker.use(
+    http.get(`${url}/bathroom`, () => HttpResponse.json({ title: 'Broken' }, { status: 400 }), { once: true }),
+  );
+  await renderTodos('?view=list');
+  await page.getByRole('button', { name: 'Actions for Clean bathroom' }).click();
+  await page.getByRole('menuitem', { name: 'Edit' }).click();
+
+  await page.getByRole('dialog').getByRole('button', { name: 'Try again' }).click();
+  await expect.element(page.getByRole('dialog').getByRole('textbox', { name: 'Todo' })).toHaveValue('Clean bathroom');
+});
+
+test('deletes a todo without repetition after it is done', async () => {
+  plan = [{ ...done, isRepeating: false }];
+  await renderTodos();
+  await page.getByRole('button', { name: 'Actions for Clean bathroom' }).click();
+  await expect.element(page.getByRole('menuitem', { name: 'Edit' })).not.toBeInTheDocument();
+  await page.getByRole('menuitem', { name: 'Delete' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+
+  await expect.poll(() => requests.mock.calls).toContainEqual(['DELETE', 'bathroom']);
+});
+
+test('explains an empty week by the filter for a person', async () => {
+  plan = [];
+  await renderTodos(`?person=${lena.id}`);
+
+  await expect.element(page.getByText('Clear the filter to see the todos of everyone.')).toBeVisible();
 });
 
 test('says who is next when the current person is taken out', async () => {
@@ -279,9 +326,18 @@ test('phones list the days with open todos and collect the done ones below', asy
   await page.viewport(390, 800);
   plan = [occurrence, { ...done, todoId: 'done', name: 'Water plants' }];
   await renderTodos();
+  await expect.element(page.getByText('Nothing left to do.')).not.toBeInTheDocument();
 
   await expect.element(page.getByRole('checkbox', { name: 'Clean bathroom' })).toBeVisible();
   await expect.element(page.getByRole('checkbox', { name: 'Water plants' })).not.toBeInTheDocument();
   await page.getByRole('button', { name: '1 done' }).click();
   await expect.element(page.getByRole('checkbox', { name: 'Water plants' })).toBeVisible();
+});
+
+test('phones keep today when nothing is left to do', async () => {
+  await page.viewport(390, 800);
+  plan = [done];
+  await renderTodos();
+
+  await expect.element(page.getByText('Nothing left to do.')).toBeVisible();
 });

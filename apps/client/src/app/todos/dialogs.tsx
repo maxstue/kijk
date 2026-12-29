@@ -1,12 +1,14 @@
 import * as todosOptions from '@kijk/api/todos/options';
 import { AlertDialog } from '@kijk/ui/components/alert-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@kijk/ui/components/dialog';
-import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
 import type { TodoSelection } from '@/app/todos/types';
 import { TodoUpdateForm } from '@/app/todos/update-form';
 import { DeleteConfirmation } from '@/shared/components/delete-confirmation';
+import { LoadingError } from '@/shared/components/loading-error';
+import { Loader } from '@/shared/components/ui/loaders/loader';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { getToday } from '@/shared/utils/days';
 import { showErrorToast } from '@/shared/utils/error-toast';
@@ -50,14 +52,20 @@ interface TodoDialogProps {
 }
 
 function EditTodo({ id, onClose }: TodoDialogProps) {
-  const { data: todo } = useSuspenseQuery(todosOptions.byIdQueryOptions(useSpaceId(), id, getToday()));
+  const { data: todo, isError, refetch } = useQuery(todosOptions.byIdQueryOptions(useSpaceId(), id, getToday()));
   return (
     <>
       <DialogHeader>
         <DialogTitle>Edit todo</DialogTitle>
         <DialogDescription>A new date also moves all later ones.</DialogDescription>
       </DialogHeader>
-      <TodoUpdateForm todo={todo} onClose={onClose} />
+      {todo && <TodoUpdateForm todo={todo} onClose={onClose} />}
+      {!todo &&
+        (isError ? (
+          <LoadingError message='The todo could not be loaded.' onRetry={() => void refetch()} />
+        ) : (
+          <Loader className='size-6' />
+        ))}
     </>
   );
 }

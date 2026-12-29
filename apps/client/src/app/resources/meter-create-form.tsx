@@ -3,10 +3,11 @@ import * as metersOptions from '@kijk/api/meters/options';
 import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 
-import { MeterNameField, MeterRoomField, MeterSubmitButton } from '@/app/resources/meter-form-fields';
-import type { MeterFormValues } from '@/app/resources/schemas';
-import { meterSchema } from '@/app/resources/schemas';
+import { MeterNameField, MeterRoomField } from '@/app/resources/meter-form-fields';
+import type { CreateMeterValues } from '@/app/resources/schemas';
+import { createMeterSchema } from '@/app/resources/schemas';
 import { Form } from '@/shared/components/form';
+import { SubmitButton } from '@/shared/components/submit-button';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { showErrorToast } from '@/shared/utils/error-toast';
 
@@ -17,12 +18,12 @@ interface Props {
 /** Form to add meters to a resource; it stays open for the next meter. */
 export function MeterCreateForm({ resourceId }: Props) {
   const { isPending, mutate } = useMutation(metersOptions.createMutationOptions(useSpaceId()));
-  const form = useForm<MeterFormValues>({
+  const form = useForm<CreateMeterValues>({
     defaultValues: { name: '', room: '' },
-    resolver: zodResolver(meterSchema),
+    resolver: zodResolver(createMeterSchema),
   });
 
-  function onSubmit(values: MeterFormValues) {
+  function onSubmit(values: CreateMeterValues) {
     mutate(
       { ...values, resourceId },
       {
@@ -42,7 +43,7 @@ export function MeterCreateForm({ resourceId }: Props) {
         <MeterNameField />
         <MeterRoomField />
         <div className='flex justify-end gap-2 sm:col-span-2'>
-          <MeterSubmitButton isPending={isPending} label='Add meter' />
+          <SubmitButton isPending={isPending} label='Add meter' />
         </div>
       </form>
     </Form>

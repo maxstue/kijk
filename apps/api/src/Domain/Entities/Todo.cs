@@ -14,6 +14,12 @@ public sealed class Todo : BaseEntity
     /// <summary>The largest number of units between two dates.</summary>
     public const int MaxRepeatInterval = 99;
 
+    /// <summary>The first day on which a todo can be planned.</summary>
+    public static readonly DateOnly EarliestDate = new(2000, 1, 1);
+
+    /// <summary>The last day on which a todo can be planned.</summary>
+    public static readonly DateOnly LatestDate = new(2100, 12, 31);
+
     /// <summary>Gets the id of the space.</summary>
     public Guid SpaceId { get; init; }
 

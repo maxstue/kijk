@@ -140,10 +140,13 @@ function WeekContent({ days, person, ...props }: WeekContentProps) {
   if (isError) {
     return <LoadingError message='Todos could not be loaded.' onRetry={() => void refetch()} />;
   }
-  return data?.length === 0 ? (
-    <NoTodos title='Nothing planned this week' />
+  if (!data) {
+    return <output>Loading todos…</output>;
+  }
+  return data.length === 0 ? (
+    <NoTodos isFiltered={Boolean(person)} title='Nothing planned this week' />
   ) : (
-    <Week {...props} days={days} items={data ?? []} />
+    <Week {...props} days={days} items={data} />
   );
 }
 
@@ -157,13 +160,28 @@ function ListContent({ person, ...props }: ContentProps) {
   if (!data) {
     return <output>Loading todos…</output>;
   }
-  return data.length === 0 ? <NoTodos title='No todos' /> : <TodoList {...props} todos={data} />;
+  return data.length === 0 ? (
+    <NoTodos isFiltered={Boolean(person)} title='No todos' />
+  ) : (
+    <TodoList {...props} todos={data} />
+  );
 }
 
 interface NoTodosProps {
+  isFiltered: boolean;
   title: string;
 }
 
-function NoTodos({ title }: NoTodosProps) {
-  return <EmptyState description='Add what has to be done at home, once or regularly.' icon={ListTodo} title={title} />;
+function NoTodos({ isFiltered, title }: NoTodosProps) {
+  return (
+    <EmptyState
+      description={
+        isFiltered
+          ? 'Clear the filter to see the todos of everyone.'
+          : 'Add what has to be done at home, once or regularly.'
+      }
+      icon={ListTodo}
+      title={title}
+    />
+  );
 }

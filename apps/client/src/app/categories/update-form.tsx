@@ -5,10 +5,11 @@ import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
-import { ColorField, KindField, NameField, SubmitButton } from '@/app/categories/form-fields';
-import type { CategoryFormValues } from '@/app/categories/schemas';
-import { categorySchema } from '@/app/categories/schemas';
+import { ColorField, KindField, NameField } from '@/app/categories/form-fields';
+import type { UpdateCategoryValues } from '@/app/categories/schemas';
+import { updateCategorySchema } from '@/app/categories/schemas';
 import { Form } from '@/shared/components/form';
+import { SubmitButton } from '@/shared/components/submit-button';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { showErrorToast } from '@/shared/utils/error-toast';
 
@@ -20,12 +21,12 @@ interface Props {
 /** Form to change a custom category; it belongs into a dialog. */
 export function CategoryUpdateForm({ category, onClose }: Props) {
   const { isPending, mutate } = useMutation(categoriesOptions.updateMutationOptions(useSpaceId()));
-  const form = useForm<CategoryFormValues>({
+  const form = useForm<UpdateCategoryValues>({
     defaultValues: { color: category.color, kind: category.kind, name: category.name },
-    resolver: zodResolver(categorySchema),
+    resolver: zodResolver(updateCategorySchema),
   });
 
-  function onSubmit(values: CategoryFormValues) {
+  function onSubmit(values: UpdateCategoryValues) {
     mutate(
       { data: { ...values, icon: category.icon }, id: category.id },
       {
@@ -44,7 +45,7 @@ export function CategoryUpdateForm({ category, onClose }: Props) {
         <NameField />
         <KindField />
         <ColorField />
-        <SubmitButton disabled={!form.formState.isDirty} isPending={isPending} label='Update' />
+        <SubmitButton className='mt-6' disabled={!form.formState.isDirty} isPending={isPending} label='Update' />
       </form>
     </Form>
   );

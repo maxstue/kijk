@@ -79,7 +79,7 @@ export const updateMutationOptions = () =>
     mutationFn: update,
     // Resources of every space show values in the user's preferred units.
     onSuccess: (_data, _variables, _result, { client }) =>
-      Promise.all([invalidate(client, queryKeys.users.me), invalidateInEverySpace(client, 'resources')]),
+      Promise.all([invalidate(client, queryKeys.users.me), invalidateInEverySpace(client, 'resources', 'todos')]),
   });
 
 /** Mutation that completes onboarding. */

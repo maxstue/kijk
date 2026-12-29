@@ -6,9 +6,6 @@ namespace Kijk.Application.Todos.Update;
 /// <summary>Validates requests for changed todos.</summary>
 public sealed class UpdateTodoValidator : AbstractValidator<UpdateTodoRequest>
 {
-    private static readonly DateOnly EarliestDate = new(2000, 1, 1);
-    private static readonly DateOnly LatestDate = new(2100, 12, 31);
-
     /// <summary>Creates the rules for changed todos.</summary>
     public UpdateTodoValidator()
     {
@@ -16,7 +13,7 @@ public sealed class UpdateTodoValidator : AbstractValidator<UpdateTodoRequest>
             .NotEmpty().WithErrorCode(ErrorCodes.ValidationError)
             .MaximumLength(Todo.NameMaxLength).WithErrorCode(ErrorCodes.ValidationError);
         RuleFor(request => request.DueOn)
-            .InclusiveBetween(EarliestDate, LatestDate).WithErrorCode(ErrorCodes.ValidationError);
+            .InclusiveBetween(Todo.EarliestDate, Todo.LatestDate).WithErrorCode(ErrorCodes.ValidationError);
         RuleFor(request => request.Repeat!.Interval)
             .InclusiveBetween(1, Todo.MaxRepeatInterval).WithErrorCode(ErrorCodes.ValidationError)
             .When(request => request.Repeat is not null);

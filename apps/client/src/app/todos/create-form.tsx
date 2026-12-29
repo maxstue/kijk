@@ -8,8 +8,8 @@ import { toast } from 'sonner';
 import { DateField, FormButtons, NameField } from '@/app/todos/form-fields';
 import { PeopleField } from '@/app/todos/people-field';
 import { RepeatField } from '@/app/todos/repeat-field';
-import type { TodoFormValues } from '@/app/todos/schemas';
-import { todoSchema } from '@/app/todos/schemas';
+import type { CreateTodoValues } from '@/app/todos/schemas';
+import { createTodoSchema } from '@/app/todos/schemas';
 import { Form } from '@/shared/components/form';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { getToday, toDay } from '@/shared/utils/days';
@@ -22,12 +22,12 @@ interface Props {
 /** Form to add a todo; it belongs into a dialog. */
 export function TodoCreateForm({ onClose }: Props) {
   const { isPending, mutate } = useMutation(todosOptions.createMutationOptions(useSpaceId()));
-  const form = useForm<TodoFormValues>({
+  const form = useForm<CreateTodoValues>({
     defaultValues: { assigneeIds: [], dueOn: parseISO(getToday()), name: '', repeat: null },
-    resolver: zodResolver(todoSchema),
+    resolver: zodResolver(createTodoSchema),
   });
 
-  function onSubmit({ dueOn, ...values }: TodoFormValues) {
+  function onSubmit({ dueOn, ...values }: CreateTodoValues) {
     mutate(
       { ...values, dueOn: toDay(dueOn) },
       {

@@ -54,7 +54,7 @@ function Day({ day, items, ...props }: DayProps) {
         'min-w-0 xl:rounded-lg xl:p-1.5',
         isToday && 'xl:bg-muted',
         // The done ones have their own list there.
-        !hasOpen && 'max-xl:hidden',
+        !hasOpen && !isToday && 'max-xl:hidden',
       )}
     >
       <h2 className={cn('text-sm font-medium xl:px-1.5 xl:pb-3', !isToday && 'max-xl:text-muted-foreground')}>
@@ -73,6 +73,7 @@ function Day({ day, items, ...props }: DayProps) {
         </span>
       </h2>
       <Occurrences {...props} hidesDone items={items} />
+      {isToday && !hasOpen && <p className='text-muted-foreground py-3 text-sm xl:hidden'>Nothing left to do.</p>}
     </li>
   );
 }

@@ -5,10 +5,11 @@ import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
-import { IbanField, NameField, SubmitButton, VisibilityField } from '@/app/accounts/form-fields';
-import type { AccountFormValues } from '@/app/accounts/schemas';
-import { accountSchema } from '@/app/accounts/schemas';
+import { IbanField, NameField, VisibilityField } from '@/app/accounts/form-fields';
+import type { UpdateAccountValues } from '@/app/accounts/schemas';
+import { updateAccountSchema } from '@/app/accounts/schemas';
 import { Form } from '@/shared/components/form';
+import { SubmitButton } from '@/shared/components/submit-button';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { showErrorToast } from '@/shared/utils/error-toast';
 
@@ -24,12 +25,12 @@ interface Props {
 /** Form to change an account; it belongs into a dialog. */
 export function AccountUpdateForm({ account, canShare, onClose, showVisibility }: Props) {
   const { isPending, mutate } = useMutation(accountsOptions.updateMutationOptions(useSpaceId()));
-  const form = useForm<AccountFormValues>({
+  const form = useForm<UpdateAccountValues>({
     defaultValues: { ibanLast4: account.ibanLast4 ?? '', name: account.name, visibility: account.visibility },
-    resolver: zodResolver(accountSchema),
+    resolver: zodResolver(updateAccountSchema),
   });
 
-  function onSubmit({ ibanLast4, name, visibility }: AccountFormValues) {
+  function onSubmit({ ibanLast4, name, visibility }: UpdateAccountValues) {
     mutate(
       { data: { ibanLast4: ibanLast4 || null, name, visibility }, id: account.id },
       {
@@ -48,7 +49,7 @@ export function AccountUpdateForm({ account, canShare, onClose, showVisibility }
         <NameField />
         {account.kind !== 'Cash' && <IbanField />}
         {showVisibility && <VisibilityField canShare={canShare} />}
-        <SubmitButton disabled={!form.formState.isDirty} isPending={isPending} label='Update' />
+        <SubmitButton className='mt-6' disabled={!form.formState.isDirty} isPending={isPending} label='Update' />
       </form>
     </Form>
   );

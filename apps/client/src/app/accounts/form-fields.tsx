@@ -1,5 +1,3 @@
-import { Button } from '@kijk/ui/components/button';
-import { SpinnerIcon } from '@kijk/ui/components/icons';
 import { Input } from '@kijk/ui/components/input';
 import { useFormContext } from 'react-hook-form';
 
@@ -67,20 +65,5 @@ export function VisibilityField({ canShare }: VisibilityFieldProps) {
         </FormItem>
       )}
     />
-  );
-}
-
-interface SubmitButtonProps {
-  disabled?: boolean;
-  isPending: boolean;
-  label: string;
-}
-
-/** Submits the form. */
-export function SubmitButton({ disabled, isPending, label }: SubmitButtonProps) {
-  return (
-    <Button className='mt-6' disabled={disabled || isPending} type='submit'>
-      {isPending ? <SpinnerIcon className='size-5 animate-spin' /> : label}
-    </Button>
   );
 }
