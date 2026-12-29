@@ -20,7 +20,7 @@ test('shows one row per resource and opens the entries of its meters by room', a
   const row = screen.getByRole('button', { name: /^Water/ });
   await expect.element(row).toMatchTextContent(/2 entries/);
   await expect.element(row).toMatchTextContent(/16 m³/);
-  await expect.element(row).toMatchTextContent(/0\.53 m³ per day/);
+  await expect.element(row).toMatchTextContent(/~0\.53 m³ per day/);
   await expect.element(row).toMatchTextContent(/\+2 vs\. previous month/);
   await expect.element(row).toMatchTextContent(/-4 vs\. November 2025/);
   await expect.element(screen.getByText(/Meter reading 660 m³/)).not.toBeInTheDocument();

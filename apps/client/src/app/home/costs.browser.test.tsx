@@ -121,7 +121,7 @@ test('compares the consumption, but not the meter readings, with the previous ye
   ]);
   const screen = await renderDashboard();
   const consumptions = screen.getByRole('region', { name: 'Consumptions' });
-  await expect.element(consumptions.getByText(/Dashed: 2025/)).toBeVisible();
+  await expect.element(consumptions.getByRole('list', { name: 'Legend' })).toBeVisible();
   await expect.element(consumptions.getByText('2025 (kWh)')).toBeInTheDocument();
   await expect.element(consumptions.getByRole('row', { name: 'Sep 101 95' })).toBeInTheDocument();
   await expect.element(consumptions.getByRole('cell', { name: '130' })).toBeInTheDocument();
@@ -129,7 +129,7 @@ test('compares the consumption, but not the meter readings, with the previous ye
 
   const meter = await renderDashboard('meter');
   await expect.element(meter.getByRole('region', { name: 'Consumptions' })).toBeVisible();
-  await expect.element(meter.getByText(/Dashed/)).not.toBeInTheDocument();
+  await expect.element(meter.getByRole('list', { name: 'Legend' })).not.toBeInTheDocument();
 });
 
 test('a failed previous year keeps the chart and can be loaded again', async () => {
@@ -150,6 +150,6 @@ test('a failed previous year keeps the chart and can be loaded again', async () 
 
   isAvailable = true;
   await screen.getByRole('button', { name: 'Try again' }).click();
-  await expect.element(screen.getByText(/Dashed: 2025/)).toBeVisible();
+  await expect.element(screen.getByRole('list', { name: 'Legend' })).toMatchTextContent(/^20262025$/);
   await expect.element(screen.getByText('Could not load 2025 for comparison.')).not.toBeInTheDocument();
 });

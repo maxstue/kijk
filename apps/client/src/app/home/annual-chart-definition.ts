@@ -11,7 +11,14 @@ interface AnnualChartDefinitionOptions extends AnnualChartProps {
   now: Date;
 }
 const curve = d3Curve(curveMonotoneX);
-export function createAnnualChartDefinition({ series, year, month, unit, now }: AnnualChartDefinitionOptions) {
+export function createAnnualChartDefinition({
+  series,
+  year,
+  month,
+  unit,
+  isAverage,
+  now,
+}: AnnualChartDefinitionOptions) {
   const data = series.flatMap((group) => {
     return months.flatMap((_, index) => {
       const future =
@@ -116,14 +123,14 @@ export function createAnnualChartDefinition({ series, year, month, unit, now }: 
     tooltip: {
       use: tooltip,
       content: (points) => ({
-        title: points[0] ? `${months[points[0].datum.month - 1]} ${year}` : undefined,
+        title: points[0] ? months[points[0].datum.month - 1] : undefined,
         rows: points
           .filter(
             (point, index, items) => items.findIndex((candidate) => candidate.datum.id === point.datum.id) === index,
           )
           .map((point) => ({
             label: point.datum.series,
-            value: `${point.datum.value.toLocaleString()} ${unit}`,
+            value: `${isAverage ? '~' : ''}${point.datum.value.toLocaleString()} ${unit}`,
             color: point.datum.color,
           })),
       }),

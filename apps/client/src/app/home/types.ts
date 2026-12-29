@@ -17,6 +17,8 @@ export interface AnnualChartProps {
   year: number;
   month: number;
   unit: string;
+  /** Marks the values as rounded averages, e.g. "~9.1 kWh per day". */
+  isAverage?: boolean;
 }
 
 export type DashboardSection = (typeof dashboardSections)[number];

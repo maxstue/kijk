@@ -2,16 +2,18 @@ import { Chart } from '@kijk/ui/components/chart';
 import { useState } from 'react';
 
 import { createAnnualChartDefinition } from './annual-chart-definition';
+import { AnnualChartLegend } from './annual-chart-legend';
 import { AnnualValuesTable } from './annual-values-table';
 import { months } from './constants';
 import { type AnnualChartProps } from './types';
 
 /** Calendar-year area chart. Missing readings split the series instead of inventing a connecting curve. */
-export function AnnualChart({ series, year, month, unit }: AnnualChartProps) {
+export function AnnualChart({ series, year, month, unit, isAverage }: AnnualChartProps) {
   const [now] = useState(() => new Date());
-  const definition = createAnnualChartDefinition({ series, year, month, unit, now });
+  const definition = createAnnualChartDefinition({ series, year, month, unit, isAverage, now });
   return (
     <figure className='flex min-w-0 flex-col gap-4' aria-label={`${months[month - 1]} ${year} highlighted in ${unit}`}>
+      <AnnualChartLegend series={series} />
       <Chart
         ariaLabel={`January to December ${year}, ${unit}`}
         definition={definition}

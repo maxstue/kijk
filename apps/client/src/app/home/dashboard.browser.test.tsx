@@ -98,6 +98,9 @@ test('marks months with descriptions and shows them in the tooltip', async () =>
   await expect.element(chart).toBeVisible();
   const markers = chart.element().querySelectorAll('circle[r="5"]');
   expect(markers).toHaveLength(2);
+  await expect
+    .element(screen.getByRole('list', { name: 'Legend' }))
+    .toMatchTextContent(/^20252024Month with a description$/);
   await expect.element(screen.getByText('New fridge')).not.toBeInTheDocument();
   await userEvent.hover(markers[1], { force: true });
   await expect.element(screen.getByText('New fridge')).toBeVisible();
@@ -137,6 +140,11 @@ test('compares the average per day with the previous year', async () => {
   await expect.element(screen.getByRole('img', { name: 'January to December 2025, kWh per day' })).toBeVisible();
   await expect.element(screen.getByRole('row', { name: 'Feb 10 9', exact: true })).toBeInTheDocument();
   await expect.element(screen.getByRole('row', { name: 'Jan No data No data', exact: true })).toBeInTheDocument();
+  await expect.element(screen.getByRole('list', { name: 'Legend' })).toMatchTextContent(/^20252024$/);
+  await userEvent.hover(screen.getByRole('img', { name: 'January to December 2025, kWh per day' }), {
+    position: { x: 100, y: 150 },
+  });
+  await expect.element(screen.getByText('~10 kWh per day')).toBeVisible();
   await expect.element(screen.getByRole('button', { name: 'Per day' })).toHaveAttribute('aria-pressed', 'true');
   await screen.getByRole('button', { name: 'Consumption', exact: true }).click();
   expect(change).toHaveBeenCalledWith('consumption');

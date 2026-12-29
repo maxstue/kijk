@@ -62,7 +62,7 @@ export function MonthResourceRow({
               </span>
               {stats.dailyAverage == null ? null : (
                 <span className='block text-xs' title='Average since the last entry before the month'>
-                  {Number(stats.dailyAverage).toLocaleString()} {resource.unit} per day
+                  ~{Number(stats.dailyAverage).toLocaleString()} {resource.unit} per day
                 </span>
               )}
               {monthCost ? (

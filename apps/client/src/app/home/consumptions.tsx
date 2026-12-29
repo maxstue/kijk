@@ -49,7 +49,7 @@ export function Consumptions({ spaceId, year, month, resourceId, view, onResourc
   const series: AnnualSeries[] = selected
     ? [
         {
-          label: selected.name,
+          label: String(year),
           color: selected.color,
           values: getMonthlyValues(query.data, selected.id, view),
           descriptions: getMonthlyRows(query.data, selected.id).map((row) => row?.descriptions ?? []),
@@ -57,7 +57,6 @@ export function Consumptions({ spaceId, year, month, resourceId, view, onResourc
         ...getPreviousYearSeries(previousYear.data, selected.id, view, year - 1),
       ]
     : [];
-  const hasPreviousYear = series.some((item) => item.isReference);
   return (
     <Card
       role='region'
@@ -67,10 +66,7 @@ export function Consumptions({ spaceId, year, month, resourceId, view, onResourc
     >
       <CardHeader className='min-h-16 has-data-[slot=card-action]:grid-cols-1 @3xl/home:has-data-[slot=card-action]:grid-cols-[1fr_auto]'>
         <CardTitle>Consumptions</CardTitle>
-        <CardDescription>
-          {`January–December ${year} · ${viewDescriptions[view]}`}
-          {hasPreviousYear ? ` · Dashed: ${year - 1}` : null}
-        </CardDescription>
+        <CardDescription>{`January–December ${year} · ${viewDescriptions[view]}`}</CardDescription>
         {isEmpty ? null : (
           <CardAction className='col-start-1 row-start-3 justify-self-start @3xl/home:col-start-2 @3xl/home:row-start-1 @3xl/home:justify-self-end'>
             <ConsumptionControls
@@ -100,6 +96,7 @@ export function Consumptions({ spaceId, year, month, resourceId, view, onResourc
               year={year}
               month={month}
               unit={view === 'daily' ? `${selected.unit} per day` : selected.unit}
+              isAverage={view === 'daily'}
               series={series}
             />
             {emptyViewHints[view] && series[0].values.every((value) => value === null) ? (
