@@ -28,6 +28,7 @@ test('renders separate budget and spending bars with an accessible grouped curre
   const screen = await render(<BudgetChart categories={categories} />);
   const chart = screen.getByRole('img', { name: 'Budget and spending per category' });
   await expect.element(chart).toBeVisible();
+  await expect.element(screen.getByRole('list', { name: 'Legend' })).toMatchTextContent(/^BudgetSpent$/);
   const bars = chart.element().querySelectorAll('.ts-chart__bar rect');
   expect(bars).toHaveLength(2);
   expect(bars[0]!.getAttribute('x')).not.toBe(bars[1]!.getAttribute('x'));

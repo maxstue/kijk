@@ -1,6 +1,6 @@
-import type { dashboardSections } from './constants';
+import type { consumptionViews, dashboardSections } from './constants';
 
-export type ConsumptionView = 'consumption' | 'daily' | 'meter';
+export type ConsumptionView = (typeof consumptionViews)[number];
 
 export interface AnnualSeries {
   label: string;
@@ -17,8 +17,9 @@ export interface AnnualChartProps {
   year: number;
   month: number;
   unit: string;
-  /** Marks the values as rounded averages, e.g. "~9.1 kWh per day". */
-  isAverage?: boolean;
+  /** What the values are, e.g. "Electricity · Monthly consumption"; names the table for screen readers. */
+  title: string;
+  formatValue: (value: number) => string;
 }
 
 export type DashboardSection = (typeof dashboardSections)[number];

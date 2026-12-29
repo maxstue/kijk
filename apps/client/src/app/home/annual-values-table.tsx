@@ -1,19 +1,20 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@kijk/ui/components/table';
 
 import { months } from './constants';
-import type { AnnualSeries } from './types';
-interface AnnualValuesTableProps {
+import { isUpcoming } from './helpers';
+import type { AnnualChartProps, AnnualSeries } from './types';
+
+interface AnnualValuesTableProps extends Pick<AnnualChartProps, 'formatValue' | 'month' | 'title' | 'unit' | 'year'> {
   groups: AnnualSeries[];
-  year: number;
-  month: number;
-  unit: string;
   now: Date;
 }
-export function AnnualValuesTable({ groups, year, month, unit, now }: AnnualValuesTableProps) {
+export function AnnualValuesTable({ groups, year, month, unit, title, formatValue, now }: AnnualValuesTableProps) {
   return (
     <div className='sr-only'>
       <Table className='mt-3 text-xs'>
-        <caption>Monthly values · {year}</caption>
+        <caption>
+          {title} · {year}
+        </caption>
         <TableHeader>
           <TableRow>
             <TableHead>Month</TableHead>
@@ -29,14 +30,11 @@ export function AnnualValuesTable({ groups, year, month, unit, now }: AnnualValu
             <TableRow key={label} className={index + 1 === month ? 'bg-muted/60' : ''}>
               <TableHead scope='row'>{label}</TableHead>
               {groups.map((group) => {
-                const future =
-                  !group.isReference &&
-                  (year > now.getFullYear() || (year === now.getFullYear() && index > now.getMonth()));
                 let value = 'No data';
-                if (future) {
+                if (isUpcoming(group, year, index, now)) {
                   value = 'Upcoming';
                 } else if (group.values[index] != null) {
-                  value = group.values[index].toLocaleString();
+                  value = formatValue(group.values[index]);
                 }
                 return (
                   <TableCell key={group.label} className='text-right tabular-nums'>

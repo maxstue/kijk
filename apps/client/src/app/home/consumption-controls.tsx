@@ -1,6 +1,7 @@
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@kijk/ui/components/select';
 import { ToggleGroup, ToggleGroupItem } from '@kijk/ui/components/toggle-group';
 
+import { consumptionViewDetails, consumptionViews } from './constants';
 import type { ConsumptionView } from './types';
 
 interface ResourceOption {
@@ -61,15 +62,18 @@ export function ConsumptionControls({
         value={[view]}
         aria-label='Consumption values'
         onValueChange={(values) => {
-          const selected = values[0];
-          if (selected === 'consumption' || selected === 'daily' || selected === 'meter') {
+          const selected = consumptionViews.find((item) => item === values[0]);
+          if (selected) {
             onViewChange(selected);
           }
         }}
       >
-        <ToggleGroupItem value='consumption'>Consumption</ToggleGroupItem>
-        <ToggleGroupItem value='daily'>Per day</ToggleGroupItem>
-        <ToggleGroupItem value='meter'>Meter reading</ToggleGroupItem>
+        {consumptionViews.map((item) => (
+          // Smaller on very narrow phones, where the card would cut off the last button.
+          <ToggleGroupItem key={item} className='@max-[21rem]/home:px-1.5 @max-[21rem]/home:text-xs' value={item}>
+            {consumptionViewDetails[item].label}
+          </ToggleGroupItem>
+        ))}
       </ToggleGroup>
     </div>
   );

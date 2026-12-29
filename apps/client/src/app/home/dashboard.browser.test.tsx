@@ -138,7 +138,7 @@ test('compares the average per day with the previous year', async () => {
     </QueryClientProvider>,
   );
   await expect.element(screen.getByRole('img', { name: 'January to December 2025, kWh per day' })).toBeVisible();
-  await expect.element(screen.getByRole('row', { name: 'Feb 10 9', exact: true })).toBeInTheDocument();
+  await expect.element(screen.getByRole('row', { name: 'Feb ~10 ~9', exact: true })).toBeInTheDocument();
   await expect.element(screen.getByRole('row', { name: 'Jan No data No data', exact: true })).toBeInTheDocument();
   await expect.element(screen.getByRole('list', { name: 'Legend' })).toMatchTextContent(/^20252024$/);
   await userEvent.hover(screen.getByRole('img', { name: 'January to December 2025, kWh per day' }), {
@@ -150,9 +150,11 @@ test('compares the average per day with the previous year', async () => {
   expect(change).toHaveBeenCalledWith('consumption');
 
   client.setQueryData(queryKeys.dashboard.consumptions('space', 2025), [
-    { ...row, month: 1, value: 0, dailyAverage: null },
+    { ...row, month: 1, value: 0, dailyAverage: null, descriptions: ['Moved in'] },
   ]);
   await expect.element(screen.getByText(/No daily average for this year/)).toBeVisible();
+  // The first entry has a description, but no average to mark in the chart.
+  await expect.element(screen.getByRole('list', { name: 'Legend' })).toMatchTextContent(/^20252024$/);
   await screen.unmount();
   client.clear();
 });

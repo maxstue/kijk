@@ -66,6 +66,13 @@ public class DailyAverageTests
     }
 
     [Test]
+    public async Task SmallAmountsKeepTheirDifference()
+    {
+        await Assert.That(Average([Reading("2026-01-31", 0m), Reading("2026-02-28", 0.5m)], "2026-02-01")).IsEqualTo(0.0179m);
+        await Assert.That(Average([Reading("2026-01-31", 0m), Reading("2026-02-28", 0.4m)], "2026-02-01")).IsEqualTo(0.0143m);
+    }
+
+    [Test]
     public async Task NoConsumptionIsZeroPerDay() =>
         await Assert.That(Average([Reading("2026-01-31", 5m), Reading("2026-02-28", 5m)], "2026-02-01")).IsEqualTo(0m);
 

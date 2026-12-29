@@ -8,11 +8,13 @@ namespace Kijk.Domain.Services;
 /// </summary>
 public static class DailyAverage
 {
-    private const int Decimals = 2;
+    // Enough to compare small amounts, such as a few liters of water in cubic meters.
+    private const int Decimals = 4;
 
     /// <summary>
     /// Averages the consumption of the entries in a month over the days since the entry before them. The meters are averaged
-    /// on their own and added up, because each has its own reading days.
+    /// on their own and added up, because each has its own reading days. Like in
+    /// the total of a month, a meter without a known period in the month is left out.
     /// </summary>
     /// <param name="consumptions">The complete timelines of the meters of one resource.</param>
     /// <param name="month">The first day of the month.</param>

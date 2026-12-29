@@ -10,6 +10,7 @@ using Kijk.Infrastructure.Persistence;
 using Kijk.Shared;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using TUnit.Assertions.Enums;
 
 namespace Kijk.IntegrationTests.Persistence;
 
@@ -178,12 +179,12 @@ public partial class ConsumptionWorkflowTests
         await Assert.That(stats.MonthTotal).IsEqualTo(1_094m);
         await Assert.That(stats.PreviousMonthTotal).IsEqualTo(1_079m);
         // 1,094 km in the 31 days since the February reading.
-        await Assert.That(stats.DailyAverage).IsEqualTo(35.29m);
+        await Assert.That(stats.DailyAverage).IsEqualTo(35.2903m);
 
         var dashboard = await new Kijk.Application.Dashboard.Queries.QueriesHandler(dbContext, fixture.CurrentUser)
             .ConsumptionsAsync(2026, CancellationToken.None);
         await Assert.That(dashboard.Value.OrderBy(item => item.Month).Select(item => item.DailyAverage))
-            .IsEquivalentTo(new decimal?[] { 44.6m, 38.54m, 35.29m });
+            .IsEquivalentTo(new decimal?[] { 44.6m, 38.5357m, 35.2903m }, CollectionOrdering.Matching);
     }
 
     [Test]

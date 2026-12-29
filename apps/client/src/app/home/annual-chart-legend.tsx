@@ -1,12 +1,19 @@
+import { getShownValue } from './helpers';
 import type { AnnualSeries } from './types';
 
 interface Props {
   series: AnnualSeries[];
+  year: number;
+  now: Date;
 }
 
 /** Names the lines and the marked months; a single line needs no explanation. */
-export function AnnualChartLegend({ series }: Props) {
-  const described = series.find((item) => item.descriptions?.some((descriptions) => descriptions.length > 0));
+export function AnnualChartLegend({ series, year, now }: Props) {
+  const described = series.find((item) =>
+    item.descriptions?.some(
+      (descriptions, index) => descriptions.length > 0 && getShownValue(item, year, index, now) !== null,
+    ),
+  );
   if (series.length === 1 && !described) {
     return null;
   }

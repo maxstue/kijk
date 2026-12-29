@@ -198,7 +198,8 @@ test('selects each resource in a full-width chart using its own color and unit w
       await expect(section.getByRole('img')).toHaveCount(1);
       const chart = section.getByRole('img', { name: `January to December 2025, ${unit}` });
       await expect(chart).toBeVisible();
-      await expect(section.getByRole('columnheader', { name: `${name} (${unit})`, exact: true })).toHaveCount(1);
+      const table = section.getByRole('table', { name: `${name} · Month-end meter reading · 2025`, exact: true });
+      await expect(table.getByRole('columnheader', { name: `2025 (${unit})`, exact: true })).toHaveCount(1);
       await expect(section.getByRole('button', { name: 'Meter reading', exact: true })).toHaveAttribute(
         'aria-pressed',
         'true',
