@@ -1,5 +1,6 @@
 using Kijk.Application.Shared.Persistence;
 using Kijk.Application.Todos.Shared;
+using Kijk.Domain.Entities;
 using Kijk.Shared;
 
 namespace Kijk.Application.Todos.Update;
@@ -12,7 +13,7 @@ public sealed class UpdateHandler(IAppDbContext dbContext, TodoStore store)
     /// <param name="request">The new settings.</param>
     /// <param name="cancellationToken">The request cancellation token.</param>
     /// <returns><see langword="true" />, or an error.</returns>
-    public async Task<Result<bool>> HandleAsync(Guid id, SaveTodoRequest request, CancellationToken cancellationToken)
+    public async Task<Result<bool>> HandleAsync(Guid id, UpdateTodoRequest request, CancellationToken cancellationToken)
     {
         var started = await store.BeginAsync(cancellationToken);
         if (started.IsError)
@@ -31,7 +32,7 @@ public sealed class UpdateHandler(IAppDbContext dbContext, TodoStore store)
             return Error.Validation("Only members of the space can be assigned");
         }
 
-        todo.Update(request.ToSettings());
+        todo.Update(new TodoSettings(request.Name.Trim(), request.DueOn, request.Repeat?.Interval, request.Repeat?.Unit, request.AssigneeIds));
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return true;

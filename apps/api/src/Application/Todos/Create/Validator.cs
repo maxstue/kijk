@@ -1,16 +1,16 @@
 using Kijk.Domain.Entities;
 using Kijk.Shared;
 
-namespace Kijk.Application.Todos.Shared;
+namespace Kijk.Application.Todos.Create;
 
-/// <summary>Validates requests for new and changed todos.</summary>
-public sealed class SaveTodoValidator : AbstractValidator<SaveTodoRequest>
+/// <summary>Validates requests for new todos.</summary>
+public sealed class CreateTodoValidator : AbstractValidator<CreateTodoRequest>
 {
     private static readonly DateOnly EarliestDate = new(2000, 1, 1);
     private static readonly DateOnly LatestDate = new(2100, 12, 31);
 
-    /// <summary>Creates the rules.</summary>
-    public SaveTodoValidator()
+    /// <summary>Creates the rules for new todos.</summary>
+    public CreateTodoValidator()
     {
         RuleFor(request => request.Name)
             .NotEmpty().WithErrorCode(ErrorCodes.ValidationError)

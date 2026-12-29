@@ -12,7 +12,7 @@ public sealed class CreateHandler(IAppDbContext dbContext, CurrentUser currentUs
     /// <param name="request">The todo.</param>
     /// <param name="cancellationToken">The request cancellation token.</param>
     /// <returns>The id of the created todo.</returns>
-    public async Task<Result<Guid>> HandleAsync(SaveTodoRequest request, CancellationToken cancellationToken)
+    public async Task<Result<Guid>> HandleAsync(CreateTodoRequest request, CancellationToken cancellationToken)
     {
         var started = await store.BeginAsync(cancellationToken);
         if (started.IsError)
@@ -26,7 +26,7 @@ public sealed class CreateHandler(IAppDbContext dbContext, CurrentUser currentUs
             return Error.Validation("Only members of the space can be assigned");
         }
 
-        var todo = Todo.Create(currentUser.ActiveSpaceId!.Value, request.ToSettings());
+        var todo = Todo.Create(currentUser.ActiveSpaceId!.Value, new TodoSettings(request.Name.Trim(), request.DueOn, request.Repeat?.Interval, request.Repeat?.Unit, request.AssigneeIds));
         dbContext.Todos.Add(todo);
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);

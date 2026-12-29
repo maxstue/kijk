@@ -967,6 +967,35 @@ export type CreateSpaceResponse = {
   id: string;
 };
 
+export type TodoRepeatUnit = 'Day' | 'Week' | 'Month' | 'Year';
+
+/** How often a todo repeats, for example every two weeks. */
+export type TodoRepeat = {
+  /**
+   * The number of units between two dates.
+   *
+   * Format: `int32`
+   */
+  interval: number | string;
+  /** The unit of the interval. */
+  unit: TodoRepeatUnit;
+};
+
+/** Request for creating a todo. */
+export type CreateTodoRequest = {
+  /** What is to be done. */
+  name: string;
+  /**
+   * The first date.
+   *
+   * Format: `date`
+   */
+  dueOn: string;
+  repeat: null | TodoRepeat;
+  /** The members who take turns, in their order; empty when anyone can do it. */
+  assigneeIds: string[];
+};
+
 /** Request for recording a transaction manually. */
 export type CreateTransactionRequest = {
   /**
@@ -2080,35 +2109,6 @@ export type RecordReadingsResponse = {
 
 export type ResourceSort = 'Name' | 'Unit' | 'Color' | 'CreatorType';
 
-export type TodoRepeatUnit = 'Day' | 'Week' | 'Month' | 'Year';
-
-/** How often a todo repeats, for example every two weeks. */
-export type TodoRepeat = {
-  /**
-   * The number of units between two dates.
-   *
-   * Format: `int32`
-   */
-  interval: number | string;
-  /** The unit of the interval. */
-  unit: TodoRepeatUnit;
-};
-
-/** Request for creating or changing a todo. */
-export type SaveTodoRequest = {
-  /** What is to be done. */
-  name: string;
-  /**
-   * The next date.
-   *
-   * Format: `date`
-   */
-  dueOn: string;
-  repeat: null | TodoRepeat;
-  /** The members who take turns, in their order; empty when anyone can do it. */
-  assigneeIds: string[];
-};
-
 /** Request for setting a budget for a category from a month on. */
 export type SetBudgetRequest = {
   /**
@@ -2548,6 +2548,21 @@ export type UpdateSpaceRequest = {
   name: string;
   /** An optional space description. */
   description: string | null;
+};
+
+/** Request for changing a todo. */
+export type UpdateTodoRequest = {
+  /** What is to be done. */
+  name: string;
+  /**
+   * The next date.
+   *
+   * Format: `date`
+   */
+  dueOn: string;
+  repeat: null | TodoRepeat;
+  /** The members who take turns, in their order; empty when anyone can do it. */
+  assigneeIds: string[];
 };
 
 /** Request for replacing the editable properties of a transaction. */
@@ -6199,8 +6214,8 @@ export type TodosCreateStatus429 = Problem;
 
 export type TodosCreateStatus500 = Problem;
 
-/** Request for creating or changing a todo. */
-export type TodosCreateBody = SaveTodoRequest;
+/** Request for creating a todo. */
+export type TodosCreateBody = CreateTodoRequest;
 
 export type TodosCreateOptions = {
   body: TodosCreateBody;
@@ -6346,8 +6361,8 @@ export type TodosUpdateStatus429 = Problem;
 
 export type TodosUpdateStatus500 = Problem;
 
-/** Request for creating or changing a todo. */
-export type TodosUpdateBody = SaveTodoRequest;
+/** Request for changing a todo. */
+export type TodosUpdateBody = UpdateTodoRequest;
 
 export type TodosUpdateOptions = {
   body: TodosUpdateBody;

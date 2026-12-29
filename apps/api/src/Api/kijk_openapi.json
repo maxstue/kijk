@@ -6008,7 +6008,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SaveTodoRequest"
+                "$ref": "#/components/schemas/CreateTodoRequest"
               }
             }
           },
@@ -6272,7 +6272,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SaveTodoRequest"
+                "$ref": "#/components/schemas/UpdateTodoRequest"
               }
             }
           },
@@ -9617,6 +9617,46 @@
         },
         "description": "The space that was created. The creator is its admin."
       },
+      "CreateTodoRequest": {
+        "required": [
+          "name",
+          "dueOn",
+          "repeat",
+          "assigneeIds"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "What is to be done."
+          },
+          "dueOn": {
+            "type": "string",
+            "description": "The first date.",
+            "format": "date"
+          },
+          "repeat": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The repetition, or `null` for a single date.",
+                "$ref": "#/components/schemas/TodoRepeat"
+              }
+            ]
+          },
+          "assigneeIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The members who take turns, in their order; empty when anyone can do it."
+          }
+        },
+        "description": "Request for creating a todo."
+      },
       "CreateTransactionRequest": {
         "required": [
           "bookingDate",
@@ -12161,46 +12201,6 @@
         },
         "description": "The limit of a single room within the limit of a resource."
       },
-      "SaveTodoRequest": {
-        "required": [
-          "name",
-          "dueOn",
-          "repeat",
-          "assigneeIds"
-        ],
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "What is to be done."
-          },
-          "dueOn": {
-            "type": "string",
-            "description": "The next date.",
-            "format": "date"
-          },
-          "repeat": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "description": "The repetition, or `null` for a single date.",
-                "$ref": "#/components/schemas/TodoRepeat"
-              }
-            ]
-          },
-          "assigneeIds": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "description": "The members who take turns, in their order; empty when anyone can do it."
-          }
-        },
-        "description": "Request for creating or changing a todo."
-      },
       "SetBudgetRequest": {
         "required": [
           "categoryId",
@@ -13252,6 +13252,46 @@
           }
         },
         "description": "Contains the editable details for a space."
+      },
+      "UpdateTodoRequest": {
+        "required": [
+          "name",
+          "dueOn",
+          "repeat",
+          "assigneeIds"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "What is to be done."
+          },
+          "dueOn": {
+            "type": "string",
+            "description": "The next date.",
+            "format": "date"
+          },
+          "repeat": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The repetition, or `null` for a single date.",
+                "$ref": "#/components/schemas/TodoRepeat"
+              }
+            ]
+          },
+          "assigneeIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The members who take turns, in their order; empty when anyone can do it."
+          }
+        },
+        "description": "Request for changing a todo."
       },
       "UpdateTransactionRequest": {
         "required": [

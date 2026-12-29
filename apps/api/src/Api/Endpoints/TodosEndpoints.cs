@@ -29,8 +29,8 @@ public sealed class TodosEndpoints : IEndpointGroup
         group.MapGet("/", List).WithName("Todos.List").RequireSpacePermission(SpacePermissions.Todos.View).WithSummary("Gets the todos of the active space that still have a date");
         group.MapGet("/plan", Plan).WithName("Todos.Plan").RequireSpacePermission(SpacePermissions.Todos.View).WithSummary("Gets the open, expected and done todos per day");
         group.MapGet("/{id:guid}", Details).WithName("Todos.Details").RequireSpacePermission(SpacePermissions.Todos.View).WithSummary("Gets a todo by id");
-        group.MapPost("/", Create).WithName("Todos.Create").RequireSpacePermission(SpacePermissions.Todos.Manage).WithRequestValidation<SaveTodoRequest>().WithSummary("Creates a todo");
-        group.MapPut("/{id:guid}", Update).WithName("Todos.Update").RequireSpacePermission(SpacePermissions.Todos.Manage).WithRequestValidation<SaveTodoRequest>().WithSummary("Changes a todo");
+        group.MapPost("/", Create).WithName("Todos.Create").RequireSpacePermission(SpacePermissions.Todos.Manage).WithRequestValidation<CreateTodoRequest>().WithSummary("Creates a todo");
+        group.MapPut("/{id:guid}", Update).WithName("Todos.Update").RequireSpacePermission(SpacePermissions.Todos.Manage).WithRequestValidation<UpdateTodoRequest>().WithSummary("Changes a todo");
         group.MapDelete("/{id:guid}", Delete).WithName("Todos.Delete").RequireSpacePermission(SpacePermissions.Todos.Manage).WithSummary("Deletes a todo with its history");
         group.MapPost("/{id:guid}/completions", Complete).WithName("Todos.Complete").RequireSpacePermission(SpacePermissions.Todos.Manage).WithSummary("Completes or skips the next date of a todo");
         group.MapDelete("/{id:guid}/completions/{completionId:guid}", Reopen).WithName("Todos.Reopen").RequireSpacePermission(SpacePermissions.Todos.Manage).WithSummary("Undoes the latest completion of a todo");
@@ -71,7 +71,7 @@ public sealed class TodosEndpoints : IEndpointGroup
     }
 
     private static async Task<Results<Ok<Guid>, ProblemHttpResult>> Create(
-        SaveTodoRequest request,
+        CreateTodoRequest request,
         CreateHandler handler,
         CancellationToken cancellationToken)
     {
@@ -81,7 +81,7 @@ public sealed class TodosEndpoints : IEndpointGroup
 
     private static async Task<Results<NoContent, ProblemHttpResult>> Update(
         Guid id,
-        SaveTodoRequest request,
+        UpdateTodoRequest request,
         UpdateHandler handler,
         CancellationToken cancellationToken)
     {
