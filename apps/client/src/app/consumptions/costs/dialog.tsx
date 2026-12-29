@@ -1,31 +1,25 @@
-import type { Cost } from '@kijk/api/costs/types';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@kijk/ui/components/dialog';
 import { Suspense } from 'react';
+import type { PropsWithChildren } from 'react';
 
-import type { CostDefaults } from '@/app/consumptions/costs/form';
-import { CostForm } from '@/app/consumptions/costs/form';
 import { Loader } from '@/shared/components/ui/loaders/loader';
 
-interface Props {
-  /** The cost to edit; a new one is added without it. */
-  cost?: Cost;
-  defaults: CostDefaults;
+interface Props extends PropsWithChildren {
   onClose: () => void;
   open: boolean;
+  title: string;
 }
 
-/** Dialog to add or edit a cost. */
-export function CostDialog({ cost, defaults, onClose, open }: Props) {
+/** Dialog around the form of a cost. */
+export function CostDialog({ children, onClose, open, title }: Props) {
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{cost ? 'Edit cost' : 'Add cost'}</DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
           <DialogDescription>Enter the total of the bill and the months it covers.</DialogDescription>
         </DialogHeader>
-        <Suspense fallback={<Loader className='size-6' />}>
-          <CostForm cost={cost} defaults={defaults} onClose={onClose} />
-        </Suspense>
+        <Suspense fallback={<Loader className='size-6' />}>{children}</Suspense>
       </DialogContent>
     </Dialog>
   );

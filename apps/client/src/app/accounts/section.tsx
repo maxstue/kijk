@@ -13,7 +13,7 @@ import { Landmark } from 'lucide-react';
 import { useState } from 'react';
 
 import { accountSort, getAccountColumns } from '@/app/accounts/columns';
-import { AccountForm } from '@/app/accounts/form';
+import { AccountCreateForm } from '@/app/accounts/create-form';
 import { DataTable } from '@/shared/components/data-table';
 import { PageAddButton } from '@/shared/components/page-header';
 import { PageToolbarActions, PageToolbar } from '@/shared/components/page-toolbar';
@@ -57,7 +57,7 @@ export function AccountsSection({ search, onSearchChange }: Props) {
                   <DialogTitle>Add account</DialogTitle>
                   <DialogDescription>Kijk only stores the last four characters of an IBAN.</DialogDescription>
                 </DialogHeader>
-                <AccountForm
+                <AccountCreateForm
                   canShare={canConfigure}
                   showVisibility={!isPersonalSpace}
                   onClose={() => setShowCreateDialog(false)}

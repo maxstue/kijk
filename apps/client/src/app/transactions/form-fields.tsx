@@ -1,5 +1,7 @@
 import * as accountsOptions from '@kijk/api/accounts/options';
 import * as categoriesOptions from '@kijk/api/categories/options';
+import { Button } from '@kijk/ui/components/button';
+import { SpinnerIcon } from '@kijk/ui/components/icons';
 import { Input } from '@kijk/ui/components/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@kijk/ui/components/select';
 import { ToggleGroup, ToggleGroupItem } from '@kijk/ui/components/toggle-group';
@@ -135,7 +137,7 @@ interface SwitchFieldProps {
   name: 'isTransfer' | 'pending';
 }
 
-export function SwitchField({ description, label, name }: SwitchFieldProps) {
+function SwitchField({ description, label, name }: SwitchFieldProps) {
   const form = useFormContext<TransactionFormValues>();
   return (
     <FormField
@@ -149,6 +151,28 @@ export function SwitchField({ description, label, name }: SwitchFieldProps) {
           onCheckedChange={field.onChange}
         />
       )}
+    />
+  );
+}
+
+/** Whether the bank has only reserved the amount. */
+export function PendingField() {
+  return (
+    <SwitchField
+      description='The bank has reserved the amount but not booked it yet; it does not count against budgets.'
+      label='Pending'
+      name='pending'
+    />
+  );
+}
+
+/** Whether the money only moved between own accounts. */
+export function TransferField() {
+  return (
+    <SwitchField
+      description='Money moved between your own accounts; it never counts against budgets.'
+      label='Transfer between own accounts'
+      name='isTransfer'
     />
   );
 }
@@ -223,5 +247,20 @@ export function PurposeField() {
         </FormItem>
       )}
     />
+  );
+}
+
+interface SubmitButtonProps {
+  disabled?: boolean;
+  isPending: boolean;
+  label: string;
+}
+
+/** Submits the form. */
+export function SubmitButton({ disabled, isPending, label }: SubmitButtonProps) {
+  return (
+    <Button className='mt-2' disabled={disabled || isPending} type='submit'>
+      {isPending ? <SpinnerIcon className='size-5 animate-spin' /> : label}
+    </Button>
   );
 }

@@ -14,8 +14,8 @@ import { render } from '@/test/render-space';
 import { LimitsSection } from './section';
 import type { LimitsView } from './types';
 
-vi.mock('@/app/limits/form', () => ({
-  LimitForm: () => <input aria-label='Limit name' defaultValue='Energy budget' />,
+vi.mock('@/app/limits/update-form', () => ({
+  LimitUpdateForm: () => <input aria-label='Limit name' defaultValue='Energy budget' />,
 }));
 
 test('tells a period without readings from one without consumption', async () => {

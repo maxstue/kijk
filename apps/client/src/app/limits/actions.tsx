@@ -12,9 +12,9 @@ import {
 import { History, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 
 import { LimitDeleteContent } from './delete-content';
-import { LimitForm } from './form';
 import { LimitHistoryContent } from './history';
 import type { LimitActionsProps, LimitSelection } from './types';
+import { LimitUpdateForm } from './update-form';
 
 /** Shared actions for both list rows and cards. Dialog state belongs to the section. */
 export function LimitActions({ limit, canPlan, onAction }: LimitActionsProps) {
@@ -100,7 +100,7 @@ export function LimitDialogs({ limit, selection, onClose }: LimitDialogsProps) {
               <DialogTitle>Edit consumption limit</DialogTitle>
               <DialogDescription>Update the target, its rooms, the period or the warning status.</DialogDescription>
             </DialogHeader>
-            <LimitForm initialData={limit} onClose={onClose} />
+            <LimitUpdateForm limit={limit} onClose={onClose} />
           </DialogContent>
         )}
       </Dialog>

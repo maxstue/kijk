@@ -11,7 +11,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { GaugeIcon, PlusIcon } from 'lucide-react';
 
-import { MeterForm } from '@/app/resources/meter-form';
+import { MeterCreateForm } from '@/app/resources/meter-create-form';
 import { MeterList } from '@/app/resources/meter-list';
 import { ResourceIcon } from '@/shared/components/resource-icon';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
@@ -75,7 +75,7 @@ export function ResourceMetersButton({ canManage, resource }: Props) {
           </p>
         )}
         <div className='border-t pt-6'>
-          <MeterForm resourceId={resource.id} />
+          <MeterCreateForm resourceId={resource.id} />
         </div>
       </DialogContent>
     </Dialog>

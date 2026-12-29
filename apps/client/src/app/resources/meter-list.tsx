@@ -5,7 +5,7 @@ import { useMutation } from '@tanstack/react-query';
 import { ArchiveIcon, ArchiveRestoreIcon, EditIcon } from 'lucide-react';
 import { useState } from 'react';
 
-import { MeterForm } from '@/app/resources/meter-form';
+import { MeterUpdateForm } from '@/app/resources/meter-update-form';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import type { Meter } from '@/shared/types/domain';
 import { showErrorToast } from '@/shared/utils/error-toast';
@@ -53,7 +53,7 @@ function MeterRow({ meter }: MeterRowProps) {
   const archiveLabel = isArchived ? 'Restore' : 'Archive';
 
   if (isEditing) {
-    return <MeterForm initialData={meter} resourceId={meter.resourceId} onClose={() => setIsEditing(false)} />;
+    return <MeterUpdateForm meter={meter} onClose={() => setIsEditing(false)} />;
   }
 
   const toggleArchived = () =>

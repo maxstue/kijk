@@ -9,7 +9,7 @@ import {
 } from '@kijk/ui/components/dialog';
 import { useState } from 'react';
 
-import { CategoryForm } from '@/app/categories/form';
+import { CategoryCreateForm } from '@/app/categories/create-form';
 import { PageAddButton } from '@/shared/components/page-header';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
 
@@ -35,7 +35,7 @@ export function CategoryCreateButton() {
             <DialogTitle>Add category</DialogTitle>
             <DialogDescription>Create a category for this space.</DialogDescription>
           </DialogHeader>
-          <CategoryForm onClose={() => setShowCreateDialog(false)} />
+          <CategoryCreateForm onClose={() => setShowCreateDialog(false)} />
         </div>
       </DialogContent>
     </Dialog>

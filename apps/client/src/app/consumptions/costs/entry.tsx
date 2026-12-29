@@ -16,6 +16,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 
 import { CostDialog } from '@/app/consumptions/costs/dialog';
+import { CostUpdateForm } from '@/app/consumptions/costs/update-form';
 import { DeleteConfirmation } from '@/shared/components/delete-confirmation';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
@@ -88,12 +89,9 @@ function CostActions({ cost }: CostActionsProps) {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <CostDialog
-        cost={cost}
-        defaults={{ firstMonth: cost.firstMonth, lastMonth: cost.lastMonth, resourceId: cost.resource.id }}
-        open={dialog === 'edit'}
-        onClose={close}
-      />
+      <CostDialog open={dialog === 'edit'} title='Edit cost' onClose={close}>
+        <CostUpdateForm cost={cost} onClose={close} />
+      </CostDialog>
       <AlertDialog open={dialog === 'delete'} onOpenChange={close}>
         <DeleteConfirmation
           description='The recorded consumption is kept.'

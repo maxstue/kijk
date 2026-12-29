@@ -38,7 +38,7 @@ export function NameField() {
 }
 
 interface ResourceFieldProps {
-  disabled: boolean;
+  disabled?: boolean;
   /** Decide which rooms can have a limit. */
   meters: Meter[];
 }
@@ -157,19 +157,18 @@ export function ActiveField() {
 }
 
 interface SubmitButtonProps {
-  isEditing: boolean;
+  disabled?: boolean;
   isPending: boolean;
+  label: string;
 }
 
-export function SubmitButton({ isEditing, isPending }: SubmitButtonProps) {
-  const form = useFormContext<LimitFormValues>();
+export function SubmitButton({ disabled, isPending, label }: SubmitButtonProps) {
   const canPlan = useSpacePermission(SpacePermissions.limits.plan);
-  const label = isEditing ? 'Update limit' : 'Create limit';
 
   return (
     <Button
       className='mt-2'
-      disabled={!canPlan || isPending || (isEditing && !form.formState.isDirty)}
+      disabled={!canPlan || disabled || isPending}
       title={canPlan ? undefined : 'Your role in this space does not allow planning limits'}
       type='submit'
     >

@@ -9,7 +9,8 @@ import { listPage } from '@/test/list-page';
 import { worker } from '@/test/mocks/browser';
 import { render } from '@/test/render-space';
 
-import { LimitForm } from './form';
+import { LimitCreateForm } from './create-form';
+import { LimitUpdateForm } from './update-form';
 
 const water = { id: 'water', name: 'Water', unit: 'l' };
 const meters = [
@@ -79,7 +80,7 @@ test('keeps the saved total when a room is emptied, and a room without meters', 
   expect(bodies).toEqual([expect.objectContaining({ limit: 4700, rooms: [{ limit: 1200, room: 'Spa' }] })]);
 });
 
-async function renderForm(initialData?: Limit) {
+async function renderForm(limit?: Limit) {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity }, mutations: { retry: false } } });
   client.setQueryData(
     queryKeys.resources.list('space'),
@@ -101,7 +102,7 @@ async function renderForm(initialData?: Limit) {
   const onClose = vi.fn<() => void>();
   const screen = await render(
     <QueryClientProvider client={client}>
-      <LimitForm initialData={initialData} onClose={onClose} />
+      {limit ? <LimitUpdateForm limit={limit} onClose={onClose} /> : <LimitCreateForm onClose={onClose} />}
     </QueryClientProvider>,
   );
   return { bodies, onClose, screen };

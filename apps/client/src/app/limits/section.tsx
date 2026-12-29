@@ -29,7 +29,7 @@ import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
 
 import { LimitDialogs } from './actions';
-import { LimitForm } from './form';
+import { LimitCreateForm } from './create-form';
 import { periods } from './schemas';
 import type { LimitSelection, LimitsView } from './types';
 import { LimitsGrid, LimitsList } from './views';
@@ -128,7 +128,7 @@ export function LimitsSection({ view, onViewChange, query, onQueryChange }: Prop
                 <DialogTitle>Create consumption limit</DialogTitle>
                 <DialogDescription>Choose a resource, a period and the maximum consumption.</DialogDescription>
               </DialogHeader>
-              <LimitForm onClose={() => setShowCreateDialog(false)} />
+              <LimitCreateForm onClose={() => setShowCreateDialog(false)} />
             </DialogContent>
           </Dialog>
         </PageToolbarActions>

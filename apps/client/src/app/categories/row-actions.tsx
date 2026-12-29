@@ -17,7 +17,7 @@ import { MoreHorizontal } from 'lucide-react';
 import { useState } from 'react';
 
 import { CategoryDeleteContent } from '@/app/categories/delete-content';
-import { CategoryForm } from '@/app/categories/form';
+import { CategoryUpdateForm } from '@/app/categories/update-form';
 import type { DataTableFeatures } from '@/shared/lib/table-features';
 
 interface Props {
@@ -66,7 +66,7 @@ export function CategoryRowActions({ canConfigure, row }: Props) {
               <DialogTitle>Update {category.name}</DialogTitle>
               <DialogDescription>The kind of a category with budgets cannot be changed.</DialogDescription>
             </DialogHeader>
-            <CategoryForm initialData={category} onClose={() => setShowUpdateDialog(false)} />
+            <CategoryUpdateForm category={category} onClose={() => setShowUpdateDialog(false)} />
           </div>
         </DialogContent>
       </Dialog>
