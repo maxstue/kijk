@@ -127,6 +127,24 @@
   --font-heading: var(--font-family-heading);
 }
 
+/*
+ * Extends the clickable area of a small control to the 44px Apple recommends for fingers. The control keeps its size and
+ * must be positioned. Where controls touch each other, `before:w-full` keeps the area off the neighbors.
+ */
+@utility touch-target {
+  @media (pointer: coarse) {
+    &::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, --spacing(11));
+      height: max(100%, --spacing(11));
+      transform: translate(-50%, -50%);
+    }
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
