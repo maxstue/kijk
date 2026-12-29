@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 using Kijk.Application.Todos.Complete;
 using Kijk.Application.Todos.Create;
 using Kijk.Application.Todos.Shared;
+using Kijk.Application.Todos.Skip;
 using Kijk.Application.Todos.Update;
 using Kijk.Domain.Entities;
 using Kijk.IntegrationTests.Persistence;
@@ -64,7 +65,7 @@ public class TodoHttpTests
         await Assert.That(plan[0].CanReopen).IsTrue();
 
         // Skipping keeps the turn, and only the latest completion can be undone.
-        var skipped = await CompleteAsync(host.Client, $"{url}/{todo.Id}", due.AddDays(7), skip: true);
+        var skipped = await SkipAsync(host.Client, $"{url}/{todo.Id}", due.AddDays(7));
         var details = await DetailsAsync(host.Client, url, todo.Id);
         await Assert.That(details is { NextPerson.Name: "Other", IsOverdue: false }).IsTrue();
         await Assert.That(details.DueOn).IsEqualTo(due.AddDays(14));
@@ -87,7 +88,7 @@ public class TodoHttpTests
         var url = $"/api/spaces/{seed.SpaceId}/todos";
         var todo = await CreateAsync(host.Client, url, new CreateTodoRequest("Call the plumber", Today, null, []));
 
-        await AssertStatusAsync(HttpStatusCode.BadRequest, host.Client.PostAsJsonAsync($"{url}/{todo.Id}/completions", new CompleteTodoRequest(Today, Today, true)));
+        await AssertStatusAsync(HttpStatusCode.BadRequest, host.Client.PostAsJsonAsync($"{url}/{todo.Id}/skips", new SkipTodoRequest(Today, Today)));
         var completion = await CompleteAsync(host.Client, $"{url}/{todo.Id}", Today);
 
         await Assert.That(completion.NextDueOn).IsNull();
@@ -154,6 +155,7 @@ public class TodoHttpTests
         await Assert.That(await PlanAsync(host.Client, url)).IsEmpty();
         await AssertStatusAsync(HttpStatusCode.Forbidden, host.Client.PostAsJsonAsync(url, new CreateTodoRequest("Clean", Today, null, []), Json));
         await AssertStatusAsync(HttpStatusCode.Forbidden, host.Client.PostAsJsonAsync($"{url}/{Guid.NewGuid()}/completions", new CompleteTodoRequest(Today, Today)));
+        await AssertStatusAsync(HttpStatusCode.Forbidden, host.Client.PostAsJsonAsync($"{url}/{Guid.NewGuid()}/skips", new SkipTodoRequest(Today, Today)));
         await AssertStatusAsync(HttpStatusCode.Forbidden, host.Client.DeleteAsync($"{url}/{Guid.NewGuid()}"));
     }
 
@@ -194,6 +196,7 @@ public class TodoHttpTests
             host.Client.PostAsJsonAsync(url, valid, Json),
             host.Client.PutAsJsonAsync($"{url}/{todo.Id}", new UpdateTodoRequest("Changed", Today, null, []), Json),
             host.Client.PostAsJsonAsync($"{url}/{todo.Id}/completions", new CompleteTodoRequest(Today.AddDays(7), Today)),
+            host.Client.PostAsJsonAsync($"{url}/{todo.Id}/skips", new SkipTodoRequest(Today.AddDays(7), Today)),
             host.Client.DeleteAsync($"{url}/{todo.Id}/completions/{first.Id}"),
             host.Client.DeleteAsync($"{url}/{todo.Id}")
         ];
@@ -224,9 +227,16 @@ public class TodoHttpTests
     private static async Task<TodoResponse> DetailsAsync(HttpClient client, string url, Guid id) =>
         (await client.GetFromJsonAsync<TodoResponse>($"{url}/{id}?today={Today:O}", Json))!;
 
-    private static async Task<TodoCompletionResponse> CompleteAsync(HttpClient client, string todoUrl, DateOnly dueOn, bool skip = false)
+    private static async Task<TodoCompletionResponse> CompleteAsync(HttpClient client, string todoUrl, DateOnly dueOn)
     {
-        using var response = await client.PostAsJsonAsync($"{todoUrl}/completions", new CompleteTodoRequest(dueOn, Today, skip));
+        using var response = await client.PostAsJsonAsync($"{todoUrl}/completions", new CompleteTodoRequest(dueOn, Today));
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        return (await response.Content.ReadFromJsonAsync<TodoCompletionResponse>(Json))!;
+    }
+
+    private static async Task<TodoCompletionResponse> SkipAsync(HttpClient client, string todoUrl, DateOnly dueOn)
+    {
+        using var response = await client.PostAsJsonAsync($"{todoUrl}/skips", new SkipTodoRequest(dueOn, Today));
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
         return (await response.Content.ReadFromJsonAsync<TodoCompletionResponse>(Json))!;
     }

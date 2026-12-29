@@ -42,6 +42,30 @@ public sealed class TodoStore(IAppDbContext dbContext, CurrentUser currentUser, 
             .ThenInclude(item => item.User)
             .FirstOrDefaultAsync(item => item.Id == id && item.SpaceId == currentUser.ActiveSpaceId, cancellationToken);
 
+    /// <summary>Finds a todo of the active space whose open date is still the one the user saw.</summary>
+    /// <param name="id">The todo id.</param>
+    /// <param name="dueOn">The open date that the user saw.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>The todo, or an error when it is gone or someone else was faster.</returns>
+    public async Task<Result<Todo>> FindWithDateAsync(Guid id, DateOnly dueOn, CancellationToken cancellationToken)
+    {
+        if (await FindAsync(id, cancellationToken) is not { } todo)
+        {
+            return Error.NotFound("Todo could not be found");
+        }
+
+        return todo.DueOn == dueOn ? todo : Error.Conflict("The todo has changed in the meantime");
+    }
+
+    /// <summary>Gets the todos of the active space that still have a date, for reading.</summary>
+    /// <returns>The query, with the assignees and their users.</returns>
+    public IQueryable<Todo> GetOpenTodos() =>
+        dbContext.Todos
+            .AsNoTracking()
+            .Include(item => item.Assignees)
+            .ThenInclude(item => item.User)
+            .Where(item => item.SpaceId == currentUser.ActiveSpaceId && item.DueOn != null);
+
     /// <summary>Checks that all people are members of the active space.</summary>
     /// <param name="userIds">The distinct user ids.</param>
     /// <param name="cancellationToken">The request cancellation token.</param>

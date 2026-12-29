@@ -4,9 +4,11 @@ using Kijk.Api.Models;
 using Kijk.Application.Todos.Complete;
 using Kijk.Application.Todos.Create;
 using Kijk.Application.Todos.Delete;
+using Kijk.Application.Todos.Plan;
 using Kijk.Application.Todos.Queries;
 using Kijk.Application.Todos.Reopen;
 using Kijk.Application.Todos.Shared;
+using Kijk.Application.Todos.Skip;
 using Kijk.Application.Todos.Update;
 using Kijk.Domain.Authorization;
 using Kijk.Shared;
@@ -32,8 +34,9 @@ public sealed class TodosEndpoints : IEndpointGroup
         group.MapPost("/", Create).WithName("Todos.Create").RequireSpacePermission(SpacePermissions.Todos.Manage).WithRequestValidation<CreateTodoRequest>().WithSummary("Creates a todo");
         group.MapPut("/{id:guid}", Update).WithName("Todos.Update").RequireSpacePermission(SpacePermissions.Todos.Manage).WithRequestValidation<UpdateTodoRequest>().WithSummary("Changes a todo");
         group.MapDelete("/{id:guid}", Delete).WithName("Todos.Delete").RequireSpacePermission(SpacePermissions.Todos.Manage).WithSummary("Deletes a todo with its history");
-        group.MapPost("/{id:guid}/completions", Complete).WithName("Todos.Complete").RequireSpacePermission(SpacePermissions.Todos.Manage).WithSummary("Completes or skips the next date of a todo");
-        group.MapDelete("/{id:guid}/completions/{completionId:guid}", Reopen).WithName("Todos.Reopen").RequireSpacePermission(SpacePermissions.Todos.Manage).WithSummary("Undoes the latest completion of a todo");
+        group.MapPost("/{id:guid}/completions", Complete).WithName("Todos.Complete").RequireSpacePermission(SpacePermissions.Todos.Manage).WithSummary("Completes the next date of a todo");
+        group.MapPost("/{id:guid}/skips", Skip).WithName("Todos.Skip").RequireSpacePermission(SpacePermissions.Todos.Manage).WithSummary("Skips the next date of a repeating todo");
+        group.MapDelete("/{id:guid}/completions/{completionId:guid}", Reopen).WithName("Todos.Reopen").RequireSpacePermission(SpacePermissions.Todos.Manage).WithSummary("Undoes the latest completed or skipped date of a todo");
 
         return builder;
     }
@@ -52,11 +55,11 @@ public sealed class TodosEndpoints : IEndpointGroup
         DateOnly start,
         DateOnly end,
         DateOnly today,
-        QueriesHandler handler,
+        PlanHandler handler,
         CancellationToken cancellationToken,
         Guid? personId = null)
     {
-        var result = await handler.PlanAsync(start, end, today, personId, cancellationToken);
+        var result = await handler.HandleAsync(start, end, today, personId, cancellationToken);
         return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
     }
 
@@ -99,6 +102,16 @@ public sealed class TodosEndpoints : IEndpointGroup
         Guid id,
         CompleteTodoRequest request,
         CompleteHandler handler,
+        CancellationToken cancellationToken)
+    {
+        var result = await handler.HandleAsync(id, request, cancellationToken);
+        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+    }
+
+    private static async Task<Results<Ok<TodoCompletionResponse>, ProblemHttpResult>> Skip(
+        Guid id,
+        SkipTodoRequest request,
+        SkipHandler handler,
         CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(id, request, cancellationToken);

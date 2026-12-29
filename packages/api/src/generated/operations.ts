@@ -61,6 +61,7 @@ export const apiOperations = {
   '/api/spaces/{spaceId}/todos/plan': ['get'],
   '/api/spaces/{spaceId}/todos/{id}': ['get', 'put', 'delete'],
   '/api/spaces/{spaceId}/todos/{id}/completions': ['post'],
+  '/api/spaces/{spaceId}/todos/{id}/skips': ['post'],
   '/api/spaces/{spaceId}/todos/{id}/completions/{completionId}': ['delete'],
   '/api/spaces/{spaceId}/transactions': ['get', 'post'],
   '/api/spaces/{spaceId}/transactions/export': ['get'],

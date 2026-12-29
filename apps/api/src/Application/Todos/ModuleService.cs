@@ -1,9 +1,11 @@
 using Kijk.Application.Todos.Complete;
 using Kijk.Application.Todos.Create;
 using Kijk.Application.Todos.Delete;
+using Kijk.Application.Todos.Plan;
 using Kijk.Application.Todos.Queries;
 using Kijk.Application.Todos.Reopen;
 using Kijk.Application.Todos.Shared;
+using Kijk.Application.Todos.Skip;
 using Kijk.Application.Todos.Update;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -18,8 +20,10 @@ public sealed class ModuleService : IModule
         services.AddScoped<CompleteHandler>();
         services.AddScoped<CreateHandler>();
         services.AddScoped<DeleteHandler>();
+        services.AddScoped<PlanHandler>();
         services.AddScoped<QueriesHandler>();
         services.AddScoped<ReopenHandler>();
+        services.AddScoped<SkipHandler>();
         services.AddScoped<TodoStore>();
         services.AddScoped<UpdateHandler>();
 

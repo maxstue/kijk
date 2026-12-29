@@ -169,6 +169,8 @@ import type {
   TodosPlanResponses,
   TodosReopenOptions,
   TodosReopenResponses,
+  TodosSkipOptions,
+  TodosSkipResponses,
   TodosUpdateOptions,
   TodosUpdateResponses,
   TransactionsCategorizeManyOptions,
@@ -2039,7 +2041,7 @@ export function todosDelete<ThrowOnError extends boolean = true>(
 /**
  * `POST /api/spaces/{spaceId}/todos/{id}/completions`
  *
- * @summary Completes or skips the next date of a todo
+ * @summary Completes the next date of a todo
  */
 export function todosComplete<ThrowOnError extends boolean = true>(
   options: Options<TodosCompleteOptions, ThrowOnError>,
@@ -2060,9 +2062,32 @@ export function todosComplete<ThrowOnError extends boolean = true>(
 }
 
 /**
+ * `POST /api/spaces/{spaceId}/todos/{id}/skips`
+ *
+ * @summary Skips the next date of a repeating todo
+ */
+export function todosSkip<ThrowOnError extends boolean = true>(
+  options: Options<TodosSkipOptions, ThrowOnError>,
+): Promise<UnwrappedResult<TodosSkipResponses, ThrowOnError>> {
+  const { client: apiClient = client, ...config } = options;
+
+  return unwrapResult(
+    apiClient<TodosSkipResponses, ThrowOnError>({
+      method: 'POST',
+      url: '/api/spaces/{spaceId}/todos/{id}/skips',
+      security: [securitySchemes.Bearer],
+      contentType: { request: 'application/json' },
+      ...config,
+      throwOnError: resolveThrowOnError(config.throwOnError, true),
+    }),
+    resolveThrowOnError(config.throwOnError, true),
+  );
+}
+
+/**
  * `DELETE /api/spaces/{spaceId}/todos/{id}/completions/{completionId}`
  *
- * @summary Undoes the latest completion of a todo
+ * @summary Undoes the latest completed or skipped date of a todo
  */
 export function todosReopen<ThrowOnError extends boolean = true>(
   options: Options<TodosReopenOptions, ThrowOnError>,

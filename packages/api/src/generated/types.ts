@@ -478,7 +478,7 @@ export type CommitImportRequest = {
   acceptErrors: boolean;
 };
 
-/** Request for completing or skipping the next date of a todo. */
+/** Request for completing the next date of a todo. */
 export type CompleteTodoRequest = {
   /**
    * The date that is done, so that two members do not complete two dates at once.
@@ -492,12 +492,6 @@ export type CompleteTodoRequest = {
    * Format: `date`
    */
   today: string;
-  /**
-   * Whether the date is left out instead of done; only for repeating todos.
-   *
-   * @default false
-   */
-  skip?: boolean;
 };
 
 /** A bounded error preview of an uploaded CSV file without the original row content. */
@@ -2143,6 +2137,22 @@ export type SetDefaultSpaceRequest = {
    * Format: `uuid`
    */
   spaceId: string | null;
+};
+
+/** Request for leaving out the next date of a repeating todo. */
+export type SkipTodoRequest = {
+  /**
+   * The date that is skipped, so that two members do not skip two dates at once.
+   *
+   * Format: `date`
+   */
+  dueOn: string;
+  /**
+   * The user's current day.
+   *
+   * Format: `date`
+   */
+  today: string;
 };
 
 /** A pending invitation to a shared space, as the space admins see it. */
@@ -6450,7 +6460,7 @@ export type TodosCompleteStatus429 = Problem;
 
 export type TodosCompleteStatus500 = Problem;
 
-/** Request for completing or skipping the next date of a todo. */
+/** Request for completing the next date of a todo. */
 export type TodosCompleteBody = CompleteTodoRequest;
 
 export type TodosCompleteOptions = {
@@ -6471,6 +6481,52 @@ export type TodosCompleteResponses = {
 
 /** Union of all possible responses */
 export type TodosCompleteResponse = TodosCompleteStatus200;
+
+export type TodosSkipPath = {
+  /**
+   * The space the request works on.
+   *
+   * Format: `uuid`
+   */
+  spaceId: string;
+  /** Format: `uuid` */
+  id: string;
+};
+
+/** A date of a todo that has just been done or skipped. */
+export type TodosSkipStatus200 = TodoCompletionResponse;
+
+export type TodosSkipStatus401 = Problem;
+
+export type TodosSkipStatus403 = Problem;
+
+export type TodosSkipStatus404 = ProblemDetails;
+
+export type TodosSkipStatus429 = Problem;
+
+export type TodosSkipStatus500 = Problem;
+
+/** Request for leaving out the next date of a repeating todo. */
+export type TodosSkipBody = SkipTodoRequest;
+
+export type TodosSkipOptions = {
+  body: TodosSkipBody;
+  path: TodosSkipPath;
+  query?: never;
+  headers?: never;
+};
+
+export type TodosSkipResponses = {
+  '200': TodosSkipStatus200;
+  '401': TodosSkipStatus401;
+  '403': TodosSkipStatus403;
+  '404': TodosSkipStatus404;
+  '429': TodosSkipStatus429;
+  '500': TodosSkipStatus500;
+};
+
+/** Union of all possible responses */
+export type TodosSkipResponse = TodosSkipStatus200;
 
 export type TodosReopenPath = {
   /**

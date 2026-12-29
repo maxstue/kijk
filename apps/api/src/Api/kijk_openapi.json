@@ -6387,7 +6387,7 @@
         "tags": [
           "Todos"
         ],
-        "summary": "Completes or skips the next date of a todo",
+        "summary": "Completes the next date of a todo",
         "operationId": "Todos.Complete",
         "parameters": [
           {
@@ -6461,12 +6461,91 @@
         ]
       }
     },
+    "/api/spaces/{spaceId}/todos/{id}/skips": {
+      "post": {
+        "tags": [
+          "Todos"
+        ],
+        "summary": "Skips the next date of a repeating todo",
+        "operationId": "Todos.Skip",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "in": "path",
+            "description": "The space the request works on.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SkipTodoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoCompletionResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/spaces/{spaceId}/todos/{id}/completions/{completionId}": {
       "delete": {
         "tags": [
           "Todos"
         ],
-        "summary": "Undoes the latest completion of a todo",
+        "summary": "Undoes the latest completed or skipped date of a todo",
         "operationId": "Todos.Reopen",
         "parameters": [
           {
@@ -8889,14 +8968,9 @@
             "type": "string",
             "description": "The user's current day.",
             "format": "date"
-          },
-          "skip": {
-            "type": "boolean",
-            "description": "Whether the date is left out instead of done; only for repeating todos.",
-            "default": false
           }
         },
-        "description": "Request for completing or skipping the next date of a todo."
+        "description": "Request for completing the next date of a todo."
       },
       "ConsumptionImportResponse": {
         "required": [
@@ -12256,6 +12330,26 @@
           }
         },
         "description": "Request for choosing the space the app opens first."
+      },
+      "SkipTodoRequest": {
+        "required": [
+          "dueOn",
+          "today"
+        ],
+        "type": "object",
+        "properties": {
+          "dueOn": {
+            "type": "string",
+            "description": "The date that is skipped, so that two members do not skip two dates at once.",
+            "format": "date"
+          },
+          "today": {
+            "type": "string",
+            "description": "The user's current day.",
+            "format": "date"
+          }
+        },
+        "description": "Request for leaving out the next date of a repeating todo."
       },
       "SpaceInvitationResponse": {
         "required": [
