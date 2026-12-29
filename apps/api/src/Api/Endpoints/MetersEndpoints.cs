@@ -1,6 +1,7 @@
 using Kijk.Api.Authorization;
 using Kijk.Api.Extensions;
 using Kijk.Api.Models;
+using Kijk.Application.Meters.Counts;
 using Kijk.Application.Meters.Create;
 using Kijk.Application.Meters.List;
 using Kijk.Application.Meters.Shared;
@@ -27,6 +28,10 @@ public sealed class MetersEndpoints : IEndpointGroup
             .RequireSpacePermission(SpacePermissions.Resources.View)
             .WithSummary("Gets the meters of the active space, including archived ones");
 
+        group.MapGet("/counts", Counts).WithName("Meters.Counts")
+            .RequireSpacePermission(SpacePermissions.Resources.View)
+            .WithSummary("Counts the active meters of each resource in the active space");
+
         group.MapPost("", Create).WithName("Meters.Create")
             .RequireSpacePermission(SpacePermissions.Resources.Configure)
             .WithRequestValidation<CreateMeterRequest>()
@@ -45,6 +50,12 @@ public sealed class MetersEndpoints : IEndpointGroup
     }
 
     private static async Task<Results<Ok<List<MeterResponse>>, ProblemHttpResult>> List(ListHandler handler, CancellationToken cancellationToken)
+    {
+        var result = await handler.HandleAsync(cancellationToken);
+        return result.ToOk();
+    }
+
+    private static async Task<Results<Ok<List<MeterCountResponse>>, ProblemHttpResult>> Counts(CountsHandler handler, CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(cancellationToken);
         return result.ToOk();

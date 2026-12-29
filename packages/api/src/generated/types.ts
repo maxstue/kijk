@@ -1758,6 +1758,22 @@ export type LimitResponse = {
 
 export type LimitSort = 'Resource' | 'Name' | 'Period';
 
+/** How many active meters measure a resource in the space. */
+export type MeterCountResponse = {
+  /**
+   * The measured resource.
+   *
+   * Format: `uuid`
+   */
+  resourceId: string;
+  /**
+   * The number of meters that are not archived; at least one.
+   *
+   * Format: `int32`
+   */
+  activeCount: number | string;
+};
+
 /** The readings at the replacement of a meter. */
 export type MeterReplacementRequest = {
   /**
@@ -5487,6 +5503,46 @@ export type MetersCreateResponses = {
 
 /** Union of all possible responses */
 export type MetersCreateResponse = MetersCreateStatus200;
+
+export type MetersCountsPath = {
+  /**
+   * The space the request works on.
+   *
+   * Format: `uuid`
+   */
+  spaceId: string;
+};
+
+export type MetersCountsStatus200 = MeterCountResponse[];
+
+export type MetersCountsStatus401 = Problem;
+
+export type MetersCountsStatus403 = Problem;
+
+export type MetersCountsStatus404 = ProblemDetails;
+
+export type MetersCountsStatus429 = Problem;
+
+export type MetersCountsStatus500 = Problem;
+
+export type MetersCountsOptions = {
+  body?: never;
+  path: MetersCountsPath;
+  query?: never;
+  headers?: never;
+};
+
+export type MetersCountsResponses = {
+  '200': MetersCountsStatus200;
+  '401': MetersCountsStatus401;
+  '403': MetersCountsStatus403;
+  '404': MetersCountsStatus404;
+  '429': MetersCountsStatus429;
+  '500': MetersCountsStatus500;
+};
+
+/** Union of all possible responses */
+export type MetersCountsResponse = MetersCountsStatus200;
 
 export type MetersUpdatePath = {
   /**

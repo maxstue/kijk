@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 using Kijk.Application.Consumptions.RecordReadings;
 using Kijk.Application.Consumptions.References;
 using Kijk.Application.Consumptions.Shared;
+using Kijk.Application.Meters.Counts;
 using Kijk.Application.Meters.Create;
 using Kijk.Application.Meters.Shared;
 using Kijk.Application.Meters.Update;
@@ -53,6 +54,37 @@ public class MeterHttpTests
         // Meters without entries do not keep a resource from being deleted.
         await AssertStatusAsync(HttpStatusCode.NoContent, host.Client.DeleteAsync($"/api/spaces/{space.Id}/resources/{resource.Id}"));
         await Assert.That((await host.Client.GetFromJsonAsync<List<MeterResponse>>(url))!).IsEmpty();
+    }
+
+    [Test]
+    public async Task CountsActiveMetersPerResourceOfTheSpace()
+    {
+        var (seededSpace, seededWater) = await SeedAsync("Viewer");
+        var (seededOtherSpace, _) = await SeedAsync("Viewer", "other-auth");
+        await using var dbContext = PostgreSqlTestDatabase.CreateDbContext();
+        var space = await dbContext.Spaces.SingleAsync(item => item.Id == seededSpace.Id);
+        var otherSpace = await dbContext.Spaces.SingleAsync(item => item.Id == seededOtherSpace.Id);
+        var water = await dbContext.Resources.Include(item => item.Unit).SingleAsync(item => item.Id == seededWater.Id);
+        // A system resource belongs to every space, so its meters must be told apart by space.
+        var shared = new Resource { Name = "Shared", Unit = water.Unit, Color = "#334455", Icon = "zap", CreatorType = CreatorType.System };
+        var gas = new Resource { Name = "Gas", Unit = water.Unit, Color = "#334455", Icon = "flame", CreatorType = CreatorType.User, Space = space };
+        var archivedWater = Meter.Create(space, water, "Old");
+        archivedWater.Update("Old", null, isArchived: true);
+        var archivedGas = Meter.Create(space, gas, "Old");
+        archivedGas.Update("Old", null, isArchived: true);
+        dbContext.AddRange(
+            archivedWater,
+            archivedGas,
+            Meter.Create(space, water, "Cold"),
+            Meter.Create(space, water, "Warm"),
+            Meter.Create(space, shared, "Mine"),
+            Meter.Create(otherSpace, shared, "Theirs"));
+        await dbContext.SaveChangesAsync();
+        await using var host = await SpaceApiHost.StartAsync("actor-auth");
+
+        var counts = await host.Client.GetFromJsonAsync<List<MeterCountResponse>>($"/api/spaces/{space.Id}/meters/counts");
+
+        await Assert.That(counts!).IsEquivalentTo(new[] { new MeterCountResponse(water.Id, 2), new MeterCountResponse(shared.Id, 1) });
     }
 
     [Test]

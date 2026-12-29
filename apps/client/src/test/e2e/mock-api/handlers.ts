@@ -201,6 +201,7 @@ export const handlers = [
   }),
   http.get('*/api/spaces/:spaceId/consumptions', () => HttpResponse.json([])),
   http.get('*/api/spaces/:spaceId/meters', () => HttpResponse.json([])),
+  http.get('*/api/spaces/:spaceId/meters/counts', () => HttpResponse.json([])),
   http.get('*/api/spaces/:spaceId/costs', () => HttpResponse.json([])),
   http.get('*/api/spaces/:spaceId/todos/due', () => HttpResponse.json([])),
   http.get('*/api/spaces/:spaceId/consumptions/statistics', () => HttpResponse.json({ stats: [] })),

@@ -1,22 +1,42 @@
 import * as metersOptions from '@kijk/api/meters/options';
 import { Badge } from '@kijk/ui/components/badge';
 import { Button } from '@kijk/ui/components/button';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { ArchiveIcon, ArchiveRestoreIcon, EditIcon } from 'lucide-react';
 import { useState } from 'react';
 
 import { MeterUpdateForm } from '@/app/resources/meter-update-form';
+import { LoadingError } from '@/shared/components/loading-error';
+import { Loader } from '@/shared/components/ui/loaders/loader';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import type { Meter } from '@/shared/types/domain';
 import { showErrorToast } from '@/shared/utils/error-toast';
 import { getMeterLabel } from '@/shared/utils/meters';
 
 interface Props {
-  meters: Meter[];
+  resourceId: string;
 }
 
 /** Meters of a resource, grouped by room. */
-export function MeterList({ meters }: Props) {
+export function MeterList({ resourceId }: Props) {
+  const { data, isError, refetch } = useQuery(metersOptions.listQueryOptions(useSpaceId()));
+  if (!data) {
+    return isError ? (
+      <LoadingError message='The meters could not be loaded.' onRetry={() => void refetch()} />
+    ) : (
+      <Loader className='size-6' />
+    );
+  }
+
+  const meters = data.filter((meter) => meter.resourceId === resourceId);
+  if (meters.length === 0) {
+    return (
+      <p className='text-muted-foreground rounded-md border border-dashed p-4 text-center'>
+        No meters yet. If you only have one, just record your first reading.
+      </p>
+    );
+  }
+
   const rooms = Map.groupBy(meters, (meter) => meter.room);
 
   return (

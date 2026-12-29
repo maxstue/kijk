@@ -35,16 +35,15 @@ function getLabel(activeCount: number | undefined, canAdd: boolean) {
 /** Number of active meters of a resource; opens the dialog to add, rename and archive them. */
 export function ResourceMetersButton({ canManage, resource }: Props) {
   const spaceId = useSpaceId();
-  const { data } = useQuery(metersOptions.listQueryOptions(spaceId));
-  const meters = data?.filter((meter) => meter.resourceId === resource.id);
-  const activeCount = meters?.filter((meter) => !meter.isArchived).length;
+  const { data: counts } = useQuery(metersOptions.countsQueryOptions(spaceId));
+  const activeCount = counts && Number(counts.find((count) => count.resourceId === resource.id)?.activeCount ?? 0);
   const canAdd = canManage && activeCount === 0;
   const label = getLabel(activeCount, canAdd);
 
   return (
     <Dialog>
       <DialogTrigger
-        disabled={!canManage || !meters}
+        disabled={!canManage}
         render={
           <Button
             aria-label={`${label}, ${resource.name}`}
@@ -67,13 +66,7 @@ export function ResourceMetersButton({ canManage, resource }: Props) {
             Read several meters separately, e.g. one per room. Together they add up to your {resource.name} consumption.
           </DialogDescription>
         </DialogHeader>
-        {meters?.length ? (
-          <MeterList meters={meters} />
-        ) : (
-          <p className='text-muted-foreground rounded-md border border-dashed p-4 text-center'>
-            No meters yet. If you only have one, just record your first reading.
-          </p>
-        )}
+        <MeterList resourceId={resource.id} />
         <div className='border-t pt-6'>
           <MeterCreateForm resourceId={resource.id} />
         </div>

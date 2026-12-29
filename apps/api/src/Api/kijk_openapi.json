@@ -4724,6 +4724,69 @@
         ]
       }
     },
+    "/api/spaces/{spaceId}/meters/counts": {
+      "get": {
+        "tags": [
+          "Meters"
+        ],
+        "summary": "Counts the active meters of each resource in the active space",
+        "operationId": "Meters.Counts",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "in": "path",
+            "description": "The space the request works on.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MeterCountResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/spaces/{spaceId}/meters/{id}": {
       "put": {
         "tags": [
@@ -11555,6 +11618,30 @@
           "Ai",
           null
         ]
+      },
+      "MeterCountResponse": {
+        "required": [
+          "resourceId",
+          "activeCount"
+        ],
+        "type": "object",
+        "properties": {
+          "resourceId": {
+            "type": "string",
+            "description": "The measured resource.",
+            "format": "uuid"
+          },
+          "activeCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The number of meters that are not archived; at least one.",
+            "format": "int32"
+          }
+        },
+        "description": "How many active meters measure a resource in the space."
       },
       "MeterReadingRequest": {
         "required": [
