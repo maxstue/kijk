@@ -13,25 +13,24 @@ public sealed class TodoStore(IAppDbContext dbContext, CurrentUser currentUser, 
 {
     /// <summary>
     /// Starts a transaction in which no other change of the space's todos or members runs, so that a todo is not
-    /// completed twice and nobody who leaves is assigned.
+    /// completed twice and nobody who leaves is assigned. The user's permission is checked again, because it may have
+    /// changed while the request waited.
     /// </summary>
     /// <param name="cancellationToken">The request cancellation token.</param>
-    /// <returns>The transaction; the caller commits it.</returns>
-    public async Task<IDbContextTransaction> BeginAsync(CancellationToken cancellationToken)
+    /// <returns>The transaction, which the caller commits, or an error when the user may not change todos anymore.</returns>
+    public async Task<Result<IDbContextTransaction>> BeginAsync(CancellationToken cancellationToken)
     {
+        var spaceId = currentUser.ActiveSpaceId!.Value;
         var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
-        await membershipRemover.LockSpaceAsync(currentUser.ActiveSpaceId!.Value, cancellationToken);
-        return transaction;
-    }
+        await membershipRemover.LockSpaceAsync(spaceId, cancellationToken);
+        if (await dbContext.AuthorizeSpaceAsync(currentUser.Id, spaceId, SpacePermissions.Todos.Manage, cancellationToken) is { } error)
+        {
+            await transaction.DisposeAsync();
+            return error;
+        }
 
-    /// <summary>
-    /// Checks again that the user may change todos. Their membership may have changed while the request waited in
-    /// <see cref="BeginAsync" />, after the endpoint checked it.
-    /// </summary>
-    /// <param name="cancellationToken">The request cancellation token.</param>
-    /// <returns><see langword="null" /> when allowed, otherwise the error.</returns>
-    public Task<Error?> AuthorizeAsync(CancellationToken cancellationToken) =>
-        dbContext.AuthorizeSpaceAsync(currentUser.Id, currentUser.ActiveSpaceId!.Value, SpacePermissions.Todos.Manage, cancellationToken);
+        return new Result<IDbContextTransaction>(transaction);
+    }
 
     /// <summary>Finds a todo of the active space with its assignees.</summary>
     /// <param name="id">The todo id.</param>
@@ -43,15 +42,11 @@ public sealed class TodoStore(IAppDbContext dbContext, CurrentUser currentUser, 
             .ThenInclude(item => item.User)
             .FirstOrDefaultAsync(item => item.Id == id && item.SpaceId == currentUser.ActiveSpaceId, cancellationToken);
 
-    /// <summary>Checks that all people are members of the active space, and loads them for the response.</summary>
+    /// <summary>Checks that all people are members of the active space.</summary>
     /// <param name="userIds">The distinct user ids.</param>
     /// <param name="cancellationToken">The request cancellation token.</param>
     /// <returns>Whether everyone is a member.</returns>
-    public async Task<bool> AreMembersAsync(IReadOnlyList<Guid> userIds, CancellationToken cancellationToken)
-    {
-        var members = await dbContext.Users
-            .Where(user => userIds.Contains(user.Id) && user.UserSpaces.Any(link => link.SpaceId == currentUser.ActiveSpaceId))
-            .ToListAsync(cancellationToken);
-        return members.Count == userIds.Count;
-    }
+    public async Task<bool> AreMembersAsync(IReadOnlyList<Guid> userIds, CancellationToken cancellationToken) =>
+        await dbContext.UserSpaces.CountAsync(
+            link => link.SpaceId == currentUser.ActiveSpaceId && userIds.Contains(link.UserId), cancellationToken) == userIds.Count;
 }

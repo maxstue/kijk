@@ -967,41 +967,6 @@ export type CreateSpaceResponse = {
   id: string;
 };
 
-export type TodoRepeatUnit = 'Day' | 'Week' | 'Month' | 'Year';
-
-/** How often a todo repeats, for example every two weeks. */
-export type TodoRepeat = {
-  /**
-   * The number of units between two dates.
-   *
-   * Format: `int32`
-   */
-  interval: number | string;
-  /** The unit of the interval. */
-  unit: TodoRepeatUnit;
-};
-
-/** Request for creating a todo. */
-export type CreateTodoRequest = {
-  /** What is to be done. */
-  name: string;
-  /**
-   * The next date.
-   *
-   * Format: `date`
-   */
-  dueOn: string;
-  repeat: null | TodoRepeat;
-  /** The members who take turns, in their order; empty when anyone can do it. */
-  assigneeIds: string[];
-  /**
-   * The user's current day.
-   *
-   * Format: `date`
-   */
-  today: string;
-};
-
 /** Request for recording a transaction manually. */
 export type CreateTransactionRequest = {
   /**
@@ -2115,6 +2080,35 @@ export type RecordReadingsResponse = {
 
 export type ResourceSort = 'Name' | 'Unit' | 'Color' | 'CreatorType';
 
+export type TodoRepeatUnit = 'Day' | 'Week' | 'Month' | 'Year';
+
+/** How often a todo repeats, for example every two weeks. */
+export type TodoRepeat = {
+  /**
+   * The number of units between two dates.
+   *
+   * Format: `int32`
+   */
+  interval: number | string;
+  /** The unit of the interval. */
+  unit: TodoRepeatUnit;
+};
+
+/** Request for creating or changing a todo. */
+export type SaveTodoRequest = {
+  /** What is to be done. */
+  name: string;
+  /**
+   * The next date.
+   *
+   * Format: `date`
+   */
+  dueOn: string;
+  repeat: null | TodoRepeat;
+  /** The members who take turns, in their order; empty when anyone can do it. */
+  assigneeIds: string[];
+};
+
 /** Request for setting a budget for a category from a month on. */
 export type SetBudgetRequest = {
   /**
@@ -2554,27 +2548,6 @@ export type UpdateSpaceRequest = {
   name: string;
   /** An optional space description. */
   description: string | null;
-};
-
-/** Request for changing a todo. */
-export type UpdateTodoRequest = {
-  /** What is to be done. */
-  name: string;
-  /**
-   * The next date.
-   *
-   * Format: `date`
-   */
-  dueOn: string;
-  repeat: null | TodoRepeat;
-  /** The members who take turns, in their order; empty when anyone can do it. */
-  assigneeIds: string[];
-  /**
-   * The user's current day.
-   *
-   * Format: `date`
-   */
-  today: string;
 };
 
 /** Request for replacing the editable properties of a transaction. */
@@ -6211,8 +6184,8 @@ export type TodosCreatePath = {
   spaceId: string;
 };
 
-/** A household todo with its next date. */
-export type TodosCreateStatus200 = TodoResponse;
+/** Format: `uuid` */
+export type TodosCreateStatus200 = string;
 
 export type TodosCreateStatus400 = HttpValidationProblemDetails;
 
@@ -6226,8 +6199,8 @@ export type TodosCreateStatus429 = Problem;
 
 export type TodosCreateStatus500 = Problem;
 
-/** Request for creating a todo. */
-export type TodosCreateBody = CreateTodoRequest;
+/** Request for creating or changing a todo. */
+export type TodosCreateBody = SaveTodoRequest;
 
 export type TodosCreateOptions = {
   body: TodosCreateBody;
@@ -6359,8 +6332,7 @@ export type TodosUpdatePath = {
   id: string;
 };
 
-/** A household todo with its next date. */
-export type TodosUpdateStatus200 = TodoResponse;
+export type TodosUpdateStatus204 = unknown;
 
 export type TodosUpdateStatus400 = HttpValidationProblemDetails;
 
@@ -6374,8 +6346,8 @@ export type TodosUpdateStatus429 = Problem;
 
 export type TodosUpdateStatus500 = Problem;
 
-/** Request for changing a todo. */
-export type TodosUpdateBody = UpdateTodoRequest;
+/** Request for creating or changing a todo. */
+export type TodosUpdateBody = SaveTodoRequest;
 
 export type TodosUpdateOptions = {
   body: TodosUpdateBody;
@@ -6385,7 +6357,7 @@ export type TodosUpdateOptions = {
 };
 
 export type TodosUpdateResponses = {
-  '200': TodosUpdateStatus200;
+  '204': TodosUpdateStatus204;
   '400': TodosUpdateStatus400;
   '401': TodosUpdateStatus401;
   '403': TodosUpdateStatus403;
@@ -6395,7 +6367,7 @@ export type TodosUpdateResponses = {
 };
 
 /** Union of all possible responses */
-export type TodosUpdateResponse = TodosUpdateStatus200;
+export type TodosUpdateResponse = TodosUpdateStatus204;
 
 export type TodosDeletePath = {
   /**

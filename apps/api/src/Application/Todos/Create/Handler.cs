@@ -6,34 +6,30 @@ using Kijk.Shared;
 namespace Kijk.Application.Todos.Create;
 
 /// <summary>Creates todos in the active space.</summary>
-public sealed class CreateHandler(IAppDbContext dbContext, CurrentUser currentUser, TodoStore store, TimeProvider timeProvider)
+public sealed class CreateHandler(IAppDbContext dbContext, CurrentUser currentUser, TodoStore store)
 {
     /// <summary>Creates a todo. The first assigned member starts.</summary>
     /// <param name="request">The todo.</param>
     /// <param name="cancellationToken">The request cancellation token.</param>
-    /// <returns>The created todo.</returns>
-    public async Task<Result<TodoResponse>> HandleAsync(CreateTodoRequest request, CancellationToken cancellationToken)
+    /// <returns>The id of the created todo.</returns>
+    public async Task<Result<Guid>> HandleAsync(SaveTodoRequest request, CancellationToken cancellationToken)
     {
-        if (ClientToday.Validate(request.Today, timeProvider) is { } error)
+        var started = await store.BeginAsync(cancellationToken);
+        if (started.IsError)
         {
-            return error;
+            return started.Error;
         }
 
-        await using var transaction = await store.BeginAsync(cancellationToken);
-        if (await store.AuthorizeAsync(cancellationToken) is { } denied)
-        {
-            return denied;
-        }
-
+        await using var transaction = started.Value;
         if (!await store.AreMembersAsync(request.AssigneeIds, cancellationToken))
         {
             return Error.Validation("Only members of the space can be assigned");
         }
 
-        var todo = Todo.Create(currentUser.ActiveSpaceId!.Value, ((ITodoRequest)request).ToSettings());
+        var todo = Todo.Create(currentUser.ActiveSpaceId!.Value, request.ToSettings());
         dbContext.Todos.Add(todo);
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return todo.ToResponse(request.Today);
+        return todo.Id;
     }
 }

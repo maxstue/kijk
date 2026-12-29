@@ -118,6 +118,31 @@ public class TodoTests
         await Assert.That(todo.NextUserId).IsNull();
     }
 
+    [Test]
+    public async Task WhoIsNoLongerAssignedPassesTheTurnOn()
+    {
+        var todo = Weekly(Anna, Ben, Cleo);
+        todo.Complete(Anna, Monday);
+
+        todo.Update(new TodoSettings("Clean bathroom", todo.DueOn!.Value, 1, TodoRepeatUnit.Week, [Anna, Cleo]));
+
+        await Assert.That(todo.NextUserId).IsEqualTo(Cleo);
+    }
+
+    [Test]
+    public async Task ReopeningKeepsTheTurnWhenThePersonHasLeft()
+    {
+        var todo = Weekly(Anna, Ben, Cleo);
+        todo.Complete(Anna, Monday);
+        var completion = todo.Complete(Ben, Monday.AddDays(7));
+        todo.RemoveAssignee(Ben);
+
+        todo.Reopen(completion);
+
+        await Assert.That(todo.DueOn).IsEqualTo(Monday.AddDays(7));
+        await Assert.That(todo.NextUserId).IsEqualTo(Cleo);
+    }
+
     private static Todo Weekly(params Guid[] assigneeIds) =>
         Todo.Create(Guid.NewGuid(), new TodoSettings("Clean bathroom", Monday, 1, TodoRepeatUnit.Week, assigneeIds));
 

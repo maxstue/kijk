@@ -59,7 +59,7 @@ public sealed class Todo : BaseEntity
 
     /// <summary>
     /// Changes the todo. The repetitions are only counted anew when the date or the repetition changes, and whoever's
-    /// turn it is keeps it while they stay assigned.
+    /// turn it is keeps it. If they are no longer assigned, the next one who still is has it.
     /// </summary>
     /// <param name="settings">The new settings.</param>
     public void Update(TodoSettings settings)
@@ -73,6 +73,7 @@ public sealed class Todo : BaseEntity
             RepeatUnit = settings.RepeatUnit;
         }
 
+        var next = Enumerable.Range(0, _assignees.Count).Select(GetTurn).FirstOrDefault(id => settings.AssigneeIds.Contains(id!.Value));
         _assignees.RemoveAll(item => !settings.AssigneeIds.Contains(item.UserId));
         for (var position = 0; position < settings.AssigneeIds.Count; position++)
         {
@@ -87,7 +88,7 @@ public sealed class Todo : BaseEntity
             }
         }
 
-        SetTurn(NextUserId);
+        SetTurn(next);
     }
 
     /// <summary>Marks the open date as done. The next one is after both the planned day and today.</summary>
@@ -109,12 +110,18 @@ public sealed class Todo : BaseEntity
     public TodoCompletion Skip(Guid userId, DateOnly today) =>
         Schedule is null ? throw new InvalidOperationException("A todo without repetition cannot be skipped") : Close(userId, today, isSkipped: true);
 
-    /// <summary>Opens the date of the latest completion again.</summary>
+    /// <summary>
+    /// Opens the date of the latest completion again. Whoever's turn it was has it again, unless they are no longer
+    /// assigned.
+    /// </summary>
     /// <param name="completion">The latest completion of this todo; the caller deletes it.</param>
     public void Reopen(TodoCompletion completion)
     {
         DueOn = completion.DueOn;
-        SetTurn(completion.AssigneeId);
+        if (_assignees.Exists(item => item.UserId == completion.AssigneeId))
+        {
+            NextUserId = completion.AssigneeId;
+        }
     }
 
     /// <summary>Takes a member out of the turns. If it was theirs, the next member has it.</summary>

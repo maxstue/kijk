@@ -13,12 +13,13 @@ public sealed class DeleteHandler(IAppDbContext dbContext, CurrentUser currentUs
     /// <returns><see langword="true" />, or a not-found error.</returns>
     public async Task<Result<bool>> HandleAsync(Guid id, CancellationToken cancellationToken)
     {
-        await using var transaction = await store.BeginAsync(cancellationToken);
-        if (await store.AuthorizeAsync(cancellationToken) is { } denied)
+        var started = await store.BeginAsync(cancellationToken);
+        if (started.IsError)
         {
-            return denied;
+            return started.Error;
         }
 
+        await using var transaction = started.Value;
         var deleted = await dbContext.Todos
             .Where(item => item.Id == id && item.SpaceId == currentUser.ActiveSpaceId)
             .ExecuteDeleteAsync(cancellationToken);
