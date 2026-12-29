@@ -17,9 +17,9 @@ export function AnnualValuesTable({ groups, year, month, unit, title, formatValu
         </caption>
         <TableHeader>
           <TableRow>
-            <TableHead>Month</TableHead>
+            <TableHead scope='col'>Month</TableHead>
             {groups.map((group) => (
-              <TableHead key={group.label} className='text-right'>
+              <TableHead key={group.label} className='text-right' scope='col'>
                 {group.label} ({unit})
               </TableHead>
             ))}
