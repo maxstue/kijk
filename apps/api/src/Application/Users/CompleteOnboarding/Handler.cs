@@ -15,6 +15,7 @@ namespace Kijk.Application.Users.CompleteOnboarding;
 /// <summary>
 /// Handler for completing onboarding and provisioning an account only when required.
 /// </summary>
+#pragma warning disable S107 // Onboarding coordinates these services in one transaction; splitting it would only move them.
 public class CompleteOnboardingHandler(
     IAppDbContext dbContext,
     IIdentityProvider identityProvider,
@@ -25,6 +26,7 @@ public class CompleteOnboardingHandler(
     ILogger<CompleteOnboardingHandler> logger,
     UniqueNameSaver uniqueNameSaver,
     MeHandler getMeUserHandler)
+#pragma warning restore S107
 {
     /// <summary>
     /// Creates or completes the current Kijk account and returns its resulting state.

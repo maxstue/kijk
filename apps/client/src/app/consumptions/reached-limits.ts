@@ -25,8 +25,9 @@ export function notifyReachedLimits(limits: ReachedLimit[]) {
 
   const named = limits.slice(0, NAMED_LIMITS).map((limit) => `${formatName(limit)} in ${formatLimitPeriod(limit)}`);
   const others = limits.length - named.length;
+  const more = others > 0 ? ` and ${others} more` : '';
   toast.warning(`${limits.length} limits reached`, {
     closeButton: true,
-    description: `${named.join(', ')}${others > 0 ? ` and ${others} more` : ''}.`,
+    description: `${named.join(', ')}${more}.`,
   });
 }
