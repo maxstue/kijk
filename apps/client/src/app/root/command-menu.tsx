@@ -70,19 +70,17 @@ export function CommandMenu({ ...props }: Props) {
             <CommandEmpty>No results found.</CommandEmpty>
             {navGroups.map((group) => (
               <CommandGroup key={group.label} heading={group.label}>
-                {group.items
-                  .filter((item) => item.isActive)
-                  .map((item) => (
-                    <CommandItem
-                      key={item.url}
-                      keywords={[group.label]}
-                      value={item.title}
-                      onSelect={runCommand(() => navigate({ params: { spaceId }, to: item.url }))}
-                    >
-                      <item.icon />
-                      {item.title}
-                    </CommandItem>
-                  ))}
+                {group.items.map((item) => (
+                  <CommandItem
+                    key={item.url}
+                    keywords={[group.label]}
+                    value={item.title}
+                    onSelect={runCommand(() => navigate({ params: { spaceId }, to: item.url }))}
+                  >
+                    <item.icon />
+                    {item.title}
+                  </CommandItem>
+                ))}
               </CommandGroup>
             ))}
             <CommandGroup heading='Personal'>

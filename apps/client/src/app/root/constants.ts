@@ -1,5 +1,4 @@
 import {
-  ChartAreaIcon,
   HousePlugIcon,
   LandmarkIcon,
   LayoutDashboardIcon,
@@ -15,7 +14,6 @@ interface MainNavItem {
   title: string;
   url: string;
   icon: typeof HousePlugIcon;
-  isActive: boolean;
 }
 
 interface MainNavGroup {
@@ -27,31 +25,28 @@ interface MainNavGroup {
 export const mainNavGroups = [
   {
     label: 'Overview',
-    items: [
-      { icon: LayoutDashboardIcon, isActive: true, title: 'Home', url: '/$spaceId' },
-      { icon: ChartAreaIcon, isActive: false, title: 'Analytics', url: '/analytics' },
-    ],
+    items: [{ icon: LayoutDashboardIcon, title: 'Home', url: '/$spaceId' }],
   },
   {
     label: 'Household',
-    items: [{ icon: ListTodoIcon, isActive: true, title: 'Todos', url: '/$spaceId/todos' }],
+    items: [{ icon: ListTodoIcon, title: 'Todos', url: '/$spaceId/todos' }],
   },
   {
     label: 'Consumption',
     items: [
-      { icon: HousePlugIcon, isActive: true, title: 'Consumptions', url: '/$spaceId/consumptions' },
-      { icon: TriangleAlertIcon, isActive: true, title: 'Limits', url: '/$spaceId/consumptions/limits' },
-      { icon: HousePlugIcon, isActive: true, title: 'Resources', url: '/$spaceId/consumptions/resources' },
+      { icon: HousePlugIcon, title: 'Consumptions', url: '/$spaceId/consumptions' },
+      { icon: TriangleAlertIcon, title: 'Limits', url: '/$spaceId/consumptions/limits' },
+      { icon: HousePlugIcon, title: 'Resources', url: '/$spaceId/consumptions/resources' },
     ],
   },
   {
     label: 'Finances',
     items: [
-      { icon: PiggyBankIcon, isActive: true, title: 'Budgets', url: '/$spaceId/finances/budgets' },
-      { icon: ReceiptTextIcon, isActive: true, title: 'Transactions', url: '/$spaceId/finances/transactions' },
-      { icon: LandmarkIcon, isActive: true, title: 'Accounts', url: '/$spaceId/finances/accounts' },
-      { icon: TagsIcon, isActive: true, title: 'Categories', url: '/$spaceId/finances/categories' },
-      { icon: UploadIcon, isActive: true, title: 'Imports', url: '/$spaceId/finances/imports' },
+      { icon: PiggyBankIcon, title: 'Budgets', url: '/$spaceId/finances/budgets' },
+      { icon: ReceiptTextIcon, title: 'Transactions', url: '/$spaceId/finances/transactions' },
+      { icon: LandmarkIcon, title: 'Accounts', url: '/$spaceId/finances/accounts' },
+      { icon: TagsIcon, title: 'Categories', url: '/$spaceId/finances/categories' },
+      { icon: UploadIcon, title: 'Imports', url: '/$spaceId/finances/imports' },
     ],
   },
 ] satisfies MainNavGroup[];
