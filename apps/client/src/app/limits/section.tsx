@@ -2,8 +2,6 @@ import * as limitsOptions from '@kijk/api/limits/options';
 import type { LimitSort, LimitsQuery } from '@kijk/api/limits/types';
 import * as resourcesOptions from '@kijk/api/resources/options';
 import { SpacePermissions } from '@kijk/api/spaces/permissions';
-import { Button } from '@kijk/ui/components/button';
-import { Card, CardContent } from '@kijk/ui/components/card';
 import {
   Dialog,
   DialogContent,
@@ -17,10 +15,12 @@ import { CalendarDays, Gauge, HousePlug, LayoutGrid, List } from 'lucide-react';
 import { useState } from 'react';
 
 import { DisplayMenu, DisplayViews } from '@/shared/components/display-menu';
+import { EmptyState } from '@/shared/components/empty-state';
 import { FilterMenu } from '@/shared/components/filter-menu';
 import { ListPagination } from '@/shared/components/list-pagination';
 import type { ListOption } from '@/shared/components/list-sort';
 import { ListSort } from '@/shared/components/list-sort';
+import { LoadingError } from '@/shared/components/loading-error';
 import { PageAddButton } from '@/shared/components/page-header';
 import { PageToolbar, PageToolbarActions, PageToolbarControls } from '@/shared/components/page-toolbar';
 import { ResourceIcon } from '@/shared/components/resource-icon';
@@ -29,7 +29,7 @@ import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
 
 import { LimitDialogs } from './actions';
-import { LimitForm } from './form';
+import { LimitCreateForm } from './create-form';
 import { periods } from './schemas';
 import type { LimitSelection, LimitsView } from './types';
 import { LimitsGrid, LimitsList } from './views';
@@ -128,33 +128,24 @@ export function LimitsSection({ view, onViewChange, query, onQueryChange }: Prop
                 <DialogTitle>Create consumption limit</DialogTitle>
                 <DialogDescription>Choose a resource, a period and the maximum consumption.</DialogDescription>
               </DialogHeader>
-              <LimitForm onClose={() => setShowCreateDialog(false)} />
+              <LimitCreateForm onClose={() => setShowCreateDialog(false)} />
             </DialogContent>
           </Dialog>
         </PageToolbarActions>
       </PageToolbar>
       {isPending && <output>Loading limits…</output>}
-      {isError && (
-        <div role='alert'>
-          Limits could not be loaded.{' '}
-          <Button variant='outline' onClick={() => void refetch()}>
-            Try again
-          </Button>
-        </div>
-      )}
+      {isError && <LoadingError message='Limits could not be loaded.' onRetry={() => void refetch()} />}
       <div className='min-w-0' aria-busy={isFetching}>
         {data && limits.length === 0 ? (
-          <Card className='border-dashed'>
-            <CardContent className='flex flex-col items-center gap-2 py-12 text-center'>
-              <Gauge className='text-muted-foreground size-8' />
-              <p className='font-medium'>No matching consumption limits</p>
-              <p className='text-muted-foreground text-sm'>
-                {query.search || query.resourceId || query.period
-                  ? 'Try another search or clear the filters.'
-                  : 'Create a limit to start monitoring usage in this space.'}
-              </p>
-            </CardContent>
-          </Card>
+          <EmptyState
+            description={
+              query.search || query.resourceId || query.period
+                ? 'Try another search or clear the filters.'
+                : 'Create a limit to start monitoring usage in this space.'
+            }
+            icon={Gauge}
+            title='No matching consumption limits'
+          />
         ) : (
           limitsView
         )}

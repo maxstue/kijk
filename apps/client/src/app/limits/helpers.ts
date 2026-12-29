@@ -20,3 +20,8 @@ export function getRoomValues(meters: Meter[], resourceId: string, savedRooms: L
 export function sumRooms(rooms: RoomValues) {
   return Number(rooms.reduce((total, { limit }) => total + (limit || 0), 0).toFixed(6));
 }
+
+/** The rooms that have a limit, as the API expects them. */
+export function getRoomLimits(rooms: LimitFormValues['rooms']) {
+  return rooms.flatMap(({ limit, room }) => (limit === null ? [] : [{ limit, room }]));
+}

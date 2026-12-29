@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { RememberDialog } from '@/app/transactions/remember-dialog';
 import { noneValue } from '@/app/transactions/schemas';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
+import { showErrorToast } from '@/shared/utils/error-toast';
 
 interface CategorySelectProps {
   disabled: boolean;
@@ -28,7 +29,7 @@ export function CategorySelect({ disabled, transaction }: CategorySelectProps) {
     categorizeMutation.mutate(
       { correction: { categoryId, remember: false }, id: transaction.id },
       {
-        onError: (error) => toast.error(error.name, { description: error.message }),
+        onError: showErrorToast,
         onSuccess: ({ transaction: updated }) => {
           if (!categoryId || (!updated.rememberScope && updated.rememberKeywords.length === 0)) {
             return;

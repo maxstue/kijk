@@ -1,7 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as resourcesOptions from '@kijk/api/resources/options';
-import { Button } from '@kijk/ui/components/button';
-import { SpinnerIcon } from '@kijk/ui/components/icons';
 import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -12,11 +10,13 @@ import {
   ResourceNameField,
   ResourceUnitField,
 } from '@/app/resources/form-fields';
-import type { ResourceFormValues } from '@/app/resources/schemas';
-import { resourceSchema } from '@/app/resources/schemas';
+import type { UpdateResourceValues } from '@/app/resources/schemas';
+import { updateResourceSchema } from '@/app/resources/schemas';
 import { Form, FormField } from '@/shared/components/form';
+import { SubmitButton } from '@/shared/components/submit-button';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import type { Resource } from '@/shared/types/domain';
+import { showErrorToast } from '@/shared/utils/error-toast';
 
 interface Props {
   initialData: Resource;
@@ -37,16 +37,14 @@ export function ResourceTypeUpdateForm({ initialData, onClose }: Props) {
       name: initialData.name,
       unitId: initialData.unitId,
     },
-    resolver: zodResolver(resourceSchema),
+    resolver: zodResolver(updateResourceSchema),
   });
 
-  function onSubmit(data: ResourceFormValues) {
+  function onSubmit(data: UpdateResourceValues) {
     mutate(
       { id: initialData.id, resource: data },
       {
-        onError(error) {
-          toast.error(error.name, { description: error.message });
-        },
+        onError: showErrorToast,
         onSuccess() {
           toast.success('Successfully updated');
           onClose();
@@ -62,9 +60,7 @@ export function ResourceTypeUpdateForm({ initialData, onClose }: Props) {
         <FormField control={form.control} name='unitId' render={(props) => <ResourceUnitField {...props} />} />
         <FormField control={form.control} name='color' render={(props) => <ResourceColorField {...props} />} />
         <FormField control={form.control} name='icon' render={(props) => <ResourceIconField {...props} />} />
-        <Button className='mt-6' disabled={isPending || !form.formState.isDirty} type='submit'>
-          {isPending ? <SpinnerIcon className='size-5 animate-spin' /> : 'Update'}
-        </Button>
+        <SubmitButton className='mt-6' disabled={!form.formState.isDirty} isPending={isPending} label='Update' />
       </form>
     </Form>
   );

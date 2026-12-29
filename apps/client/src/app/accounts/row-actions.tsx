@@ -17,8 +17,8 @@ import { MoreHorizontal } from 'lucide-react';
 import { useState } from 'react';
 
 import { AccountDeleteContent } from '@/app/accounts/delete-content';
-import { AccountForm } from '@/app/accounts/form';
 import type { AccountPermissions } from '@/app/accounts/types';
+import { AccountUpdateForm } from '@/app/accounts/update-form';
 import type { DataTableFeatures } from '@/shared/lib/table-features';
 
 interface Props {
@@ -69,9 +69,9 @@ export function AccountRowActions({ permissions, row }: Props) {
               <DialogTitle>Update {account.name}</DialogTitle>
               <DialogDescription>Kijk only stores the last four characters of an IBAN.</DialogDescription>
             </DialogHeader>
-            <AccountForm
+            <AccountUpdateForm
               canShare={permissions.canConfigure}
-              initialData={account}
+              account={account}
               showVisibility={!permissions.isPersonalSpace}
               onClose={() => setShowUpdateDialog(false)}
             />

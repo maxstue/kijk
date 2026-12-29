@@ -23,6 +23,10 @@ public interface IAppDbContext
     DbSet<ResourceCost> ResourceCosts { get; }
     /// <summary>Gets the consumption limits.</summary>
     DbSet<Limit> Limits { get; }
+    /// <summary>Gets the household todos.</summary>
+    DbSet<Todo> Todos { get; }
+    /// <summary>Gets the dates of todos that are done or skipped.</summary>
+    DbSet<TodoCompletion> TodoCompletions { get; }
     /// <summary>Gets the resources.</summary>
     DbSet<Resource> Resources { get; }
     /// <summary>Gets the units.</summary>

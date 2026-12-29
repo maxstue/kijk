@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { DeleteConfirmation } from '@/shared/components/delete-confirmation';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import type { Resource } from '@/shared/types/domain';
+import { showErrorToast } from '@/shared/utils/error-toast';
 
 interface Props {
   onClose: () => void;
@@ -20,9 +21,7 @@ export function ResourceTypeDeleteContent({ onClose, resourceType }: Props) {
     mutate(
       { id: resourceType.id },
       {
-        onError(error) {
-          toast.error(error.name, { description: error.message });
-        },
+        onError: showErrorToast,
         onSuccess() {
           toast.success(`Successfully deleted: ${resourceType.name}`);
           onClose();

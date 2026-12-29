@@ -113,6 +113,19 @@ public static class ExportArchiveWriter
                 ("Period", limit => limit.Period.ToString()),
                 ("Active", limit => Flag(limit.Active)),
                 ("LastOccurrence", limit => Time(limit.LastOccurrence))));
+            Add(zip, "todos.csv", SpaceCsv(archive, space => space.Todos,
+                ("Name", todo => Text(todo.Name)),
+                ("NextDate", todo => Date(todo.DueOn)),
+                ("RepeatEvery", todo => todo.RepeatInterval?.ToString(CultureInfo.InvariantCulture)),
+                ("RepeatUnit", todo => todo.RepeatUnit?.ToString()),
+                ("AssignedToMe", todo => Flag(todo.AssignedToMe)),
+                ("MyTurn", todo => Flag(todo.IsMyTurn))));
+            Add(zip, "todo-history.csv", SpaceCsv(archive, space => space.TodoCompletions,
+                ("Todo", item => Text(item.TodoName)),
+                ("PlannedDate", item => Date(item.DueOn)),
+                ("CompletedDate", item => Date(item.CompletedOn)),
+                ("Skipped", item => Flag(item.IsSkipped)),
+                ("CompletedByMe", item => Flag(item.CompletedByMe))));
             Add(zip, "categories.csv", SpaceCsv(archive, space => space.Categories,
                 ("Name", category => Text(category.Name)),
                 ("Kind", category => category.Kind.ToString()),
@@ -203,6 +216,8 @@ public static class ExportArchiveWriter
     private static string Flag(bool value) => value ? "true" : "false";
 
     private static string Number(decimal value) => value.ToString(CultureInfo.InvariantCulture);
+
+    private static string? Date(DateOnly? value) => value?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     private static string Date(DateTime value) => value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 

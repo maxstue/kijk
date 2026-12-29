@@ -35,7 +35,7 @@ public class DataExportHttpTests
     private static readonly string[] ExpectedFiles =
     [
         "README.txt", "data.json", "account.csv", "spaces.csv", "units.csv", "resources.csv", "meters.csv", "consumptions.csv", "costs.csv", "limits.csv",
-        "categories.csv", "budgets.csv", "accounts.csv", "transactions.csv", "category-rules.csv", "imports.csv"
+        "todos.csv", "todo-history.csv", "categories.csv", "budgets.csv", "accounts.csv", "transactions.csv", "category-rules.csv", "imports.csv"
     ];
 
     [Before(Class)]
@@ -79,6 +79,8 @@ public class DataExportHttpTests
         await Assert.That(shared.Costs.Single() is { ResourceName: "Gas", Amount: 80m, Note: "Bill" }).IsTrue();
         await Assert.That(files["costs.csv"]).Contains("Gas,2026-09-01,2026-10-31,80.00,Bill");
         await Assert.That(shared.Limits.Single().Threshold).IsEqualTo(50m);
+        await Assert.That(shared.Todos.Single() is { Name: "Clean bathroom", RepeatInterval: 2, RepeatUnit: TodoRepeatUnit.Week, AssignedToMe: true, IsMyTurn: true }).IsTrue();
+        await Assert.That(shared.TodoCompletions.Single() is { TodoName: "Clean bathroom", IsSkipped: false, CompletedByMe: false }).IsTrue();
         await Assert.That(shared.Categories.Select(item => item.Name)).Contains("Hobby");
 
         // Neither the other member's private data nor their identity or the pseudonymous keys appear in any file.
@@ -391,8 +393,9 @@ public class DataExportHttpTests
         var ownerImport = ImportJob.Create("Owner import.csv", ownerAccount, owner, shared);
         var gas = new Resource { Name = "Gas", Unit = unit, Color = "#334455", Icon = "flame", CreatorType = CreatorType.User, Space = shared };
 
+        var todo = Todo.Create(shared.Id, new TodoSettings("Clean bathroom", new DateOnly(2026, 10, 1), 2, TodoRepeatUnit.Week, [owner.Id, viewer.Id]));
         dbContext.AddRange(
-            joint, viewerAccount, ownerAccount, ownerElsewhere, jointImport, ownerImport, gas,
+            todo, joint, viewerAccount, ownerAccount, ownerElsewhere, jointImport, ownerImport, gas,
             Transaction.CreateImported(Booking("=Shared shop", -10m), new TransactionKeys(BookingKey, CounterpartyKey, 1, false), joint, jointImport, owner, shared),
             Transaction.Create(Booking("Viewer shop", -11m), viewerAccount, viewer, shared),
             Transaction.Create(Booking("Owner shop", -222.22m), ownerAccount, owner, shared),
@@ -407,6 +410,8 @@ public class DataExportHttpTests
             Consumption.Create("October", Meter.Create(shared, gas, "Boiler", "Basement"), October, new ConsumptionReading(5m, ConsumptionValueType.Relative, 5m)),
             ResourceCost.Create(shared, gas, new DateOnly(2026, 9, 1), new DateOnly(2026, 10, 1), 80m, "Bill"),
             Limit.Create(new LimitSettings("Gas limit", null, 50m, Period.Month, true), gas, owner, shared));
+        await dbContext.SaveChangesAsync();
+        dbContext.Add(todo.Complete(owner.Id, new DateOnly(2026, 10, 1)));
         await dbContext.SaveChangesAsync();
         return new Seed(viewer, owner, personal.Name);
     }

@@ -40,7 +40,7 @@ public sealed class BudgetsEndpoints : IEndpointGroup
     private static async Task<Results<Ok<List<BudgetResponse>>, ProblemHttpResult>> ListVersions(QueriesHandler handler, CancellationToken cancellationToken)
     {
         var result = await handler.ListVersionsAsync(cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     private static async Task<Results<Ok<BudgetOverviewResponse>, ProblemHttpResult>> Overview(
@@ -50,7 +50,7 @@ public sealed class BudgetsEndpoints : IEndpointGroup
         CancellationToken cancellationToken)
     {
         var result = await handler.OverviewAsync(year, month, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     private static async Task<Results<Ok<BudgetResponse>, ProblemHttpResult>> SetFromMonth(
@@ -59,7 +59,7 @@ public sealed class BudgetsEndpoints : IEndpointGroup
         CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(request, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     private static async Task<Results<Ok<BudgetResponse>, ProblemHttpResult>> UpdateVersion(
@@ -69,13 +69,13 @@ public sealed class BudgetsEndpoints : IEndpointGroup
         CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(id, request, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> DeleteVersion(Guid id, DeleteVersionHandler handler, CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(id, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.NoContent();
+        return result.ToNoContent();
     }
 
     private static async Task<Results<Ok<BudgetStatisticsResponse>, ProblemHttpResult>> Statistics(
@@ -86,6 +86,6 @@ public sealed class BudgetsEndpoints : IEndpointGroup
         CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(year, month, months ?? 12, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 }

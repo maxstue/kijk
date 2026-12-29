@@ -127,19 +127,19 @@ public class UsersEndpoints : IEndpointGroup
     private static async Task<Results<Ok<GuideResponse>, ProblemHttpResult>> Guide(GuideHandler handler, CancellationToken cancellationToken)
     {
         var result = await handler.ReadAsync(cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     private static async Task<Results<Ok<GuideResponse>, ProblemHttpResult>> ResetGuide(GuideHandler handler, CancellationToken cancellationToken)
     {
         var result = await handler.ResetAsync(cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     private static async Task<Results<Ok<GuideResponse>, ProblemHttpResult>> UpdateGuide(UpdateGuideRequest request, GuideHandler handler, CancellationToken cancellationToken)
     {
         var result = await handler.UpdateAsync(request, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     /// <summary>
@@ -151,7 +151,7 @@ public class UsersEndpoints : IEndpointGroup
     private static async Task<Results<Ok<CurrentUserResponse>, ProblemHttpResult>> Me(MeHandler handler, CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     /// <summary>
@@ -173,7 +173,7 @@ public class UsersEndpoints : IEndpointGroup
     private static async Task<Results<Ok<UserResponse>, ProblemHttpResult>> Update(UpdateUserRequest request, UpdateHandler handler, CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(request, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     /// <summary>
@@ -187,7 +187,7 @@ public class UsersEndpoints : IEndpointGroup
         CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(request, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     private static async Task<Results<Ok<CurrentUserResponse>, ProblemHttpResult>> SetDefaultSpace(
@@ -196,7 +196,7 @@ public class UsersEndpoints : IEndpointGroup
         CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(request, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     private static async Task<Ok<IReadOnlyList<ReceivedInvitationResponse>>> Invitations(InvitationsHandler handler, CancellationToken cancellationToken) =>
@@ -208,7 +208,7 @@ public class UsersEndpoints : IEndpointGroup
         CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(invitationId, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> DeclineInvitation(
@@ -217,7 +217,7 @@ public class UsersEndpoints : IEndpointGroup
         CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(invitationId, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.NoContent();
+        return result.ToNoContent();
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> Feedback(

@@ -12,6 +12,7 @@ import { useId } from 'react';
 import { toast } from 'sonner';
 
 import { useFeature } from '@/shared/hooks/use-feature';
+import { showErrorToast } from '@/shared/utils/error-toast';
 
 import { SpaceBackLink } from './back-link';
 import { useSpaceSettings } from './context';
@@ -40,7 +41,7 @@ export function SpaceImportSettings() {
         ...change,
       },
       {
-        onError: (error) => toast.error(error.name, { description: error.message }),
+        onError: showErrorToast,
         onSuccess: () => toast.success('Import settings saved'),
       },
     );

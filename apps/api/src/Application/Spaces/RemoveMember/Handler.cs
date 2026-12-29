@@ -24,7 +24,7 @@ public sealed class RemoveMemberHandler(IAppDbContext dbContext, CurrentUser cur
     {
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
         // Removals, departures and role changes in this space check their rules after the previous change commits.
-        var space = await membershipRemover.LockSpaceAsync(spaceId, cancellationToken);
+        var space = await dbContext.LockSpaceAsync(spaceId, cancellationToken);
         if (space is null)
         {
             return Error.NotFound("Space could not be found");

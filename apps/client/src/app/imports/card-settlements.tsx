@@ -6,10 +6,10 @@ import { Label } from '@kijk/ui/components/label';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { CreditCard } from 'lucide-react';
 import { useId, useState } from 'react';
-import { toast } from 'sonner';
 
 import { ImportCandidatePagination } from '@/app/imports/candidate-table';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
+import { showErrorToast } from '@/shared/utils/error-toast';
 import { formatStringToCurrency } from '@/shared/utils/format';
 
 interface Props {
@@ -83,7 +83,7 @@ function CardSettlementOption({ candidate, importId }: CardSettlementOptionProps
         candidateId: candidate.id,
         importId,
       },
-      { onError: (error) => toast.error(error.name, { description: error.message }) },
+      { onError: showErrorToast },
     );
   }
 

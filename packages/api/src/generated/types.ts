@@ -478,6 +478,22 @@ export type CommitImportRequest = {
   acceptErrors: boolean;
 };
 
+/** Request for completing the next date of a todo. */
+export type CompleteTodoRequest = {
+  /**
+   * The date that is done, so that two members do not complete two dates at once.
+   *
+   * Format: `date`
+   */
+  dueOn: string;
+  /**
+   * The user's current day.
+   *
+   * Format: `date`
+   */
+  today: string;
+};
+
 /** A bounded error preview of an uploaded CSV file without the original row content. */
 export type CsvRowErrorResponse = {
   /**
@@ -956,6 +972,35 @@ export type CreateSpaceResponse = {
   id: string;
 };
 
+export type TodoRepeatUnit = 'Day' | 'Week' | 'Month' | 'Year';
+
+/** How often a todo repeats, for example every two weeks. */
+export type TodoRepeat = {
+  /**
+   * The number of units between two dates.
+   *
+   * Format: `int32`
+   */
+  interval: number | string;
+  /** The unit of the interval. */
+  unit: TodoRepeatUnit;
+};
+
+/** Request for creating a todo. */
+export type CreateTodoRequest = {
+  /** What is to be done. */
+  name: string;
+  /**
+   * The first date.
+   *
+   * Format: `date`
+   */
+  dueOn: string;
+  repeat: null | TodoRepeat;
+  /** The members who take turns, in their order; empty when anyone can do it. */
+  assigneeIds: string[];
+};
+
 /** Request for recording a transaction manually. */
 export type CreateTransactionRequest = {
   /**
@@ -1286,6 +1331,22 @@ export type DataExportResponse = {
    * Format: `date-time`
    */
   expiresAt: string;
+};
+
+/** A todo that is due today or overdue. */
+export type DueTodoResponse = {
+  /**
+   * The todo id.
+   *
+   * Format: `uuid`
+   */
+  id: string;
+  /** What is to be done. */
+  name: string;
+  /** Whose turn it is, or `null` when anyone can do it. */
+  personName: string | null;
+  /** Whether it is the current user's turn. */
+  isMine: boolean;
 };
 
 /**
@@ -2105,6 +2166,22 @@ export type SetDefaultSpaceRequest = {
   spaceId: string | null;
 };
 
+/** Request for leaving out the next date of a repeating todo. */
+export type SkipTodoRequest = {
+  /**
+   * The date that is skipped, so that two members do not skip two dates at once.
+   *
+   * Format: `date`
+   */
+  dueOn: string;
+  /**
+   * The user's current day.
+   *
+   * Format: `date`
+   */
+  today: string;
+};
+
 /** A pending invitation to a shared space, as the space admins see it. */
 export type SpaceInvitationResponse = {
   /**
@@ -2171,6 +2248,99 @@ export type SpaceMemberResponse = {
   role: SpaceRoleResponse;
   /** Whether the member is the current user. */
   isCurrentUser: boolean;
+};
+
+/** A date of a todo that has just been done or skipped. */
+export type TodoCompletionResponse = {
+  /**
+   * The completion id, with which it can be undone.
+   *
+   * Format: `uuid`
+   */
+  id: string;
+  /**
+   * The next date, or `null` without repetition.
+   *
+   * Format: `date`
+   */
+  nextDueOn: string | null;
+};
+
+export type TodoStatus = 'Open' | 'Overdue' | 'Planned' | 'Done';
+
+/** A member who does a todo. */
+export type TodoPersonResponse = {
+  /**
+   * The user id.
+   *
+   * Format: `uuid`
+   */
+  id: string;
+  /** The display name. */
+  name: string;
+  /** The profile image URL. */
+  image: string | null;
+};
+
+/** A todo on a day of the plan. */
+export type TodoOccurrenceResponse = {
+  /**
+   * The todo id.
+   *
+   * Format: `uuid`
+   */
+  todoId: string;
+  /** What is to be done. */
+  name: string;
+  /**
+   * The day under which it is shown: overdue todos are shown today, done ones when they were done.
+   *
+   * Format: `date`
+   */
+  day: string;
+  /**
+   * The planned day.
+   *
+   * Format: `date`
+   */
+  dueOn: string;
+  /** The state on that day. */
+  status: TodoStatus;
+  person: null | TodoPersonResponse;
+  /** Whether the todo repeats, so that its open date can be skipped. */
+  isRepeating: boolean;
+  /**
+   * The completion of a done todo.
+   *
+   * Format: `uuid`
+   */
+  completionId: string | null;
+  /** Whether the completion can be undone, which only the latest one of a todo can. */
+  canReopen: boolean;
+};
+
+/** A household todo with its next date. */
+export type TodoResponse = {
+  /**
+   * The todo id.
+   *
+   * Format: `uuid`
+   */
+  id: string;
+  /** What is to be done. */
+  name: string;
+  /**
+   * The next date, or `null` once a todo without repetition is done.
+   *
+   * Format: `date`
+   */
+  dueOn: string | null;
+  /** Whether the day of the next date has passed. */
+  isOverdue: boolean;
+  repeat: null | TodoRepeat;
+  /** The members who take turns, in their order; empty when anyone can do it. */
+  assignees: TodoPersonResponse[];
+  nextPerson: null | TodoPersonResponse;
 };
 
 /** A server-side page of transactions, newest first. */
@@ -2415,6 +2585,27 @@ export type UpdateSpaceRequest = {
   name: string;
   /** An optional space description. */
   description: string | null;
+};
+
+/** Request for changing a todo. */
+export type UpdateTodoRequest = {
+  /** What is to be done. */
+  name: string;
+  /**
+   * The next date that the user saw, so that nobody opens a date again that someone else has done meanwhile.
+   *
+   * Format: `date`
+   */
+  currentDueOn: string;
+  /**
+   * The next date.
+   *
+   * Format: `date`
+   */
+  dueOn: string;
+  repeat: null | TodoRepeat;
+  /** The members who take turns, in their order; empty when anyone can do it. */
+  assigneeIds: string[];
 };
 
 /** Request for replacing the editable properties of a transaction. */
@@ -5994,6 +6185,470 @@ export type SpacesRevokeInvitationResponses = {
 
 /** Union of all possible responses */
 export type SpacesRevokeInvitationResponse = SpacesRevokeInvitationStatus204;
+
+export type TodosListPath = {
+  /**
+   * The space the request works on.
+   *
+   * Format: `uuid`
+   */
+  spaceId: string;
+};
+
+export type TodosListQuery = {
+  /** Format: `date` */
+  today: string;
+  /** Format: `uuid` */
+  personId?: string;
+};
+
+export type TodosListStatus200 = TodoResponse[];
+
+export type TodosListStatus401 = Problem;
+
+export type TodosListStatus403 = Problem;
+
+export type TodosListStatus404 = ProblemDetails;
+
+export type TodosListStatus429 = Problem;
+
+export type TodosListStatus500 = Problem;
+
+export type TodosListOptions = {
+  body?: never;
+  path: TodosListPath;
+  query: TodosListQuery;
+  headers?: never;
+};
+
+export type TodosListResponses = {
+  '200': TodosListStatus200;
+  '401': TodosListStatus401;
+  '403': TodosListStatus403;
+  '404': TodosListStatus404;
+  '429': TodosListStatus429;
+  '500': TodosListStatus500;
+};
+
+/** Union of all possible responses */
+export type TodosListResponse = TodosListStatus200;
+
+export type TodosCreatePath = {
+  /**
+   * The space the request works on.
+   *
+   * Format: `uuid`
+   */
+  spaceId: string;
+};
+
+/** Format: `uuid` */
+export type TodosCreateStatus200 = string;
+
+export type TodosCreateStatus400 = HttpValidationProblemDetails;
+
+export type TodosCreateStatus401 = Problem;
+
+export type TodosCreateStatus403 = Problem;
+
+export type TodosCreateStatus404 = ProblemDetails;
+
+export type TodosCreateStatus429 = Problem;
+
+export type TodosCreateStatus500 = Problem;
+
+/** Request for creating a todo. */
+export type TodosCreateBody = CreateTodoRequest;
+
+export type TodosCreateOptions = {
+  body: TodosCreateBody;
+  path: TodosCreatePath;
+  query?: never;
+  headers?: never;
+};
+
+export type TodosCreateResponses = {
+  '200': TodosCreateStatus200;
+  '400': TodosCreateStatus400;
+  '401': TodosCreateStatus401;
+  '403': TodosCreateStatus403;
+  '404': TodosCreateStatus404;
+  '429': TodosCreateStatus429;
+  '500': TodosCreateStatus500;
+};
+
+/** Union of all possible responses */
+export type TodosCreateResponse = TodosCreateStatus200;
+
+export type TodosPlanPath = {
+  /**
+   * The space the request works on.
+   *
+   * Format: `uuid`
+   */
+  spaceId: string;
+};
+
+export type TodosPlanQuery = {
+  /** Format: `date` */
+  start: string;
+  /** Format: `date` */
+  end: string;
+  /** Format: `date` */
+  today: string;
+  /** Format: `uuid` */
+  personId?: string;
+};
+
+export type TodosPlanStatus200 = TodoOccurrenceResponse[];
+
+export type TodosPlanStatus401 = Problem;
+
+export type TodosPlanStatus403 = Problem;
+
+export type TodosPlanStatus404 = ProblemDetails;
+
+export type TodosPlanStatus429 = Problem;
+
+export type TodosPlanStatus500 = Problem;
+
+export type TodosPlanOptions = {
+  body?: never;
+  path: TodosPlanPath;
+  query: TodosPlanQuery;
+  headers?: never;
+};
+
+export type TodosPlanResponses = {
+  '200': TodosPlanStatus200;
+  '401': TodosPlanStatus401;
+  '403': TodosPlanStatus403;
+  '404': TodosPlanStatus404;
+  '429': TodosPlanStatus429;
+  '500': TodosPlanStatus500;
+};
+
+/** Union of all possible responses */
+export type TodosPlanResponse = TodosPlanStatus200;
+
+export type TodosDuePath = {
+  /**
+   * The space the request works on.
+   *
+   * Format: `uuid`
+   */
+  spaceId: string;
+};
+
+export type TodosDueQuery = {
+  /** Format: `date` */
+  today: string;
+};
+
+export type TodosDueStatus200 = DueTodoResponse[];
+
+export type TodosDueStatus401 = Problem;
+
+export type TodosDueStatus403 = Problem;
+
+export type TodosDueStatus404 = ProblemDetails;
+
+export type TodosDueStatus429 = Problem;
+
+export type TodosDueStatus500 = Problem;
+
+export type TodosDueOptions = {
+  body?: never;
+  path: TodosDuePath;
+  query: TodosDueQuery;
+  headers?: never;
+};
+
+export type TodosDueResponses = {
+  '200': TodosDueStatus200;
+  '401': TodosDueStatus401;
+  '403': TodosDueStatus403;
+  '404': TodosDueStatus404;
+  '429': TodosDueStatus429;
+  '500': TodosDueStatus500;
+};
+
+/** Union of all possible responses */
+export type TodosDueResponse = TodosDueStatus200;
+
+export type TodosDetailsPath = {
+  /**
+   * The space the request works on.
+   *
+   * Format: `uuid`
+   */
+  spaceId: string;
+  /** Format: `uuid` */
+  id: string;
+};
+
+export type TodosDetailsQuery = {
+  /** Format: `date` */
+  today: string;
+};
+
+/** A household todo with its next date. */
+export type TodosDetailsStatus200 = TodoResponse;
+
+export type TodosDetailsStatus401 = Problem;
+
+export type TodosDetailsStatus403 = Problem;
+
+export type TodosDetailsStatus404 = ProblemDetails;
+
+export type TodosDetailsStatus429 = Problem;
+
+export type TodosDetailsStatus500 = Problem;
+
+export type TodosDetailsOptions = {
+  body?: never;
+  path: TodosDetailsPath;
+  query: TodosDetailsQuery;
+  headers?: never;
+};
+
+export type TodosDetailsResponses = {
+  '200': TodosDetailsStatus200;
+  '401': TodosDetailsStatus401;
+  '403': TodosDetailsStatus403;
+  '404': TodosDetailsStatus404;
+  '429': TodosDetailsStatus429;
+  '500': TodosDetailsStatus500;
+};
+
+/** Union of all possible responses */
+export type TodosDetailsResponse = TodosDetailsStatus200;
+
+export type TodosUpdatePath = {
+  /**
+   * The space the request works on.
+   *
+   * Format: `uuid`
+   */
+  spaceId: string;
+  /** Format: `uuid` */
+  id: string;
+};
+
+export type TodosUpdateStatus204 = unknown;
+
+export type TodosUpdateStatus400 = HttpValidationProblemDetails;
+
+export type TodosUpdateStatus401 = Problem;
+
+export type TodosUpdateStatus403 = Problem;
+
+export type TodosUpdateStatus404 = ProblemDetails;
+
+export type TodosUpdateStatus429 = Problem;
+
+export type TodosUpdateStatus500 = Problem;
+
+/** Request for changing a todo. */
+export type TodosUpdateBody = UpdateTodoRequest;
+
+export type TodosUpdateOptions = {
+  body: TodosUpdateBody;
+  path: TodosUpdatePath;
+  query?: never;
+  headers?: never;
+};
+
+export type TodosUpdateResponses = {
+  '204': TodosUpdateStatus204;
+  '400': TodosUpdateStatus400;
+  '401': TodosUpdateStatus401;
+  '403': TodosUpdateStatus403;
+  '404': TodosUpdateStatus404;
+  '429': TodosUpdateStatus429;
+  '500': TodosUpdateStatus500;
+};
+
+/** Union of all possible responses */
+export type TodosUpdateResponse = TodosUpdateStatus204;
+
+export type TodosDeletePath = {
+  /**
+   * The space the request works on.
+   *
+   * Format: `uuid`
+   */
+  spaceId: string;
+  /** Format: `uuid` */
+  id: string;
+};
+
+export type TodosDeleteStatus204 = unknown;
+
+export type TodosDeleteStatus401 = Problem;
+
+export type TodosDeleteStatus403 = Problem;
+
+export type TodosDeleteStatus404 = ProblemDetails;
+
+export type TodosDeleteStatus429 = Problem;
+
+export type TodosDeleteStatus500 = Problem;
+
+export type TodosDeleteOptions = {
+  body?: never;
+  path: TodosDeletePath;
+  query?: never;
+  headers?: never;
+};
+
+export type TodosDeleteResponses = {
+  '204': TodosDeleteStatus204;
+  '401': TodosDeleteStatus401;
+  '403': TodosDeleteStatus403;
+  '404': TodosDeleteStatus404;
+  '429': TodosDeleteStatus429;
+  '500': TodosDeleteStatus500;
+};
+
+/** Union of all possible responses */
+export type TodosDeleteResponse = TodosDeleteStatus204;
+
+export type TodosCompletePath = {
+  /**
+   * The space the request works on.
+   *
+   * Format: `uuid`
+   */
+  spaceId: string;
+  /** Format: `uuid` */
+  id: string;
+};
+
+/** A date of a todo that has just been done or skipped. */
+export type TodosCompleteStatus200 = TodoCompletionResponse;
+
+export type TodosCompleteStatus401 = Problem;
+
+export type TodosCompleteStatus403 = Problem;
+
+export type TodosCompleteStatus404 = ProblemDetails;
+
+export type TodosCompleteStatus429 = Problem;
+
+export type TodosCompleteStatus500 = Problem;
+
+/** Request for completing the next date of a todo. */
+export type TodosCompleteBody = CompleteTodoRequest;
+
+export type TodosCompleteOptions = {
+  body: TodosCompleteBody;
+  path: TodosCompletePath;
+  query?: never;
+  headers?: never;
+};
+
+export type TodosCompleteResponses = {
+  '200': TodosCompleteStatus200;
+  '401': TodosCompleteStatus401;
+  '403': TodosCompleteStatus403;
+  '404': TodosCompleteStatus404;
+  '429': TodosCompleteStatus429;
+  '500': TodosCompleteStatus500;
+};
+
+/** Union of all possible responses */
+export type TodosCompleteResponse = TodosCompleteStatus200;
+
+export type TodosSkipPath = {
+  /**
+   * The space the request works on.
+   *
+   * Format: `uuid`
+   */
+  spaceId: string;
+  /** Format: `uuid` */
+  id: string;
+};
+
+/** A date of a todo that has just been done or skipped. */
+export type TodosSkipStatus200 = TodoCompletionResponse;
+
+export type TodosSkipStatus401 = Problem;
+
+export type TodosSkipStatus403 = Problem;
+
+export type TodosSkipStatus404 = ProblemDetails;
+
+export type TodosSkipStatus429 = Problem;
+
+export type TodosSkipStatus500 = Problem;
+
+/** Request for leaving out the next date of a repeating todo. */
+export type TodosSkipBody = SkipTodoRequest;
+
+export type TodosSkipOptions = {
+  body: TodosSkipBody;
+  path: TodosSkipPath;
+  query?: never;
+  headers?: never;
+};
+
+export type TodosSkipResponses = {
+  '200': TodosSkipStatus200;
+  '401': TodosSkipStatus401;
+  '403': TodosSkipStatus403;
+  '404': TodosSkipStatus404;
+  '429': TodosSkipStatus429;
+  '500': TodosSkipStatus500;
+};
+
+/** Union of all possible responses */
+export type TodosSkipResponse = TodosSkipStatus200;
+
+export type TodosReopenPath = {
+  /**
+   * The space the request works on.
+   *
+   * Format: `uuid`
+   */
+  spaceId: string;
+  /** Format: `uuid` */
+  id: string;
+  /** Format: `uuid` */
+  completionId: string;
+};
+
+export type TodosReopenStatus204 = unknown;
+
+export type TodosReopenStatus401 = Problem;
+
+export type TodosReopenStatus403 = Problem;
+
+export type TodosReopenStatus404 = ProblemDetails;
+
+export type TodosReopenStatus429 = Problem;
+
+export type TodosReopenStatus500 = Problem;
+
+export type TodosReopenOptions = {
+  body?: never;
+  path: TodosReopenPath;
+  query?: never;
+  headers?: never;
+};
+
+export type TodosReopenResponses = {
+  '204': TodosReopenStatus204;
+  '401': TodosReopenStatus401;
+  '403': TodosReopenStatus403;
+  '404': TodosReopenStatus404;
+  '429': TodosReopenStatus429;
+  '500': TodosReopenStatus500;
+};
+
+/** Union of all possible responses */
+export type TodosReopenResponse = TodosReopenStatus204;
 
 export type TransactionsListPath = {
   /**

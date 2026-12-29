@@ -4,11 +4,11 @@ import { Button } from '@kijk/ui/components/button';
 import { useMutation } from '@tanstack/react-query';
 import { ArchiveIcon, ArchiveRestoreIcon, EditIcon } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
 
-import { MeterForm } from '@/app/resources/meter-form';
+import { MeterUpdateForm } from '@/app/resources/meter-update-form';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import type { Meter } from '@/shared/types/domain';
+import { showErrorToast } from '@/shared/utils/error-toast';
 import { getMeterLabel } from '@/shared/utils/meters';
 
 interface Props {
@@ -53,14 +53,11 @@ function MeterRow({ meter }: MeterRowProps) {
   const archiveLabel = isArchived ? 'Restore' : 'Archive';
 
   if (isEditing) {
-    return <MeterForm initialData={meter} resourceId={meter.resourceId} onClose={() => setIsEditing(false)} />;
+    return <MeterUpdateForm meter={meter} onClose={() => setIsEditing(false)} />;
   }
 
   const toggleArchived = () =>
-    mutate(
-      { id, meter: { name, room, isArchived: !isArchived } },
-      { onError: (error) => toast.error(error.name, { description: error.message }) },
-    );
+    mutate({ id, meter: { name, room, isArchived: !isArchived } }, { onError: showErrorToast });
 
   return (
     <div className='flex items-center gap-2'>

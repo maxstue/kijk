@@ -1,12 +1,11 @@
 import * as resourcesOptions from '@kijk/api/resources/options';
 import { SpacePermissions } from '@kijk/api/spaces/permissions';
-import { Button } from '@kijk/ui/components/button';
-import { SpinnerIcon } from '@kijk/ui/components/icons';
 import { Input } from '@kijk/ui/components/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@kijk/ui/components/select';
 import { Switch } from '@kijk/ui/components/switch';
 import { Textarea } from '@kijk/ui/components/textarea';
 import { useSuspenseQuery } from '@tanstack/react-query';
+import type { ComponentProps } from 'react';
 import { useFormContext } from 'react-hook-form';
 
 import { getRoomValues } from '@/app/limits/helpers';
@@ -14,6 +13,7 @@ import type { LimitFormValues } from '@/app/limits/schemas';
 import { periods } from '@/app/limits/schemas';
 import { useSetRooms } from '@/app/limits/use-set-rooms';
 import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/shared/components/form';
+import { SubmitButton } from '@/shared/components/submit-button';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
 import type { Meter } from '@/shared/types/domain';
@@ -38,7 +38,7 @@ export function NameField() {
 }
 
 interface ResourceFieldProps {
-  disabled: boolean;
+  disabled?: boolean;
   /** Decide which rooms can have a limit. */
   meters: Meter[];
 }
@@ -156,24 +156,15 @@ export function ActiveField() {
   );
 }
 
-interface SubmitButtonProps {
-  isEditing: boolean;
-  isPending: boolean;
-}
-
-export function SubmitButton({ isEditing, isPending }: SubmitButtonProps) {
-  const form = useFormContext<LimitFormValues>();
+/** Submits the form, unless the role of the user does not allow it. */
+export function LimitSubmitButton({ disabled, ...props }: ComponentProps<typeof SubmitButton>) {
   const canPlan = useSpacePermission(SpacePermissions.limits.plan);
-  const label = isEditing ? 'Update limit' : 'Create limit';
-
   return (
-    <Button
+    <SubmitButton
+      {...props}
       className='mt-2'
-      disabled={!canPlan || isPending || (isEditing && !form.formState.isDirty)}
+      disabled={!canPlan || disabled}
       title={canPlan ? undefined : 'Your role in this space does not allow planning limits'}
-      type='submit'
-    >
-      {isPending ? <SpinnerIcon className='size-5 animate-spin' /> : label}
-    </Button>
+    />
   );
 }

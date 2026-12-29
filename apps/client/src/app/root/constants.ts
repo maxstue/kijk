@@ -3,6 +3,7 @@ import {
   HousePlugIcon,
   LandmarkIcon,
   LayoutDashboardIcon,
+  ListTodoIcon,
   PiggyBankIcon,
   ReceiptTextIcon,
   TagsIcon,
@@ -22,7 +23,7 @@ interface MainNavGroup {
   items: MainNavItem[];
 }
 
-/** Groups of the main navigation: general pages, resource tracking and finances. */
+/** Groups of the main navigation: general pages, the household, resource tracking and finances. */
 export const mainNavGroups = [
   {
     label: 'Overview',
@@ -30,6 +31,10 @@ export const mainNavGroups = [
       { icon: LayoutDashboardIcon, isActive: true, title: 'Home', url: '/$spaceId' },
       { icon: ChartAreaIcon, isActive: false, title: 'Analytics', url: '/analytics' },
     ],
+  },
+  {
+    label: 'Household',
+    items: [{ icon: ListTodoIcon, isActive: true, title: 'Todos', url: '/$spaceId/todos' }],
   },
   {
     label: 'Consumption',

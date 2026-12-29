@@ -155,6 +155,26 @@ import type {
   SpacesRolesResponses,
   SpacesUpdateOptions,
   SpacesUpdateResponses,
+  TodosCompleteOptions,
+  TodosCompleteResponses,
+  TodosCreateOptions,
+  TodosCreateResponses,
+  TodosDeleteOptions,
+  TodosDeleteResponses,
+  TodosDetailsOptions,
+  TodosDetailsResponses,
+  TodosDueOptions,
+  TodosDueResponses,
+  TodosListOptions,
+  TodosListResponses,
+  TodosPlanOptions,
+  TodosPlanResponses,
+  TodosReopenOptions,
+  TodosReopenResponses,
+  TodosSkipOptions,
+  TodosSkipResponses,
+  TodosUpdateOptions,
+  TodosUpdateResponses,
   TransactionsCategorizeManyOptions,
   TransactionsCategorizeManyResponses,
   TransactionsCategorizeOptions,
@@ -1878,6 +1898,230 @@ export function spacesRevokeInvitation<ThrowOnError extends boolean = true>(
     apiClient<SpacesRevokeInvitationResponses, ThrowOnError>({
       method: 'DELETE',
       url: '/api/spaces/{id}/invitations/{invitationId}',
+      security: [securitySchemes.Bearer],
+      ...config,
+      throwOnError: resolveThrowOnError(config.throwOnError, true),
+    }),
+    resolveThrowOnError(config.throwOnError, true),
+  );
+}
+
+/**
+ * `GET /api/spaces/{spaceId}/todos`
+ *
+ * @summary Gets the todos of the active space that still have a date
+ */
+export function todosList<ThrowOnError extends boolean = true>(
+  options: Options<TodosListOptions, ThrowOnError>,
+): Promise<UnwrappedResult<TodosListResponses, ThrowOnError>> {
+  const { client: apiClient = client, ...config } = options;
+
+  return unwrapResult(
+    apiClient<TodosListResponses, ThrowOnError>({
+      method: 'GET',
+      url: '/api/spaces/{spaceId}/todos',
+      security: [securitySchemes.Bearer],
+      ...config,
+      throwOnError: resolveThrowOnError(config.throwOnError, true),
+    }),
+    resolveThrowOnError(config.throwOnError, true),
+  );
+}
+
+/**
+ * `POST /api/spaces/{spaceId}/todos`
+ *
+ * @summary Creates a todo
+ */
+export function todosCreate<ThrowOnError extends boolean = true>(
+  options: Options<TodosCreateOptions, ThrowOnError>,
+): Promise<UnwrappedResult<TodosCreateResponses, ThrowOnError>> {
+  const { client: apiClient = client, ...config } = options;
+
+  return unwrapResult(
+    apiClient<TodosCreateResponses, ThrowOnError>({
+      method: 'POST',
+      url: '/api/spaces/{spaceId}/todos',
+      security: [securitySchemes.Bearer],
+      contentType: { request: 'application/json' },
+      ...config,
+      throwOnError: resolveThrowOnError(config.throwOnError, true),
+    }),
+    resolveThrowOnError(config.throwOnError, true),
+  );
+}
+
+/**
+ * `GET /api/spaces/{spaceId}/todos/plan`
+ *
+ * @summary Gets the open, expected and done todos per day
+ */
+export function todosPlan<ThrowOnError extends boolean = true>(
+  options: Options<TodosPlanOptions, ThrowOnError>,
+): Promise<UnwrappedResult<TodosPlanResponses, ThrowOnError>> {
+  const { client: apiClient = client, ...config } = options;
+
+  return unwrapResult(
+    apiClient<TodosPlanResponses, ThrowOnError>({
+      method: 'GET',
+      url: '/api/spaces/{spaceId}/todos/plan',
+      security: [securitySchemes.Bearer],
+      ...config,
+      throwOnError: resolveThrowOnError(config.throwOnError, true),
+    }),
+    resolveThrowOnError(config.throwOnError, true),
+  );
+}
+
+/**
+ * `GET /api/spaces/{spaceId}/todos/due`
+ *
+ * @summary Gets the todos that are due today or overdue
+ */
+export function todosDue<ThrowOnError extends boolean = true>(
+  options: Options<TodosDueOptions, ThrowOnError>,
+): Promise<UnwrappedResult<TodosDueResponses, ThrowOnError>> {
+  const { client: apiClient = client, ...config } = options;
+
+  return unwrapResult(
+    apiClient<TodosDueResponses, ThrowOnError>({
+      method: 'GET',
+      url: '/api/spaces/{spaceId}/todos/due',
+      security: [securitySchemes.Bearer],
+      ...config,
+      throwOnError: resolveThrowOnError(config.throwOnError, true),
+    }),
+    resolveThrowOnError(config.throwOnError, true),
+  );
+}
+
+/**
+ * `GET /api/spaces/{spaceId}/todos/{id}`
+ *
+ * @summary Gets a todo by id
+ */
+export function todosDetails<ThrowOnError extends boolean = true>(
+  options: Options<TodosDetailsOptions, ThrowOnError>,
+): Promise<UnwrappedResult<TodosDetailsResponses, ThrowOnError>> {
+  const { client: apiClient = client, ...config } = options;
+
+  return unwrapResult(
+    apiClient<TodosDetailsResponses, ThrowOnError>({
+      method: 'GET',
+      url: '/api/spaces/{spaceId}/todos/{id}',
+      security: [securitySchemes.Bearer],
+      ...config,
+      throwOnError: resolveThrowOnError(config.throwOnError, true),
+    }),
+    resolveThrowOnError(config.throwOnError, true),
+  );
+}
+
+/**
+ * `PUT /api/spaces/{spaceId}/todos/{id}`
+ *
+ * @summary Changes a todo
+ */
+export function todosUpdate<ThrowOnError extends boolean = true>(
+  options: Options<TodosUpdateOptions, ThrowOnError>,
+): Promise<UnwrappedResult<TodosUpdateResponses, ThrowOnError>> {
+  const { client: apiClient = client, ...config } = options;
+
+  return unwrapResult(
+    apiClient<TodosUpdateResponses, ThrowOnError>({
+      method: 'PUT',
+      url: '/api/spaces/{spaceId}/todos/{id}',
+      security: [securitySchemes.Bearer],
+      contentType: { request: 'application/json' },
+      ...config,
+      throwOnError: resolveThrowOnError(config.throwOnError, true),
+    }),
+    resolveThrowOnError(config.throwOnError, true),
+  );
+}
+
+/**
+ * `DELETE /api/spaces/{spaceId}/todos/{id}`
+ *
+ * @summary Deletes a todo with its history
+ */
+export function todosDelete<ThrowOnError extends boolean = true>(
+  options: Options<TodosDeleteOptions, ThrowOnError>,
+): Promise<UnwrappedResult<TodosDeleteResponses, ThrowOnError>> {
+  const { client: apiClient = client, ...config } = options;
+
+  return unwrapResult(
+    apiClient<TodosDeleteResponses, ThrowOnError>({
+      method: 'DELETE',
+      url: '/api/spaces/{spaceId}/todos/{id}',
+      security: [securitySchemes.Bearer],
+      ...config,
+      throwOnError: resolveThrowOnError(config.throwOnError, true),
+    }),
+    resolveThrowOnError(config.throwOnError, true),
+  );
+}
+
+/**
+ * `POST /api/spaces/{spaceId}/todos/{id}/completions`
+ *
+ * @summary Completes the next date of a todo
+ */
+export function todosComplete<ThrowOnError extends boolean = true>(
+  options: Options<TodosCompleteOptions, ThrowOnError>,
+): Promise<UnwrappedResult<TodosCompleteResponses, ThrowOnError>> {
+  const { client: apiClient = client, ...config } = options;
+
+  return unwrapResult(
+    apiClient<TodosCompleteResponses, ThrowOnError>({
+      method: 'POST',
+      url: '/api/spaces/{spaceId}/todos/{id}/completions',
+      security: [securitySchemes.Bearer],
+      contentType: { request: 'application/json' },
+      ...config,
+      throwOnError: resolveThrowOnError(config.throwOnError, true),
+    }),
+    resolveThrowOnError(config.throwOnError, true),
+  );
+}
+
+/**
+ * `POST /api/spaces/{spaceId}/todos/{id}/skips`
+ *
+ * @summary Skips the next date of a repeating todo
+ */
+export function todosSkip<ThrowOnError extends boolean = true>(
+  options: Options<TodosSkipOptions, ThrowOnError>,
+): Promise<UnwrappedResult<TodosSkipResponses, ThrowOnError>> {
+  const { client: apiClient = client, ...config } = options;
+
+  return unwrapResult(
+    apiClient<TodosSkipResponses, ThrowOnError>({
+      method: 'POST',
+      url: '/api/spaces/{spaceId}/todos/{id}/skips',
+      security: [securitySchemes.Bearer],
+      contentType: { request: 'application/json' },
+      ...config,
+      throwOnError: resolveThrowOnError(config.throwOnError, true),
+    }),
+    resolveThrowOnError(config.throwOnError, true),
+  );
+}
+
+/**
+ * `DELETE /api/spaces/{spaceId}/todos/{id}/completions/{completionId}`
+ *
+ * @summary Undoes the latest completed or skipped date of a todo
+ */
+export function todosReopen<ThrowOnError extends boolean = true>(
+  options: Options<TodosReopenOptions, ThrowOnError>,
+): Promise<UnwrappedResult<TodosReopenResponses, ThrowOnError>> {
+  const { client: apiClient = client, ...config } = options;
+
+  return unwrapResult(
+    apiClient<TodosReopenResponses, ThrowOnError>({
+      method: 'DELETE',
+      url: '/api/spaces/{spaceId}/todos/{id}/completions/{completionId}',
       security: [securitySchemes.Bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),

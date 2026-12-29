@@ -9,7 +9,7 @@ import {
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 
-import { TransactionForm } from '@/app/transactions/form';
+import { TransactionCreateForm } from '@/app/transactions/create-form';
 interface CreateTransactionDialogProps {
   children: ReactElement;
 }
@@ -23,7 +23,7 @@ export function CreateTransactionDialog({ children }: CreateTransactionDialogPro
           <DialogTitle>Add transaction</DialogTitle>
           <DialogDescription>Record a booking by hand.</DialogDescription>
         </DialogHeader>
-        <TransactionForm onClose={() => setShowCreateDialog(false)} />
+        <TransactionCreateForm onClose={() => setShowCreateDialog(false)} />
       </DialogContent>
     </Dialog>
   );

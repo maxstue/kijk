@@ -29,6 +29,7 @@ import { toast } from 'sonner';
 
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import type { DataTableFeatures } from '@/shared/lib/table-features';
+import { showErrorToast } from '@/shared/utils/error-toast';
 
 interface Props {
   canRecord: boolean;
@@ -45,9 +46,7 @@ export function CategoryRuleRowActions({ canRecord, row }: Props) {
 
   const handleDelete = () => {
     mutate(rule.id, {
-      onError(error) {
-        toast.error(error.name, { description: error.message });
-      },
+      onError: showErrorToast,
       onSuccess() {
         toast.success('Rule deleted; transactions keep their categories');
         setShowDeleteDialog(false);

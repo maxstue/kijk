@@ -19,6 +19,7 @@ import { useId, useState } from 'react';
 import { toast } from 'sonner';
 
 import { useAppAuth } from '@/shared/runtime/auth';
+import { showErrorToast } from '@/shared/utils/error-toast';
 
 const confirmationWord = 'DELETE';
 
@@ -34,7 +35,7 @@ export function DeleteAccount() {
   const confirmationId = useId();
   const deleteMutation = useMutation({
     ...usersOptions.requestDeletionMutationOptions(),
-    onError: (error) => toast.error(error.name, { description: error.message }),
+    onError: showErrorToast,
     onSuccess: async () => {
       toast.success('Your account is being deleted');
       queryClient.clear();

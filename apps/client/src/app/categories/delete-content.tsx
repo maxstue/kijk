@@ -14,6 +14,7 @@ import { useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
 import { useSpaceId } from '@/shared/hooks/use-active-space';
+import { showErrorToast } from '@/shared/utils/error-toast';
 
 interface Props {
   category: Category;
@@ -27,9 +28,7 @@ export function CategoryDeleteContent({ category, onClose }: Props) {
 
   const handleDelete = () => {
     mutate(category.id, {
-      onError(error) {
-        toast.error(error.name, { description: error.message });
-      },
+      onError: showErrorToast,
       onSuccess() {
         toast.success(`Successfully deleted: ${category.name}`);
         onClose();

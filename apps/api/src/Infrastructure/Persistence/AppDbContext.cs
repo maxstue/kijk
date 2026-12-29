@@ -37,6 +37,10 @@ public class AppDbContext : DbContext, IAppDbContext, IDataProtectionKeyContext
     /// <inheritdoc />
     public DbSet<Limit> Limits { get; set; }
     /// <inheritdoc />
+    public DbSet<Todo> Todos { get; set; }
+    /// <inheritdoc />
+    public DbSet<TodoCompletion> TodoCompletions { get; set; }
+    /// <inheritdoc />
     public DbSet<Resource> Resources { get; set; }
     /// <inheritdoc />
     public DbSet<Unit> Units { get; set; }

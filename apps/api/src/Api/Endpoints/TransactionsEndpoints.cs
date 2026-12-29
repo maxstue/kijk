@@ -52,7 +52,7 @@ public sealed class TransactionsEndpoints : IEndpointGroup
             paging.Page ?? 1,
             paging.PageSize ?? QueriesHandler.DefaultPageSize,
             cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     private static async Task<Results<Ok<TransactionResponse>, ProblemHttpResult>> Details(
@@ -61,7 +61,7 @@ public sealed class TransactionsEndpoints : IEndpointGroup
         CancellationToken cancellationToken)
     {
         var result = await handler.DetailsAsync(id, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     private static async Task<Results<CreatedAtRoute<TransactionResponse>, ProblemHttpResult>> Record(
@@ -82,7 +82,7 @@ public sealed class TransactionsEndpoints : IEndpointGroup
         CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(id, request, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     private static async Task<Results<Ok<CategorizeTransactionResponse>, ProblemHttpResult>> Categorize(
@@ -92,7 +92,7 @@ public sealed class TransactionsEndpoints : IEndpointGroup
         CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(id, request, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     private static async Task<Results<Ok<CategorizeTransactionsResponse>, ProblemHttpResult>> CategorizeMany(
@@ -101,13 +101,13 @@ public sealed class TransactionsEndpoints : IEndpointGroup
         CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(request, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> Delete(Guid id, DeleteHandler handler, CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(id, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.NoContent();
+        return result.ToNoContent();
     }
 
     private static async Task<Results<FileContentHttpResult, ProblemHttpResult>> Export(

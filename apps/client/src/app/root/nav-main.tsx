@@ -11,6 +11,7 @@ import { cn } from 'cn';
 import type { ReactNode } from 'react';
 
 import { CommandMenu } from '@/app/root/command-menu';
+import { DueTodosBadge } from '@/app/root/due-todos-badge';
 import { useNavGroups } from '@/app/root/use-nav-groups';
 import { useNavigationSpaceId } from '@/shared/hooks/use-active-space';
 
@@ -62,6 +63,9 @@ export function NavMain({ inbox }: Props) {
                     <item.icon />
                     <span>{item.title}</span>
                   </SidebarMenuButton>
+                  {spaceId && item.url === '/$spaceId/todos' && (
+                    <DueTodosBadge isActive={item.url === activeUrl} spaceId={spaceId} />
+                  )}
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>

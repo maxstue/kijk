@@ -21,6 +21,7 @@ import { DeleteConfirmation } from '@/shared/components/delete-confirmation';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
 import type { Consumption } from '@/shared/types/domain';
+import { showErrorToast } from '@/shared/utils/error-toast';
 import { getMonthFromIndex } from '@/shared/utils/months';
 
 interface Props {
@@ -41,7 +42,7 @@ export function MonthEntryActions({ entry, label }: Props) {
     mutate(
       { id: entry.id, month: getMonthFromIndex(getEntryMonth(entry) - 1), year: Number(entry.date.slice(0, 4)) },
       {
-        onError: (error) => toast.error(error.name, { description: error.message }),
+        onError: showErrorToast,
         onSuccess: () => {
           toast.success('Entry deleted');
           setIsDeleteOpen(false);

@@ -62,6 +62,16 @@ public sealed class ExportCollector(IAppDbContext dbContext, TimeProvider timePr
                 .OrderBy(item => item.Start).ThenBy(item => item.Resource.Name).ToExport().ToListAsync(cancellationToken),
             await dbContext.Limits.AsNoTracking().Where(item => item.SpaceId == space.Id)
                 .OrderBy(item => item.Name).ToExport().ToListAsync(cancellationToken),
+            await dbContext.Todos.AsNoTracking().Where(item => item.SpaceId == space.Id)
+                .OrderBy(item => item.Name).ThenBy(item => item.Id)
+                .Select(item => new ExportedTodo(item.Id, item.Name, item.DueOn, item.RepeatInterval, item.RepeatUnit,
+                    item.Assignees.Any(assignee => assignee.UserId == member.Id), item.NextUserId == member.Id))
+                .ToListAsync(cancellationToken),
+            await dbContext.TodoCompletions.AsNoTracking().Where(item => item.Todo.SpaceId == space.Id)
+                .OrderBy(item => item.CompletedOn).ThenBy(item => item.CreatedAt)
+                .Select(item => new ExportedTodoCompletion(item.TodoId, item.Todo.Name, item.DueOn, item.CompletedOn, item.IsSkipped,
+                    item.CompletedById == member.Id))
+                .ToListAsync(cancellationToken),
             await dbContext.GetAvailableCategories(member).AsNoTracking()
                 .OrderBy(item => item.Name).ToExport().ToListAsync(cancellationToken),
             await dbContext.GetVisibleBudgets(member).AsNoTracking()

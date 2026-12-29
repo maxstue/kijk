@@ -6,6 +6,7 @@ import { useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
 import { useSpaceId } from '@/shared/hooks/use-active-space';
+import { showErrorToast } from '@/shared/utils/error-toast';
 
 interface Props {
   categoryId: string;
@@ -26,7 +27,7 @@ export function RememberDialog({ categoryId, categoryName, onClose, transaction 
     categorizeMutation.mutate(
       { correction: { categoryId, keyword: keyword ?? null, remember: true }, id: transaction.id },
       {
-        onError: (error) => toast.error(error.name, { description: error.message }),
+        onError: showErrorToast,
         onSuccess: ({ appliedToOthers }) => {
           toast.success(`Remembered as ${categoryName}; ${appliedToOthers} other transactions updated`);
           onClose();

@@ -113,9 +113,13 @@ public class CostHttpTests
     {
         var (space, resource) = await SeedAsync("Admin");
         await using var host = await SpaceApiHost.StartAsync("actor-auth");
-        var request = new CreateCostRequest(resource.Id, DateOnly.ParseExact(firstMonth, "yyyy-MM-dd", CultureInfo.InvariantCulture), DateOnly.ParseExact(lastMonth, "yyyy-MM-dd", CultureInfo.InvariantCulture), (decimal)amount, null);
+        var url = $"/api/spaces/{space.Id}/costs";
+        var first = DateOnly.ParseExact(firstMonth, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var last = DateOnly.ParseExact(lastMonth, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var saved = await CreateAsync(host.Client, url, new CreateCostRequest(resource.Id, January, January, 60m, null));
 
-        await AssertStatusAsync(HttpStatusCode.BadRequest, host.Client.PostAsJsonAsync($"/api/spaces/{space.Id}/costs", request));
+        await AssertStatusAsync(HttpStatusCode.BadRequest, host.Client.PostAsJsonAsync(url, new CreateCostRequest(resource.Id, first, last, (decimal)amount, null)));
+        await AssertStatusAsync(HttpStatusCode.BadRequest, host.Client.PutAsJsonAsync($"{url}/{saved.Id}", new UpdateCostRequest(first, last, (decimal)amount, null)));
     }
 
     [Test]

@@ -12,7 +12,6 @@ import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
-import { DatePicker } from '@/app/consumptions/date-picker';
 import { findReference } from '@/app/consumptions/helpers';
 import { notifyReachedLimits } from '@/app/consumptions/reached-limits';
 import { createReadingRows } from '@/app/consumptions/readings/helpers';
@@ -21,10 +20,12 @@ import { ReadingRow } from '@/app/consumptions/readings/row';
 import type { ReadingsFormSchema } from '@/app/consumptions/readings/schemas';
 import { createReadingsSchema } from '@/app/consumptions/readings/schemas';
 import { useReferences } from '@/app/consumptions/use-references';
+import { DatePicker } from '@/shared/components/date-picker';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/shared/components/form';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
 import { ValueTypes } from '@/shared/types/domain';
+import { showErrorToast } from '@/shared/utils/error-toast';
 
 interface Props {
   /** Whether a value has the focus at first: the one of `meterId`, or else the first. */
@@ -109,7 +110,7 @@ export function ReadingsForm({ autoFocus, initialDate, meterId, onSaved, resourc
     mutate(
       { date, readings: entered },
       {
-        onError: (error) => toast.error(error.name, { description: error.message }),
+        onError: showErrorToast,
         onSuccess: ({ reachedLimits }) => {
           toast.success(entered.length === 1 ? '1 entry saved' : `${entered.length} entries saved`);
           notifyReachedLimits(reachedLimits);

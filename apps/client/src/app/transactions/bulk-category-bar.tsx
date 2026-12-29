@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 
 import { useSpaceId } from '@/shared/hooks/use-active-space';
+import { showErrorToast } from '@/shared/utils/error-toast';
 import { formatStringToCurrency } from '@/shared/utils/format';
 
 interface BulkCategoryBarProps {
@@ -38,7 +39,7 @@ export function BulkCategoryBar({ onDone, selectedIds, selectedTransactions }: B
     categorizeMutation.mutate(
       { categoryId, ids: selectedIds },
       {
-        onError: (error) => toast.error(error.name, { description: error.message }),
+        onError: showErrorToast,
         onSuccess: ({ updated }) => {
           toast.success(`${updated} transactions categorized`);
           onDone();

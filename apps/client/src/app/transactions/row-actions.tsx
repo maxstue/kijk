@@ -13,7 +13,7 @@ import { useState } from 'react';
 import type { ReactElement } from 'react';
 
 import { DeleteTransactionDialog } from '@/app/transactions/delete-dialog';
-import { TransactionForm } from '@/app/transactions/form';
+import { TransactionUpdateForm } from '@/app/transactions/update-form';
 
 interface EditTransactionDialogProps {
   /** The button that opens the dialog. */
@@ -33,7 +33,7 @@ export function EditTransactionDialog({ children, transaction }: EditTransaction
           <DialogTitle>Edit transaction</DialogTitle>
           <DialogDescription>Changing the category marks it as set by hand.</DialogDescription>
         </DialogHeader>
-        <TransactionForm initialData={transaction} onClose={() => setOpen(false)} />
+        <TransactionUpdateForm transaction={transaction} onClose={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
   );

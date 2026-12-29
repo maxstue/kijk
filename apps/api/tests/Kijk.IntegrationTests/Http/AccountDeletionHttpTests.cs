@@ -79,6 +79,11 @@ public class AccountDeletionHttpTests
         await Assert.That(budget.CreatedById).IsEqualTo(seed.Remaining.Id);
         await Assert.That(remaining.UserId).IsEqualTo(seed.Remaining.Id);
         await Assert.That(remaining.Role.Name).IsEqualTo("Admin");
+        var todo = await dbContext.Todos.Include(item => item.Assignees).Include(item => item.Completions).SingleAsync();
+        await Assert.That(todo.SpaceId).IsEqualTo(seed.SharedSpaceId);
+        await Assert.That(todo.NextUserId).IsNull();
+        await Assert.That(todo.Assignees).IsEmpty();
+        await Assert.That(todo.Completions.Single().CompletedById).IsNull();
         await Assert.That(identities.Deleted).Contains(seed.Leaving.AuthId);
     }
 
@@ -123,6 +128,13 @@ public class AccountDeletionHttpTests
         var receivedInvitation = SpaceInvitation.ForIdentity(shared, member, remaining, leaving.AuthId, "leaving#0001", DateTime.UtcNow);
 
         dbContext.AddRange(soloCategory, soloBudget, sharedAccount, privateAccount, sharedBooking, privateBooking, sharedBudget, privateBudget, sharedInvitation, soloInvitation, receivedInvitation);
+        foreach (var space in new[] { solo, shared })
+        {
+            var todo = Todo.Create(space.Id, new TodoSettings("Clean bathroom", new DateOnly(2026, 10, 1), 1, TodoRepeatUnit.Week, [leaving.Id]));
+            dbContext.Add(todo);
+            dbContext.Add(todo.Complete(leaving.Id, new DateOnly(2026, 10, 1)));
+        }
+
         await dbContext.SaveChangesAsync();
         return new Seed(leaving, remaining, personal.Id, solo.Id, shared.Id, privateAccount.Id);
     }

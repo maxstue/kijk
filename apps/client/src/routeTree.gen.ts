@@ -26,6 +26,7 @@ import { Route as AuthenticatedAppSettingsRouteRouteImport } from './routes/_aut
 import { Route as AuthenticatedOnboardingWelcomeRouteImport } from './routes/_authenticated/_onboarding/welcome'
 import { Route as AuthenticatedAppSpaceIdIndexRouteImport } from './routes/_authenticated/_app/$spaceId/index'
 import { Route as AuthenticatedAppSpaceIdFinancesRouteRouteImport } from './routes/_authenticated/_app/$spaceId/finances/route'
+import { Route as AuthenticatedAppSpaceIdTodosRouteImport } from './routes/_authenticated/_app/$spaceId/todos'
 import { Route as AuthenticatedAppSettingsSectionRouteImport } from './routes/_authenticated/_app/settings/$section'
 import { Route as AuthenticatedAppSpaceIdConsumptionsOverviewRouteRouteImport } from './routes/_authenticated/_app/$spaceId/consumptions/_overview/route'
 import { Route as AuthenticatedAppSpaceIdConsumptionsLimitsRouteImport } from './routes/_authenticated/_app/$spaceId/consumptions/limits'
@@ -134,6 +135,12 @@ const AuthenticatedAppSpaceIdFinancesRouteRoute =
   AuthenticatedAppSpaceIdFinancesRouteRouteImport.update({
     id: '/finances',
     path: '/finances',
+    getParentRoute: () => AuthenticatedAppSpaceIdRouteRoute,
+  } as any)
+const AuthenticatedAppSpaceIdTodosRoute =
+  AuthenticatedAppSpaceIdTodosRouteImport.update({
+    id: '/todos',
+    path: '/todos',
     getParentRoute: () => AuthenticatedAppSpaceIdRouteRoute,
   } as any)
 const AuthenticatedAppSettingsSectionRoute =
@@ -278,6 +285,7 @@ export interface FileRoutesByFullPath {
   '/inbox': typeof AuthenticatedAppInboxRoute
   '/welcome': typeof AuthenticatedOnboardingWelcomeRoute
   '/$spaceId/finances': typeof AuthenticatedAppSpaceIdFinancesRouteRouteWithChildren
+  '/$spaceId/todos': typeof AuthenticatedAppSpaceIdTodosRoute
   '/settings/$section': typeof AuthenticatedAppSettingsSectionRoute
   '/$spaceId/': typeof AuthenticatedAppSpaceIdIndexRoute
   '/$spaceId/consumptions': typeof AuthenticatedAppSpaceIdConsumptionsOverviewRouteRouteWithChildren
@@ -313,6 +321,7 @@ export interface FileRoutesByTo {
   '/settings': typeof AuthenticatedAppSettingsRouteRouteWithChildren
   '/inbox': typeof AuthenticatedAppInboxRoute
   '/welcome': typeof AuthenticatedOnboardingWelcomeRoute
+  '/$spaceId/todos': typeof AuthenticatedAppSpaceIdTodosRoute
   '/settings/$section': typeof AuthenticatedAppSettingsSectionRoute
   '/$spaceId': typeof AuthenticatedAppSpaceIdIndexRoute
   '/$spaceId/consumptions/resources': typeof AuthenticatedAppSpaceIdConsumptionsResourcesRouteRouteWithChildren
@@ -352,6 +361,7 @@ export interface FileRoutesById {
   '/_authenticated/_app/inbox': typeof AuthenticatedAppInboxRoute
   '/_authenticated/_onboarding/welcome': typeof AuthenticatedOnboardingWelcomeRoute
   '/_authenticated/_app/$spaceId/finances': typeof AuthenticatedAppSpaceIdFinancesRouteRouteWithChildren
+  '/_authenticated/_app/$spaceId/todos': typeof AuthenticatedAppSpaceIdTodosRoute
   '/_authenticated/_app/settings/$section': typeof AuthenticatedAppSettingsSectionRoute
   '/_authenticated/_app/$spaceId/': typeof AuthenticatedAppSpaceIdIndexRoute
   '/_authenticated/_app/$spaceId/consumptions/_overview': typeof AuthenticatedAppSpaceIdConsumptionsOverviewRouteRouteWithChildren
@@ -391,6 +401,7 @@ export interface FileRouteTypes {
     | '/inbox'
     | '/welcome'
     | '/$spaceId/finances'
+    | '/$spaceId/todos'
     | '/settings/$section'
     | '/$spaceId/'
     | '/$spaceId/consumptions'
@@ -426,6 +437,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/inbox'
     | '/welcome'
+    | '/$spaceId/todos'
     | '/settings/$section'
     | '/$spaceId'
     | '/$spaceId/consumptions/resources'
@@ -464,6 +476,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_app/inbox'
     | '/_authenticated/_onboarding/welcome'
     | '/_authenticated/_app/$spaceId/finances'
+    | '/_authenticated/_app/$spaceId/todos'
     | '/_authenticated/_app/settings/$section'
     | '/_authenticated/_app/$spaceId/'
     | '/_authenticated/_app/$spaceId/consumptions/_overview'
@@ -619,6 +632,13 @@ declare module '@tanstack/react-router' {
       path: '/finances'
       fullPath: '/$spaceId/finances'
       preLoaderRoute: typeof AuthenticatedAppSpaceIdFinancesRouteRouteImport
+      parentRoute: typeof AuthenticatedAppSpaceIdRouteRoute
+    }
+    '/_authenticated/_app/$spaceId/todos': {
+      id: '/_authenticated/_app/$spaceId/todos'
+      path: '/todos'
+      fullPath: '/$spaceId/todos'
+      preLoaderRoute: typeof AuthenticatedAppSpaceIdTodosRouteImport
       parentRoute: typeof AuthenticatedAppSpaceIdRouteRoute
     }
     '/_authenticated/_app/settings/$section': {
@@ -842,6 +862,7 @@ const AuthenticatedAppSpaceIdConsumptionsResourcesRouteRouteWithChildren =
 
 interface AuthenticatedAppSpaceIdRouteRouteChildren {
   AuthenticatedAppSpaceIdFinancesRouteRoute: typeof AuthenticatedAppSpaceIdFinancesRouteRouteWithChildren
+  AuthenticatedAppSpaceIdTodosRoute: typeof AuthenticatedAppSpaceIdTodosRoute
   AuthenticatedAppSpaceIdIndexRoute: typeof AuthenticatedAppSpaceIdIndexRoute
   AuthenticatedAppSpaceIdConsumptionsOverviewRouteRoute: typeof AuthenticatedAppSpaceIdConsumptionsOverviewRouteRouteWithChildren
   AuthenticatedAppSpaceIdConsumptionsResourcesRouteRoute: typeof AuthenticatedAppSpaceIdConsumptionsResourcesRouteRouteWithChildren
@@ -853,6 +874,7 @@ const AuthenticatedAppSpaceIdRouteRouteChildren: AuthenticatedAppSpaceIdRouteRou
   {
     AuthenticatedAppSpaceIdFinancesRouteRoute:
       AuthenticatedAppSpaceIdFinancesRouteRouteWithChildren,
+    AuthenticatedAppSpaceIdTodosRoute: AuthenticatedAppSpaceIdTodosRoute,
     AuthenticatedAppSpaceIdIndexRoute: AuthenticatedAppSpaceIdIndexRoute,
     AuthenticatedAppSpaceIdConsumptionsOverviewRouteRoute:
       AuthenticatedAppSpaceIdConsumptionsOverviewRouteRouteWithChildren,

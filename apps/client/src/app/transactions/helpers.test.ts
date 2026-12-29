@@ -1,9 +1,12 @@
 import { describe, expect, test } from 'vite-plus/test';
 
-import { getCreateDefaultValues, toFormValues, toRequest } from './helpers';
+import { getCreateDefaultValues, toCreateRequest, toFormValues, toUpdateRequest } from './helpers';
 import { noneValue } from './schemas';
 
-describe('toRequest', () => {
+describe.each([
+  ['toCreateRequest', toCreateRequest],
+  ['toUpdateRequest', toUpdateRequest],
+])('%s', (_name, toRequest) => {
   test('sends expenses as negative and income as positive amounts', () => {
     const values = { ...getCreateDefaultValues(), amount: 12.5 };
 

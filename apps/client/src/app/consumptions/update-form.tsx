@@ -14,13 +14,13 @@ import { useState } from 'react';
 import { useForm, useFormContext, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
-import { DatePicker } from '@/app/consumptions/date-picker';
 import { getSelectableMeters } from '@/app/consumptions/helpers';
 import { notifyReachedLimits } from '@/app/consumptions/reached-limits';
 import type { ConsumptionUpdateFormSchema } from '@/app/consumptions/schemas';
 import { createUpdateSchema, descriptionMaxLength } from '@/app/consumptions/schemas';
 import { useReferences } from '@/app/consumptions/use-references';
 import { ValueField } from '@/app/consumptions/value-field';
+import { DatePicker } from '@/shared/components/date-picker';
 import {
   Form,
   FormControl,
@@ -34,6 +34,7 @@ import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
 import type { Consumption } from '@/shared/types/domain';
 import { ValueTypes } from '@/shared/types/domain';
+import { showErrorToast } from '@/shared/utils/error-toast';
 import { getMeterLabel } from '@/shared/utils/meters';
 
 interface Props {
@@ -79,7 +80,7 @@ export function ConsumptionUpdateForm({ initialData, onClose }: Props) {
         id: data.id,
       },
       {
-        onError: (error) => toast.error(error.name, { description: error.message }),
+        onError: showErrorToast,
         onSuccess: ({ reachedLimits }) => {
           toast.success('Entry saved');
           notifyReachedLimits(reachedLimits);

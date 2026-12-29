@@ -5,6 +5,7 @@ import { PiggyBank } from 'lucide-react';
 import { Suspense, lazy } from 'react';
 
 import { toAmount } from '@/app/budgets/helpers';
+import { EmptyState } from '@/shared/components/empty-state';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { formatStringToCurrency } from '@/shared/utils/format';
 
@@ -66,19 +67,15 @@ export function BudgetOverview({ month, view = 'budgets', year }: Props) {
         </Card>
       )}
       {categories.length === 0 ? (
-        <Card className='border-dashed'>
-          <CardContent className='flex flex-col items-center gap-2 py-12 text-center'>
-            <PiggyBank className='text-muted-foreground size-8' />
-            <p className='font-medium'>
-              {view === 'budgets' ? 'No budgets this month' : 'No category expenses this month'}
-            </p>
-            <p className='text-muted-foreground text-sm'>
-              {view === 'budgets'
-                ? 'Set a budget to plan your spending. All category expenses are available in Category spending.'
-                : 'Record categorized transactions to see your spending.'}
-            </p>
-          </CardContent>
-        </Card>
+        <EmptyState
+          description={
+            view === 'budgets'
+              ? 'Set a budget to plan your spending. All category expenses are available in Category spending.'
+              : 'Record categorized transactions to see your spending.'
+          }
+          icon={PiggyBank}
+          title={view === 'budgets' ? 'No budgets this month' : 'No category expenses this month'}
+        />
       ) : (
         <div className='grid gap-4 md:grid-cols-2 xl:grid-cols-3'>
           {categories.map((category) => (

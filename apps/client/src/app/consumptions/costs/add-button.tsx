@@ -3,8 +3,9 @@ import { Button } from '@kijk/ui/components/button';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 
+import type { CostDefaults } from '@/app/consumptions/costs/create-form';
+import { CostCreateForm } from '@/app/consumptions/costs/create-form';
 import { CostDialog } from '@/app/consumptions/costs/dialog';
-import type { CostDefaults } from '@/app/consumptions/costs/form';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
 
 interface Props {
@@ -24,7 +25,9 @@ export function CostAddButton({ defaults }: Props) {
       <Button size='sm' variant='outline' onClick={() => setOpen(true)}>
         <Plus /> Add cost
       </Button>
-      <CostDialog defaults={defaults} open={open} onClose={() => setOpen(false)} />
+      <CostDialog open={open} title='Add cost' onClose={() => setOpen(false)}>
+        <CostCreateForm defaults={defaults} onClose={() => setOpen(false)} />
+      </CostDialog>
     </>
   );
 }

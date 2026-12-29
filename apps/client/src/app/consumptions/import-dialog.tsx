@@ -27,6 +27,7 @@ import {
 import { CsvRowErrors, CsvRowErrorsList } from '@/shared/components/csv-row-errors';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
+import { showErrorToast } from '@/shared/utils/error-toast';
 
 import { ConsumptionImportTemplateButton } from './import-template-button';
 import { notifyReachedLimits } from './reached-limits';
@@ -81,7 +82,7 @@ export function ConsumptionImportDialog({ onClose, open }: Props) {
       return;
     }
     importMutation.mutate(file, {
-      onError: (error) => toast.error(error.name, { description: error.message }),
+      onError: showErrorToast,
       onSuccess: (result) => {
         if (Number(result.errorCount) > 0) {
           return;

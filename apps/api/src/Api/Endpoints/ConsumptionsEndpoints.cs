@@ -110,7 +110,7 @@ public class ConsumptionsEndpoints : IEndpointGroup
     private static async Task<Results<Ok<ConsumptionResponse>, ProblemHttpResult>> Details(Guid id, DetailsHandler handler, CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(id, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     /// <summary>
@@ -156,7 +156,7 @@ public class ConsumptionsEndpoints : IEndpointGroup
     {
         await using var content = file.OpenReadStream();
         var result = await handler.HandleAsync(content, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     /// <summary>
@@ -182,7 +182,7 @@ public class ConsumptionsEndpoints : IEndpointGroup
     private static async Task<Results<Ok<List<ConsumptionResponse>>, ProblemHttpResult>> List(int? year, ListHandler handler, CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(year, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     /// <summary>
@@ -200,7 +200,7 @@ public class ConsumptionsEndpoints : IEndpointGroup
         CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(date, entryId, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     /// <summary>
@@ -215,7 +215,7 @@ public class ConsumptionsEndpoints : IEndpointGroup
         CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(year, month, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     /// <summary>
@@ -227,7 +227,7 @@ public class ConsumptionsEndpoints : IEndpointGroup
     private static async Task<Results<Ok<GetYearsConsumptionQueryResponse>, ProblemHttpResult>> Years(YearsHandler handler, CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     /// <summary>
@@ -243,7 +243,7 @@ public class ConsumptionsEndpoints : IEndpointGroup
         CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(request, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     /// <summary>
@@ -258,7 +258,7 @@ public class ConsumptionsEndpoints : IEndpointGroup
         CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(id, request, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+        return result.ToOk();
     }
 
     /// <summary>
@@ -271,6 +271,6 @@ public class ConsumptionsEndpoints : IEndpointGroup
     private static async Task<Results<NoContent, ProblemHttpResult>> Delete(Guid id, DeleteHandler handler, CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(id, cancellationToken);
-        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.NoContent();
+        return result.ToNoContent();
     }
 }
