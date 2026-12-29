@@ -6,6 +6,7 @@ import { DataTableTitle } from '@/shared/components/data-table';
 import type { DataTableColumn } from '@/shared/components/data-table';
 import { ResourceIcon } from '@/shared/components/resource-icon';
 import type { TableSort } from '@/shared/lib/table-query';
+import { CreatorTypes } from '@/shared/types/domain';
 import type { Resource } from '@/shared/types/domain';
 
 /** Sort orders of the resource table, starting with the name. */
@@ -20,7 +21,7 @@ export const getResourceTypeColumns = (canManage: boolean): Array<DataTableColum
     id: 'name',
     cell: (resource) => (
       <DataTableTitle
-        details={resource.unit}
+        details={resource.creatorType === CreatorTypes.SYSTEM ? `${resource.unit} · Default` : resource.unit}
         icon={<ResourceIcon className='size-5 shrink-0' color={resource.color} name={resource.icon} />}
         title={resource.name}
       />

@@ -18,7 +18,7 @@ export const getCategoryColumns = (canConfigure: boolean): Array<DataTableColumn
     id: 'name',
     cell: (category) => (
       <DataTableTitle
-        details={category.kind}
+        details={category.creatorType === 'System' ? `${category.kind} · Default` : category.kind}
         icon={<ResourceIcon className='size-5 shrink-0' color={category.color} name={category.icon} />}
         title={category.name}
       />

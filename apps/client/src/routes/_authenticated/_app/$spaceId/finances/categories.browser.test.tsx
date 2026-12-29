@@ -100,6 +100,28 @@ test('rules restore their table state and switching tabs starts the other table 
   });
 });
 
+test('marks default categories, which cannot be changed', async () => {
+  const category = { color: '#123456', icon: 'zap', kind: 'Expense' };
+  worker.use(
+    http.get('http://localhost:5000/api/spaces/space/categories', () =>
+      HttpResponse.json(
+        listPage([
+          { ...category, creatorType: 'System', id: 'groceries', name: 'Groceries' },
+          { ...category, creatorType: 'User', id: 'garden', name: 'Garden' },
+        ]),
+      ),
+    ),
+  );
+  const { screen } = await renderRoute({
+    initialEntry: '/space/finances/categories',
+    overviewRoute: appRoute,
+    seedQueryClient,
+  });
+
+  await expect.element(screen.getByRole('row', { name: /Groceries/ })).toMatchTextContent(/Expense · Default/);
+  await expect.element(screen.getByRole('row', { name: /Garden/ })).not.toMatchTextContent(/Default/);
+});
+
 function seedQueryClient(client: QueryClient) {
   client.setQueryData(queryKeys.users.me, {
     status: 'Ready',

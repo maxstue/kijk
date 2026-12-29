@@ -93,7 +93,7 @@ export function ResourceTypeRowActions({ canManage, resource }: Props) {
 
 function getManagementRestriction(creatorType: CreatorType, canManage: boolean) {
   if (creatorType === CreatorTypes.SYSTEM) {
-    return 'System resources are read-only.';
+    return 'Default resources are read-only.';
   }
 
   if (!canManage) {
