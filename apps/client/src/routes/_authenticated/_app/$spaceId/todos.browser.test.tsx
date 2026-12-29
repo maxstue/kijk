@@ -56,6 +56,13 @@ beforeEach(async () => {
       requests('GET', 'plan', Object.fromEntries(new URL(request.url).searchParams));
       return HttpResponse.json(plan);
     }),
+    http.get(`${url}/due`, () =>
+      HttpResponse.json(
+        plan
+          .filter(({ status }) => status === 'Overdue')
+          .map(({ name, todoId: id }) => ({ id, name, personName: 'Lena', isMine: false })),
+      ),
+    ),
     http.get(url, () => HttpResponse.json([todo])),
     http.get(`${url}/bathroom`, () => HttpResponse.json(details)),
     http.post(url, async ({ request }) => {
@@ -129,8 +136,11 @@ test('completes, reopens and skips the next date in the week', async () => {
   const [start, , , , , , end] = getWeek(today);
   expect(requests).toHaveBeenCalledWith('GET', 'plan', { start, end, today });
 
+  await expect.element(page.getByText('1 due')).toBeVisible();
+
   await checkbox.click();
   await expect.element(checkbox).toBeChecked();
+  await expect.element(page.getByText('1 due')).not.toBeInTheDocument();
   expect(requests).toHaveBeenCalledWith('POST', 'completions', { dueOn: yesterday, today });
   await expect.element(page.getByRole('checkbox', { name: 'Vacuum' })).not.toBeInTheDocument();
 

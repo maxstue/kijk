@@ -110,6 +110,7 @@ const categoryRules = {
 const todos = {
   all: (spaceId: string) => [...space(spaceId), 'todos'] as const,
   detail: (spaceId: string, id: string, today: string) => [...todos.all(spaceId), 'detail', id, today] as const,
+  due: (spaceId: string, today: string) => [...todos.all(spaceId), 'due', today] as const,
   list: (spaceId: string, query: TodosQuery) => [...todos.all(spaceId), 'list', query] as const,
   plan: (spaceId: string, query: TodoPlanQuery) => [...todos.all(spaceId), 'plan', query] as const,
 };

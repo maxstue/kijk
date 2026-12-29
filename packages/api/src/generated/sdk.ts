@@ -163,6 +163,8 @@ import type {
   TodosDeleteResponses,
   TodosDetailsOptions,
   TodosDetailsResponses,
+  TodosDueOptions,
+  TodosDueResponses,
   TodosListOptions,
   TodosListResponses,
   TodosPlanOptions,
@@ -1963,6 +1965,28 @@ export function todosPlan<ThrowOnError extends boolean = true>(
     apiClient<TodosPlanResponses, ThrowOnError>({
       method: 'GET',
       url: '/api/spaces/{spaceId}/todos/plan',
+      security: [securitySchemes.Bearer],
+      ...config,
+      throwOnError: resolveThrowOnError(config.throwOnError, true),
+    }),
+    resolveThrowOnError(config.throwOnError, true),
+  );
+}
+
+/**
+ * `GET /api/spaces/{spaceId}/todos/due`
+ *
+ * @summary Gets the todos that are due today or overdue
+ */
+export function todosDue<ThrowOnError extends boolean = true>(
+  options: Options<TodosDueOptions, ThrowOnError>,
+): Promise<UnwrappedResult<TodosDueResponses, ThrowOnError>> {
+  const { client: apiClient = client, ...config } = options;
+
+  return unwrapResult(
+    apiClient<TodosDueResponses, ThrowOnError>({
+      method: 'GET',
+      url: '/api/spaces/{spaceId}/todos/due',
       security: [securitySchemes.Bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),

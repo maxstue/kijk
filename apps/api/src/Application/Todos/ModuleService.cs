@@ -1,6 +1,7 @@
 using Kijk.Application.Todos.Complete;
 using Kijk.Application.Todos.Create;
 using Kijk.Application.Todos.Delete;
+using Kijk.Application.Todos.Due;
 using Kijk.Application.Todos.Plan;
 using Kijk.Application.Todos.Queries;
 using Kijk.Application.Todos.Reopen;
@@ -20,6 +21,7 @@ public sealed class ModuleService : IModule
         services.AddScoped<CompleteHandler>();
         services.AddScoped<CreateHandler>();
         services.AddScoped<DeleteHandler>();
+        services.AddScoped<DueHandler>();
         services.AddScoped<PlanHandler>();
         services.AddScoped<QueriesHandler>();
         services.AddScoped<ReopenHandler>();

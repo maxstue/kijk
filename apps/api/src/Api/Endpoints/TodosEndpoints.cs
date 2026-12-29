@@ -4,6 +4,7 @@ using Kijk.Api.Models;
 using Kijk.Application.Todos.Complete;
 using Kijk.Application.Todos.Create;
 using Kijk.Application.Todos.Delete;
+using Kijk.Application.Todos.Due;
 using Kijk.Application.Todos.Plan;
 using Kijk.Application.Todos.Queries;
 using Kijk.Application.Todos.Reopen;
@@ -30,6 +31,7 @@ public sealed class TodosEndpoints : IEndpointGroup
 
         group.MapGet("/", List).WithName("Todos.List").RequireSpacePermission(SpacePermissions.Todos.View).WithSummary("Gets the todos of the active space that still have a date");
         group.MapGet("/plan", Plan).WithName("Todos.Plan").RequireSpacePermission(SpacePermissions.Todos.View).WithSummary("Gets the open, expected and done todos per day");
+        group.MapGet("/due", Due).WithName("Todos.Due").RequireSpacePermission(SpacePermissions.Todos.View).WithSummary("Gets the todos that are due today or overdue");
         group.MapGet("/{id:guid}", Details).WithName("Todos.Details").RequireSpacePermission(SpacePermissions.Todos.View).WithSummary("Gets a todo by id");
         group.MapPost("/", Create).WithName("Todos.Create").RequireSpacePermission(SpacePermissions.Todos.Manage).WithRequestValidation<CreateTodoRequest>().WithSummary("Creates a todo");
         group.MapPut("/{id:guid}", Update).WithName("Todos.Update").RequireSpacePermission(SpacePermissions.Todos.Manage).WithRequestValidation<UpdateTodoRequest>().WithSummary("Changes a todo");
@@ -60,6 +62,15 @@ public sealed class TodosEndpoints : IEndpointGroup
         Guid? personId = null)
     {
         var result = await handler.HandleAsync(start, end, today, personId, cancellationToken);
+        return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
+    }
+
+    private static async Task<Results<Ok<List<DueTodoResponse>>, ProblemHttpResult>> Due(
+        DateOnly today,
+        DueHandler handler,
+        CancellationToken cancellationToken)
+    {
+        var result = await handler.HandleAsync(today, cancellationToken);
         return result.IsError ? TypedResults.Problem(result.Error.ToProblemDetails()) : TypedResults.Ok(result.Value);
     }
 

@@ -51,6 +51,13 @@ public sealed record TodoOccurrenceResponse(
     Guid? CompletionId,
     bool CanReopen);
 
+/// <summary>A todo that is due today or overdue.</summary>
+/// <param name="Id">The todo id.</param>
+/// <param name="Name">What is to be done.</param>
+/// <param name="PersonName">Whose turn it is, or <see langword="null" /> when anyone can do it.</param>
+/// <param name="IsMine">Whether it is the current user's turn.</param>
+public sealed record DueTodoResponse(Guid Id, string Name, string? PersonName, bool IsMine);
+
 /// <summary>A date of a todo that has just been done or skipped.</summary>
 /// <param name="Id">The completion id, with which it can be undone.</param>
 /// <param name="NextDueOn">The next date, or <see langword="null" /> without repetition.</param>

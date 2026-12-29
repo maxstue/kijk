@@ -12,6 +12,7 @@ import { dashboardSections } from './constants';
 import { Consumptions } from './consumptions';
 import { Costs } from './costs';
 import { CustomizeMenu } from './customize-menu';
+import { DueTodos } from './due-todos';
 import { FeaturesPlaceholder } from './features-placeholder';
 import { Finances } from './finances';
 import { Limits } from './limits';
@@ -59,6 +60,7 @@ export function Dashboard({ spaceId, year, month, resourceId, view, onResourceCh
           />
         </PageToolbarControls>
       </PageToolbar>
+      <DueTodos spaceId={spaceId} />
       {shown.has('consumptions') && (
         <>
           <MissingEntries spaceId={spaceId} />

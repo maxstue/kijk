@@ -11,6 +11,7 @@ using Kijk.Domain.Entities;
 using Kijk.IntegrationTests.Persistence;
 using Kijk.Shared;
 using Microsoft.EntityFrameworkCore;
+using TUnit.Assertions.Enums;
 
 namespace Kijk.IntegrationTests.Http;
 
@@ -212,6 +213,24 @@ public class TodoHttpTests
         var unchanged = (await ListAsync(other, url)).Single();
         await Assert.That(unchanged.Name).IsEqualTo("Clean bathroom");
         await Assert.That(unchanged.DueOn).IsEqualTo(Today.AddDays(7));
+    }
+
+    [Test]
+    public async Task DueTodosStartWithTheOnesOfTheUser()
+    {
+        var seed = await SeedAsync("Viewer");
+        await using var host = await SpaceApiHost.StartAsync("actor-auth");
+        using var other = host.CreateClient("other-auth");
+        var url = $"/api/spaces/{seed.SpaceId}/todos";
+        await CreateAsync(other, url, new CreateTodoRequest("Anyone", Today.AddDays(-2), null, []));
+        await CreateAsync(other, url, new CreateTodoRequest("Other", Today.AddDays(-1), Weekly, [seed.OtherId, seed.ActorId]));
+        await CreateAsync(other, url, new CreateTodoRequest("Mine", Today, Weekly, [seed.ActorId]));
+        await CreateAsync(other, url, new CreateTodoRequest("Tomorrow", Today.AddDays(1), null, [seed.ActorId]));
+
+        var due = await host.Client.GetFromJsonAsync<List<DueTodoResponse>>($"{url}/due?today={Today:O}", Json);
+
+        await Assert.That(due!.Select(item => (item.Name, item.PersonName ?? "", item.IsMine)))
+            .IsEquivalentTo([("Mine", "Actor", true), ("Anyone", "", false), ("Other", "Other", false)], CollectionOrdering.Matching);
     }
 
     private static IEnumerable<(DateOnly Day, DateOnly DueOn, TodoStatus Status, string Person)> Summary(IEnumerable<TodoOccurrenceResponse> plan) =>

@@ -4,6 +4,7 @@ import {
   todosCreate,
   todosDelete,
   todosDetails,
+  todosDue,
   todosList,
   todosPlan,
   todosReopen,
@@ -29,6 +30,11 @@ export async function list(spaceId: string, query: TodosQuery, signal?: AbortSig
 /** Loads the open, expected and done todos per day. */
 export async function getPlan(spaceId: string, query: TodoPlanQuery, signal?: AbortSignal) {
   return todosPlan({ client: apiClient(), path: { spaceId }, query, signal });
+}
+
+/** Loads the todos that are due today or overdue, the current user's first. */
+export async function getDue(spaceId: string, today: string, signal?: AbortSignal) {
+  return todosDue({ client: apiClient(), path: { spaceId }, query: { today }, signal });
 }
 
 /** Loads a todo. */

@@ -6164,6 +6164,78 @@
         ]
       }
     },
+    "/api/spaces/{spaceId}/todos/due": {
+      "get": {
+        "tags": [
+          "Todos"
+        ],
+        "summary": "Gets the todos that are due today or overdue",
+        "operationId": "Todos.Due",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "in": "path",
+            "description": "The space the request works on.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "today",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DueTodoResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/spaces/{spaceId}/todos/{id}": {
       "get": {
         "tags": [
@@ -10224,6 +10296,38 @@
           "Failed"
         ],
         "description": "Represents the state of a user's data export."
+      },
+      "DueTodoResponse": {
+        "required": [
+          "id",
+          "name",
+          "personName",
+          "isMine"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The todo id.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "What is to be done."
+          },
+          "personName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Whose turn it is, or `null` when anyone can do it."
+          },
+          "isMine": {
+            "type": "boolean",
+            "description": "Whether it is the current user's turn."
+          }
+        },
+        "description": "A todo that is due today or overdue."
       },
       "ExpectedMaximum": {
         "required": [

@@ -2,7 +2,7 @@ import { invalidate } from '@kijk/api/cache';
 import { queryKeys } from '@kijk/api/query-keys';
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
 
-import { complete, create, getById, getPlan, list, remove, reopen, skip, update } from './requests';
+import { complete, create, getById, getDue, getPlan, list, remove, reopen, skip, update } from './requests';
 import type {
   CompleteTodoData,
   CreateTodoRequest,
@@ -27,6 +27,15 @@ export const planQueryOptions = (spaceId: string, query: TodoPlanQuery) =>
   queryOptions({
     queryFn: ({ signal }) => getPlan(spaceId, query, signal),
     queryKey: queryKeys.todos.plan(spaceId, query),
+    // Other members complete todos, too.
+    refetchOnWindowFocus: true,
+  });
+
+/** Query for the todos that are due today or overdue. */
+export const dueQueryOptions = (spaceId: string, today: string) =>
+  queryOptions({
+    queryFn: ({ signal }) => getDue(spaceId, today, signal),
+    queryKey: queryKeys.todos.due(spaceId, today),
     // Other members complete todos, too.
     refetchOnWindowFocus: true,
   });

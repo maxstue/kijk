@@ -1322,6 +1322,22 @@ export type DataExportResponse = {
   expiresAt: string;
 };
 
+/** A todo that is due today or overdue. */
+export type DueTodoResponse = {
+  /**
+   * The todo id.
+   *
+   * Format: `uuid`
+   */
+  id: string;
+  /** What is to be done. */
+  name: string;
+  /** Whose turn it is, or `null` when anyone can do it. */
+  personName: string | null;
+  /** Whether it is the current user's turn. */
+  isMine: boolean;
+};
+
 /**
  * The parts of Kijk that are switched on for the current user. The client hides what is off; the API enforces the same
  * decisions, so both always agree.
@@ -6297,6 +6313,51 @@ export type TodosPlanResponses = {
 
 /** Union of all possible responses */
 export type TodosPlanResponse = TodosPlanStatus200;
+
+export type TodosDuePath = {
+  /**
+   * The space the request works on.
+   *
+   * Format: `uuid`
+   */
+  spaceId: string;
+};
+
+export type TodosDueQuery = {
+  /** Format: `date` */
+  today: string;
+};
+
+export type TodosDueStatus200 = DueTodoResponse[];
+
+export type TodosDueStatus401 = Problem;
+
+export type TodosDueStatus403 = Problem;
+
+export type TodosDueStatus404 = ProblemDetails;
+
+export type TodosDueStatus429 = Problem;
+
+export type TodosDueStatus500 = Problem;
+
+export type TodosDueOptions = {
+  body?: never;
+  path: TodosDuePath;
+  query: TodosDueQuery;
+  headers?: never;
+};
+
+export type TodosDueResponses = {
+  '200': TodosDueStatus200;
+  '401': TodosDueStatus401;
+  '403': TodosDueStatus403;
+  '404': TodosDueStatus404;
+  '429': TodosDueStatus429;
+  '500': TodosDueStatus500;
+};
+
+/** Union of all possible responses */
+export type TodosDueResponse = TodosDueStatus200;
 
 export type TodosDetailsPath = {
   /**
