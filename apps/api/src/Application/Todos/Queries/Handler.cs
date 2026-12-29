@@ -1,6 +1,4 @@
-using Kijk.Application.Shared.Persistence;
 using Kijk.Application.Todos.Shared;
-using Kijk.Domain.Entities;
 using Kijk.Shared;
 
 namespace Kijk.Application.Todos.Queries;
