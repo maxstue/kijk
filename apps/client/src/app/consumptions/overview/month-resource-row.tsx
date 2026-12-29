@@ -9,7 +9,7 @@ import { ReadingsDialogButton } from '@/app/consumptions/readings/dialog-button'
 import { ResourceIcon } from '@/shared/components/resource-icon';
 import type { Consumption, ConsumptionStats } from '@/shared/types/domain';
 import { formatCostUnitPrice } from '@/shared/utils/costs';
-import { formatAverage, formatStringToCurrency } from '@/shared/utils/format';
+import { formatAverage, formatChange, formatStringToCurrency } from '@/shared/utils/format';
 
 interface Props {
   /** Date a new entry starts with. */
@@ -22,12 +22,17 @@ interface Props {
   monthStart: string;
   onOpenChange: (open: boolean) => void;
   open: boolean;
+  /** The month before, e.g. "October". */
+  previousMonthLabel: string;
   /** The same month of the previous year, e.g. "November 2025". */
   previousYearLabel: string;
   stats: ConsumptionStats;
 }
 
-/** A resource with its month total and the changes from the previous month and year; opens to its entries and cost. */
+/**
+ * A resource with its month total and its average per day compared to the previous month and year; opens to its entries
+ * and cost.
+ */
 export function MonthResourceRow({
   cost,
   entries,
@@ -35,6 +40,7 @@ export function MonthResourceRow({
   monthStart,
   onOpenChange,
   open,
+  previousMonthLabel,
   previousYearLabel,
   stats,
 }: Props) {
@@ -75,16 +81,8 @@ export function MonthResourceRow({
               {/* A month without a reading did not consume less, its consumption is unknown. */}
               {hasEntries ? (
                 <>
-                  <MonthDifference
-                    label='previous month'
-                    reference={stats.previousMonthTotal}
-                    total={stats.monthTotal}
-                  />
-                  <MonthDifference
-                    label={previousYearLabel}
-                    reference={stats.previousYearMonthTotal}
-                    total={stats.monthTotal}
-                  />
+                  <MonthChange change={stats.previousMonthChange} label={previousMonthLabel} />
+                  <MonthChange change={stats.previousYearChange} label={previousYearLabel} />
                 </>
               ) : null}
             </span>
@@ -112,21 +110,20 @@ function formatEntryCount(count: number) {
   return count === 1 ? '1 entry' : `${count} entries`;
 }
 
-interface MonthDifferenceProps {
+interface MonthChangeProps {
+  change: number | string | null;
   label: string;
-  reference: number | string;
-  total: number | string;
 }
 
-/** Difference to a compared month; without consumption in it, the difference would only repeat the total. */
-function MonthDifference({ label, reference, total }: MonthDifferenceProps) {
-  if (Number(reference) === 0) {
+/** Change of the average per day from a compared month; hidden when one of the averages is unknown. */
+function MonthChange({ change, label }: MonthChangeProps) {
+  if (change === null) {
     return null;
   }
 
   return (
-    <span className='text-muted-foreground block text-xs'>
-      {(Number(total) - Number(reference)).toLocaleString(undefined, { signDisplay: 'exceptZero' })} vs. {label}
+    <span className='text-muted-foreground block text-xs' title='Change of the average per day'>
+      {formatChange(Number(change))} vs. {label}
     </span>
   );
 }

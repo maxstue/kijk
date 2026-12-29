@@ -29,6 +29,15 @@ public static class DailyAverage
         return averages.Count == 0 ? null : decimal.Round(averages.Sum(), Decimals, MidpointRounding.AwayFromZero);
     }
 
+    /// <summary>Calculates the relative change of an average, such as 0.05 for 5% more than the reference.</summary>
+    /// <param name="average">The average to compare.</param>
+    /// <param name="reference">The average to compare it with.</param>
+    /// <returns>The change, or <see langword="null" /> when an average is unknown or the reference is not positive.</returns>
+    public static decimal? CalculateChange(decimal? average, decimal? reference)
+        => average is { } current && reference is > 0m and { } previous
+            ? decimal.Round(current / previous - 1m, Decimals, MidpointRounding.AwayFromZero)
+            : null;
+
     private static decimal? CalculateMeter(IEnumerable<Consumption> timeline, DateTime start, DateTime end)
     {
         var entries = ConsumptionTimelineCalculator.OrderTimeline(timeline).ToList();

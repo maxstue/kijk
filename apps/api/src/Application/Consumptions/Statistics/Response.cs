@@ -4,18 +4,18 @@ namespace Kijk.Application.Consumptions.Statistics;
 /// <param name="Stats">One entry per resource.</param>
 public record GetStatsConsumptionsResponseWrapper(IList<ConsumptionStatsResponse> Stats);
 
-/// <summary>Consumption of one resource in the selected month and in the months to compare it with.</summary>
+/// <summary>Consumption of one resource in the selected month and its change from the months to compare it with.</summary>
 /// <param name="Resource">The resource.</param>
 /// <param name="MonthTotal">Total of the selected month.</param>
-/// <param name="PreviousMonthTotal">Total of the month before the selected one.</param>
-/// <param name="PreviousYearMonthTotal">Total of the same month of the previous year.</param>
 /// <param name="DailyAverage">Average consumption per day since the entries before the selected month, or <see langword="null" /> when that period is unknown.</param>
+/// <param name="PreviousMonthChange">Relative change of the daily average from the month before, such as 0.05 for 5% more, or <see langword="null" /> when one of the averages is unknown.</param>
+/// <param name="PreviousYearChange">Relative change of the daily average from the same month of the previous year, or <see langword="null" /> when one of the averages is unknown.</param>
 public record ConsumptionStatsResponse(
     ConsumptionStatsResourceResponse Resource,
     decimal MonthTotal,
-    decimal PreviousMonthTotal,
-    decimal PreviousYearMonthTotal,
-    decimal? DailyAverage);
+    decimal? DailyAverage,
+    decimal? PreviousMonthChange,
+    decimal? PreviousYearChange);
 
 /// <summary>The resource a statistic belongs to.</summary>
 /// <param name="Id">The resource id.</param>

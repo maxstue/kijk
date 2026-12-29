@@ -5,7 +5,7 @@ using Kijk.Shared;
 
 namespace Kijk.Application.Consumptions.Statistics;
 
-/// <summary>Calculates the consumption of a month and of the months to compare it with.</summary>
+/// <summary>Calculates the consumption of a month and compares it with the previous month and year.</summary>
 public class StatisticsHandler(IAppDbContext dbContext, CurrentUser currentUser)
 {
     /// <summary>
@@ -45,22 +45,34 @@ public class StatisticsHandler(IAppDbContext dbContext, CurrentUser currentUser)
             .Select(group => new ConsumptionStatsResponse(
                 new ConsumptionStatsResourceResponse(group.Key.ResourceId, group.Key.Name, group.Key.Symbol, group.Key.Color, group.Key.Icon),
                 group.Sum(item => item.Date >= selected && item.Date < next ? item.CalculatedConsumption : 0m),
-                group.Sum(item => item.Date >= previous && item.Date < selected ? item.CalculatedConsumption : 0m),
-                group.Sum(item => item.Date < afterLastYear ? item.CalculatedConsumption : 0m),
+                null,
+                null,
                 null))
             .ToListAsync(cancellationToken);
 
         // The days of an average start at the entry before the month, which can be of any age.
-        var metersOfMonth = dbContext.Consumptions
-            .Where(item => item.SpaceId == currentUser.ActiveSpaceId && item.Date >= selected && item.Date < next)
+        var comparedMeters = dbContext.Consumptions
+            .Where(item => item.SpaceId == currentUser.ActiveSpaceId)
+            .Where(item => item.Date >= previous && item.Date < next || item.Date >= lastYear && item.Date < afterLastYear)
             .Select(item => item.MeterId);
         var timelines = (await dbContext.Consumptions
             .AsNoTracking()
-            .Where(item => item.SpaceId == currentUser.ActiveSpaceId && item.Date < next && metersOfMonth.Contains(item.MeterId))
+            .Where(item => item.SpaceId == currentUser.ActiveSpaceId && item.Date < next && comparedMeters.Contains(item.MeterId))
             .ToListAsync(cancellationToken))
             .ToLookup(item => item.ResourceId);
 
-        return new GetStatsConsumptionsResponseWrapper(
-            [.. stats.Select(item => item with { DailyAverage = DailyAverage.Calculate(timelines[item.Resource.Id], selected) })]);
+        return new GetStatsConsumptionsResponseWrapper([.. stats.Select(AddAverages)]);
+
+        ConsumptionStatsResponse AddAverages(ConsumptionStatsResponse item)
+        {
+            var timeline = timelines[item.Resource.Id].ToList();
+            var average = DailyAverage.Calculate(timeline, selected);
+            return item with
+            {
+                DailyAverage = average,
+                PreviousMonthChange = DailyAverage.CalculateChange(average, DailyAverage.Calculate(timeline, previous)),
+                PreviousYearChange = DailyAverage.CalculateChange(average, DailyAverage.Calculate(timeline, lastYear))
+            };
+        }
     }
 }

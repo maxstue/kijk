@@ -730,7 +730,7 @@ export type ConsumptionStatsResourceResponse = {
   icon: string;
 };
 
-/** Consumption of one resource in the selected month and in the months to compare it with. */
+/** Consumption of one resource in the selected month and its change from the months to compare it with. */
 export type ConsumptionStatsResponse = {
   /** The resource. */
   resource: ConsumptionStatsResourceResponse;
@@ -741,23 +741,25 @@ export type ConsumptionStatsResponse = {
    */
   monthTotal: number | string;
   /**
-   * Total of the month before the selected one.
-   *
-   * Format: `double`
-   */
-  previousMonthTotal: number | string;
-  /**
-   * Total of the same month of the previous year.
-   *
-   * Format: `double`
-   */
-  previousYearMonthTotal: number | string;
-  /**
    * Average consumption per day since the entries before the selected month, or `null` when that period is unknown.
    *
    * Format: `double`
    */
   dailyAverage: (number | string) | null;
+  /**
+   * Relative change of the daily average from the month before, such as 0.05 for 5% more, or `null` when one of the
+   * averages is unknown.
+   *
+   * Format: `double`
+   */
+  previousMonthChange: (number | string) | null;
+  /**
+   * Relative change of the daily average from the same month of the previous year, or `null` when one of the averages
+   * is unknown.
+   *
+   * Format: `double`
+   */
+  previousYearChange: (number | string) | null;
 };
 
 /** What the space paid for a resource in one or more whole months. */

@@ -76,6 +76,21 @@ public class DailyAverageTests
     public async Task NoConsumptionIsZeroPerDay() =>
         await Assert.That(Average([Reading("2026-01-31", 5m), Reading("2026-02-28", 5m)], "2026-02-01")).IsEqualTo(0m);
 
+    [Test]
+    public async Task ChangeIsRelativeToTheReference()
+    {
+        await Assert.That(DailyAverage.CalculateChange(9.1m, 9m)).IsEqualTo(0.0111m);
+        await Assert.That(DailyAverage.CalculateChange(0m, 9m)).IsEqualTo(-1m);
+    }
+
+    [Test]
+    public async Task ChangeIsUnknownWithoutAnAverageToCompareWith()
+    {
+        await Assert.That(DailyAverage.CalculateChange(null, 9m)).IsNull();
+        await Assert.That(DailyAverage.CalculateChange(9m, null)).IsNull();
+        await Assert.That(DailyAverage.CalculateChange(9m, 0m)).IsNull();
+    }
+
     /// <summary>Calculates the entries like the application does before they are averaged.</summary>
     private static decimal? Average(Consumption[] entries, string month)
     {

@@ -10,7 +10,14 @@ import { MonthResourceRow } from '@/app/consumptions/overview/month-resource-row
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import type { Consumption } from '@/shared/types/domain';
 import { findMonthCost } from '@/shared/utils/costs';
-import { formatMonthYear, getMonthNumber, toMonthStart, type Months } from '@/shared/utils/months';
+import {
+  formatMonth,
+  formatMonthYear,
+  getMonthNumber,
+  shiftMonth,
+  toMonthStart,
+  type Months,
+} from '@/shared/utils/months';
 
 interface Props {
   /** Entries of the month. */
@@ -74,6 +81,7 @@ export function ConsumptionMonthView({ consumptions, month, resourceId, year }: 
                 entryDate={entryDate}
                 entries={entriesByResource.get(item.resource.id) ?? []}
                 monthStart={toMonthStart(year, monthNumber)}
+                previousMonthLabel={formatMonth(shiftMonth(year, monthNumber, -1).month)}
                 previousYearLabel={formatMonthYear(year - 1, monthNumber)}
                 open={openIds.has(item.resource.id)}
                 stats={item}

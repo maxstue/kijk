@@ -42,6 +42,13 @@ export function formatMonthYear(year: number, month: number) {
   return monthYearFormatter.format(new Date(year, month - 1));
 }
 
+const monthFormatter = new Intl.DateTimeFormat(undefined, { month: 'long' });
+
+/** Formats a month (1-12) in the browser's locale, e.g. "October". */
+export function formatMonth(month: number) {
+  return monthFormatter.format(new Date(2000, month - 1));
+}
+
 /** Shifts a month (1-12) by `delta` months across year boundaries. */
 export function shiftMonth(year: number, month: number, delta: number) {
   const date = new Date(year, month - 1 + delta, 1);
