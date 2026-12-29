@@ -5,6 +5,7 @@ import type { ImportsQuery, ImportCandidatesQuery, ImportPreviewParams } from '@
 import type { LimitsQuery } from '@kijk/api/limits/types';
 import type { ListQuery } from '@kijk/api/paging';
 import type { ResourceSort } from '@kijk/api/resources/types';
+import type { TodoPlanQuery, TodosQuery } from '@kijk/api/todos/types';
 import type { TransactionPageQuery } from '@kijk/api/transactions/types';
 
 /** First key part of every query that belongs to one space. */
@@ -106,6 +107,13 @@ const categoryRules = {
   suggestions: (spaceId: string) => [...categoryRules.all(spaceId), 'suggestions'] as const,
 };
 
+const todos = {
+  all: (spaceId: string) => [...space(spaceId), 'todos'] as const,
+  detail: (spaceId: string, id: string, today: string) => [...todos.all(spaceId), 'detail', id, today] as const,
+  list: (spaceId: string, query: TodosQuery) => [...todos.all(spaceId), 'list', query] as const,
+  plan: (spaceId: string, query: TodoPlanQuery) => [...todos.all(spaceId), 'plan', query] as const,
+};
+
 // The unit catalog is the same for every user and space.
 const units = {
   all: ['units'] as const,
@@ -136,6 +144,7 @@ export const queryKeys = {
   spaces,
   imports,
   resources,
+  todos,
   transactions,
   units,
   users,

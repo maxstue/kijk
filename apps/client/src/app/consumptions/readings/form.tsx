@@ -12,7 +12,6 @@ import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
-import { DatePicker } from '@/app/consumptions/date-picker';
 import { findReference } from '@/app/consumptions/helpers';
 import { notifyReachedLimits } from '@/app/consumptions/reached-limits';
 import { createReadingRows } from '@/app/consumptions/readings/helpers';
@@ -21,6 +20,7 @@ import { ReadingRow } from '@/app/consumptions/readings/row';
 import type { ReadingsFormSchema } from '@/app/consumptions/readings/schemas';
 import { createReadingsSchema } from '@/app/consumptions/readings/schemas';
 import { useReferences } from '@/app/consumptions/use-references';
+import { DatePicker } from '@/shared/components/date-picker';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/shared/components/form';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';

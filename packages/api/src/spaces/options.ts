@@ -84,7 +84,13 @@ export const removeMemberMutationOptions = () =>
   mutationOptions({
     mutationFn: ({ spaceId, userId }: { spaceId: string; userId: string }) => removeMember(spaceId, userId),
     onSuccess: (_data, { spaceId }, _result, { client }) =>
-      invalidate(client, queryKeys.spaces.members(spaceId), queryKeys.spaces.invitations(spaceId)),
+      invalidate(
+        client,
+        queryKeys.spaces.members(spaceId),
+        queryKeys.spaces.invitations(spaceId),
+        // The member no longer takes turns.
+        queryKeys.todos.all(spaceId),
+      ),
   });
 
 /** Mutation that changes another member's role. */
