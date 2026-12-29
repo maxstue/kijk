@@ -2276,6 +2276,8 @@ export type TodoOccurrenceResponse = {
   /** The state on that day. */
   status: TodoStatus;
   person: null | TodoPersonResponse;
+  /** Whether the todo repeats, so that its open date can be skipped. */
+  isRepeating: boolean;
   /**
    * The completion of a done todo.
    *

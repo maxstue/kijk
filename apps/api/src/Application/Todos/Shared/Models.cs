@@ -37,6 +37,7 @@ public sealed record TodoResponse(
 /// <param name="DueOn">The planned day.</param>
 /// <param name="Status">The state on that day.</param>
 /// <param name="Person">Whose turn it is or who did it; <see langword="null" /> when anyone can do it or the person has left.</param>
+/// <param name="IsRepeating">Whether the todo repeats, so that its open date can be skipped.</param>
 /// <param name="CompletionId">The completion of a done todo.</param>
 /// <param name="CanReopen">Whether the completion can be undone, which only the latest one of a todo can.</param>
 public sealed record TodoOccurrenceResponse(
@@ -46,6 +47,7 @@ public sealed record TodoOccurrenceResponse(
     DateOnly DueOn,
     TodoStatus Status,
     TodoPersonResponse? Person,
+    bool IsRepeating,
     Guid? CompletionId,
     bool CanReopen);
 

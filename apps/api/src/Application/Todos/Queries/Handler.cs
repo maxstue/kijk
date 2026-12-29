@@ -82,6 +82,7 @@ public sealed class QueriesHandler(IAppDbContext dbContext, CurrentUser currentU
                 Completion = item,
                 item.Todo.Name,
                 item.CompletedBy,
+                IsRepeating = item.Todo.RepeatInterval != null,
                 IsLatest = !item.Todo.Completions.Any(other => other.CreatedAt > item.CreatedAt)
             })
             .ToListAsync(cancellationToken);
@@ -90,7 +91,7 @@ public sealed class QueriesHandler(IAppDbContext dbContext, CurrentUser currentU
 
         return done
             .Select(item => new TodoOccurrenceResponse(item.Completion.TodoId, item.Name, item.Completion.CompletedOn, item.Completion.DueOn,
-                TodoStatus.Done, item.CompletedBy is { } user ? TodoMapping.ToPerson(user) : null, item.Completion.Id, item.IsLatest))
+                TodoStatus.Done, item.CompletedBy is { } user ? TodoMapping.ToPerson(user) : null, item.IsRepeating, item.Completion.Id, item.IsLatest))
             .Concat(todos
                 .SelectMany(item => GetOpenDates(item, end, today))
                 .Where(item => item.Day >= start && (personId is null || item.Person?.Id == personId)))
@@ -132,6 +133,6 @@ public sealed class QueriesHandler(IAppDbContext dbContext, CurrentUser currentU
         }
 
         TodoOccurrenceResponse ToOccurrence(DateOnly shownOn, DateOnly plannedOn, TodoStatus status, int offset) =>
-            new(todo.Id, todo.Name, shownOn, plannedOn, status, todo.FindPerson(todo.GetTurn(offset)), null, false);
+            new(todo.Id, todo.Name, shownOn, plannedOn, status, todo.FindPerson(todo.GetTurn(offset)), todo.Schedule is not null, null, false);
     }
 }
