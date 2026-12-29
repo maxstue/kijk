@@ -747,15 +747,15 @@ export type ConsumptionStatsResponse = {
    */
   dailyAverage: (number | string) | null;
   /**
-   * Relative change of the daily average from the month before, such as 0.05 for 5% more, or `null` when one of the
-   * averages is unknown.
+   * Relative change of the daily average from the month before, such as 0.05 for 5% more, or `null` when the averages
+   * do not cover the same meters or the earlier month has no consumption.
    *
    * Format: `double`
    */
   previousMonthChange: (number | string) | null;
   /**
-   * Relative change of the daily average from the same month of the previous year, or `null` when one of the averages
-   * is unknown.
+   * Relative change of the daily average from the same month of the previous year, or `null` when the averages do not
+   * cover the same meters or the earlier month has no consumption.
    *
    * Format: `double`
    */

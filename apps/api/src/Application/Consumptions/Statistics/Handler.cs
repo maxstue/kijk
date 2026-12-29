@@ -45,9 +45,9 @@ public class StatisticsHandler(IAppDbContext dbContext, CurrentUser currentUser)
             .Select(group => new ConsumptionStatsResponse(
                 new ConsumptionStatsResourceResponse(group.Key.ResourceId, group.Key.Name, group.Key.Symbol, group.Key.Color, group.Key.Icon),
                 group.Sum(item => item.Date >= selected && item.Date < next ? item.CalculatedConsumption : 0m),
-                null,
-                null,
-                null))
+                DailyAverage: null,
+                PreviousMonthChange: null,
+                PreviousYearChange: null))
             .ToListAsync(cancellationToken);
 
         // The days of an average start at the entry before the month, which can be of any age.
@@ -66,12 +66,11 @@ public class StatisticsHandler(IAppDbContext dbContext, CurrentUser currentUser)
         ConsumptionStatsResponse AddAverages(ConsumptionStatsResponse item)
         {
             var timeline = timelines[item.Resource.Id].ToList();
-            var average = DailyAverage.Calculate(timeline, selected);
             return item with
             {
-                DailyAverage = average,
-                PreviousMonthChange = DailyAverage.CalculateChange(average, DailyAverage.Calculate(timeline, previous)),
-                PreviousYearChange = DailyAverage.CalculateChange(average, DailyAverage.Calculate(timeline, lastYear))
+                DailyAverage = DailyAverage.Calculate(timeline, selected),
+                PreviousMonthChange = DailyAverage.CalculateChange(timeline, selected, previous),
+                PreviousYearChange = DailyAverage.CalculateChange(timeline, selected, lastYear)
             };
         }
     }

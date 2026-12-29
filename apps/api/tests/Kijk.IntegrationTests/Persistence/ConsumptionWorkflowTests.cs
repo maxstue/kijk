@@ -123,7 +123,7 @@ public partial class ConsumptionWorkflowTests
 
     [Test]
     [Arguments("March", 45, 0.2455, 0.6071)]
-    [Arguments("January", 30, 25.5852, null)]
+    [Arguments("January", 30, 25.6129, null)]
     [Arguments("December", 0, null, null)]
     public async Task StatsCompareTheDailyAverageWithTheMonthBeforeAndThePreviousYear(string month, int total, double? previousMonth, double? previousYear)
     {

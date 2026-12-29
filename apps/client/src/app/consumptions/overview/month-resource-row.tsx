@@ -54,7 +54,7 @@ export function MonthResourceRow({
       <div className='flex items-center'>
         <CollapsibleTrigger className='group enabled:hover:bg-muted/50 focus-visible:ring-ring/50 flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left outline-none focus-visible:ring-3 focus-visible:ring-inset'>
           <ResourceIcon className='size-5 shrink-0' color={resource.color} name={resource.icon} />
-          <span className='min-w-0 flex-1'>
+          <span className='min-w-20 flex-1'>
             <span className='flex items-center gap-2'>
               <span className='truncate font-medium'>{resource.name}</span>
               <LimitWarning resourceId={resource.id} />
@@ -62,7 +62,7 @@ export function MonthResourceRow({
             <span className='text-muted-foreground block text-xs'>{formatEntryCount(entries.length)}</span>
           </span>
           {hasEntries || monthCost ? (
-            <span className='text-right tabular-nums'>
+            <span className='min-w-0 text-right tabular-nums'>
               <span className='block font-medium'>
                 {hasEntries ? `${Number(stats.monthTotal).toLocaleString()} ${resource.unit}` : '–'}
               </span>
@@ -115,7 +115,7 @@ interface MonthChangeProps {
   label: string;
 }
 
-/** Change of the average per day from a compared month; hidden when one of the averages is unknown. */
+/** Change of the average per day from a compared month; hidden when the months cannot be compared. */
 function MonthChange({ change, label }: MonthChangeProps) {
   if (change === null) {
     return null;

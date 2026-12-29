@@ -11,6 +11,14 @@ export function getSelectableMeters(meters: Meter[], resourceId?: string, curren
   );
 }
 
+/** Formats a month (1-12) in the browser's locale, e.g. "October", "November 2025" or, for phones, "Nov 2025". */
+export function formatMonth(month: number, { short = false, year }: { short?: boolean; year?: number } = {}) {
+  return new Date(year ?? 2000, month - 1).toLocaleDateString(undefined, {
+    month: short ? 'short' : 'long',
+    year: year === undefined ? undefined : 'numeric',
+  });
+}
+
 /** Month (1-12) of an entry; its date is a UTC calendar day. */
 export function getEntryMonth(consumption: Consumption) {
   return Number(consumption.date.slice(5, 7));

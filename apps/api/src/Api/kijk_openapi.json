@@ -8636,7 +8636,7 @@
               "number",
               "string"
             ],
-            "description": "Relative change of the daily average from the month before, such as 0.05 for 5% more, or `null` when one of the averages is unknown.",
+            "description": "Relative change of the daily average from the month before, such as 0.05 for 5% more, or `null` when the averages do not cover the same meters or the earlier month has no consumption.",
             "format": "double"
           },
           "previousYearChange": {
@@ -8646,7 +8646,7 @@
               "number",
               "string"
             ],
-            "description": "Relative change of the daily average from the same month of the previous year, or `null` when one of the averages is unknown.",
+            "description": "Relative change of the daily average from the same month of the previous year, or `null` when the averages do not cover the same meters or the earlier month has no consumption.",
             "format": "double"
           }
         },

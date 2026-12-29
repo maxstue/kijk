@@ -3,7 +3,8 @@ import { queryKeys } from '@kijk/api/query-keys';
 import { SpacePermissions } from '@kijk/api/spaces/permissions';
 import type { QueryClient } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
-import { expect, test } from 'vite-plus/test';
+import { expect, onTestFinished, test } from 'vite-plus/test';
+import { page } from 'vite-plus/test/browser';
 
 import { Route as appRoute } from '@/routes/_authenticated/_app/route';
 import type { Consumption, ConsumptionStats } from '@/shared/types/domain';
@@ -16,6 +17,9 @@ const electricity = { id: 'electricity', name: 'Electricity', unit: 'kWh', icon:
 const gas = { id: 'gas', name: 'Gas', unit: 'm³', icon: 'flame', color: '#ef4444' };
 
 test('shows one row per resource and opens the entries of its meters by room', async () => {
+  const viewport = { height: window.innerHeight, width: window.innerWidth };
+  onTestFinished(() => page.viewport(viewport.width, viewport.height));
+  await page.viewport(1280, 900);
   const { screen } = await renderMonth();
   const row = screen.getByRole('button', { name: /^Water/ });
   await expect.element(row).toMatchTextContent(/2 entries/);
@@ -24,6 +28,8 @@ test('shows one row per resource and opens the entries of its meters by room', a
   await expect.element(row).toMatchTextContent(/\+18% vs\. October/);
   await expect.element(row).toMatchTextContent(/-20% vs\. November 2025/);
   await expect.element(screen.getByText(/Meter reading 660 m³/)).not.toBeInTheDocument();
+  await page.viewport(390, 844);
+  await expect.element(row).toMatchTextContent(/\+18% vs\. Oct-20% vs\. Nov 2025/);
 
   await row.click();
   await expect.element(screen.getByRole('region', { name: 'Bathroom' })).toMatchTextContent(/Cold/);

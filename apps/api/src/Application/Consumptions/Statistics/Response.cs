@@ -8,8 +8,8 @@ public record GetStatsConsumptionsResponseWrapper(IList<ConsumptionStatsResponse
 /// <param name="Resource">The resource.</param>
 /// <param name="MonthTotal">Total of the selected month.</param>
 /// <param name="DailyAverage">Average consumption per day since the entries before the selected month, or <see langword="null" /> when that period is unknown.</param>
-/// <param name="PreviousMonthChange">Relative change of the daily average from the month before, such as 0.05 for 5% more, or <see langword="null" /> when one of the averages is unknown.</param>
-/// <param name="PreviousYearChange">Relative change of the daily average from the same month of the previous year, or <see langword="null" /> when one of the averages is unknown.</param>
+/// <param name="PreviousMonthChange">Relative change of the daily average from the month before, such as 0.05 for 5% more, or <see langword="null" /> when the averages do not cover the same meters or the earlier month has no consumption.</param>
+/// <param name="PreviousYearChange">Relative change of the daily average from the same month of the previous year, or <see langword="null" /> when the averages do not cover the same meters or the earlier month has no consumption.</param>
 public record ConsumptionStatsResponse(
     ConsumptionStatsResourceResponse Resource,
     decimal MonthTotal,

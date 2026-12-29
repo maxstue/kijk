@@ -77,29 +77,60 @@ public class DailyAverageTests
         await Assert.That(Average([Reading("2026-01-31", 5m), Reading("2026-02-28", 5m)], "2026-02-01")).IsEqualTo(0m);
 
     [Test]
-    public async Task ChangeIsRelativeToTheReference()
+    public async Task ChangeComparesTheAveragesOfTwoMonths()
     {
-        await Assert.That(DailyAverage.CalculateChange(9.1m, 9m)).IsEqualTo(0.0111m);
-        await Assert.That(DailyAverage.CalculateChange(0m, 9m)).IsEqualTo(-1m);
+        Consumption[] entries = [Reading("2025-12-31", 0m), Reading("2026-01-31", 279m), Reading("2026-02-28", 531m), Reading("2026-03-31", 531m)];
+
+        await Assert.That(Change(entries, "2026-02-01", "2026-01-01")).IsEqualTo(0m);
+        await Assert.That(Change(entries, "2026-03-01", "2026-02-01")).IsEqualTo(-1m);
     }
 
     [Test]
-    public async Task ChangeIsUnknownWithoutAnAverageToCompareWith()
+    public async Task ChangeOfSmallAmountsUsesTheExactAverages()
     {
-        await Assert.That(DailyAverage.CalculateChange(null, 9m)).IsNull();
-        await Assert.That(DailyAverage.CalculateChange(9m, null)).IsNull();
-        await Assert.That(DailyAverage.CalculateChange(9m, 0m)).IsNull();
+        Consumption[] entries = [Reading("2026-01-01", 0m), Reading("2026-02-10", 0.0056m), Reading("2026-03-22", 0.012m)];
+
+        await Assert.That(Change(entries, "2026-03-01", "2026-02-01")).IsEqualTo(0.1429m);
     }
 
+    [Test]
+    public async Task ChangeIsUnknownWithoutConsumptionToCompareWith()
+    {
+        await Assert.That(Change([Reading("2026-01-31", 0m), Reading("2026-02-28", 5m)], "2026-02-01", "2026-01-01")).IsNull();
+        await Assert.That(Change([Reading("2026-01-01", 0m), Reading("2026-01-31", 5m)], "2026-02-01", "2026-01-01")).IsNull();
+        await Assert.That(Change([Reading("2026-01-01", 5m), Reading("2026-01-31", 5m), Reading("2026-02-28", 9m)], "2026-02-01", "2026-01-01"))
+            .IsNull();
+    }
+
+    [Test]
+    public async Task ChangeIsUnknownWhileAMeterIsMissingInOneOfTheMonths()
+    {
+        var other = CreateMeter();
+        Consumption[] entries =
+        [
+            Reading("2025-12-31", 0m), Reading("2026-01-31", 31m), Reading("2026-02-28", 59m), Reading("2026-03-31", 90m),
+            Reading("2025-12-31", 0m, other), Reading("2026-01-31", 31m, other), Reading("2026-03-31", 90m, other)
+        ];
+
+        await Assert.That(Change(entries, "2026-02-01", "2026-01-01")).IsNull();
+        await Assert.That(Change(entries, "2026-03-01", "2026-02-01")).IsNull();
+        await Assert.That(Change(entries, "2026-03-01", "2026-01-01")).IsEqualTo(0m);
+    }
+
+    private static decimal? Average(Consumption[] entries, string month) => DailyAverage.Calculate(Recalculate(entries), Day(month));
+
+    private static decimal? Change(Consumption[] entries, string month, string reference) =>
+        DailyAverage.CalculateChange(Recalculate(entries), Day(month), Day(reference));
+
     /// <summary>Calculates the entries like the application does before they are averaged.</summary>
-    private static decimal? Average(Consumption[] entries, string month)
+    private static Consumption[] Recalculate(Consumption[] entries)
     {
         foreach (var timeline in entries.GroupBy(item => item.MeterId))
         {
             ConsumptionTimelineCalculator.Recalculate(timeline);
         }
 
-        return DailyAverage.Calculate(entries, Day(month));
+        return entries;
     }
 
     private Consumption Reading(string date, decimal value, Meter? of = null, bool startsNewSegment = false) =>
