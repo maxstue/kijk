@@ -20,6 +20,11 @@ public sealed class CreateHandler(IAppDbContext dbContext, CurrentUser currentUs
         }
 
         await using var transaction = await store.BeginAsync(cancellationToken);
+        if (await store.AuthorizeAsync(cancellationToken) is { } denied)
+        {
+            return denied;
+        }
+
         if (!await store.AreMembersAsync(request.AssigneeIds, cancellationToken))
         {
             return Error.Validation("Only members of the space can be assigned");

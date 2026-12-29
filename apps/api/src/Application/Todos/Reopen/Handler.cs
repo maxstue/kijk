@@ -15,6 +15,11 @@ public sealed class ReopenHandler(IAppDbContext dbContext, TodoStore store)
     public async Task<Result<bool>> HandleAsync(Guid id, Guid completionId, CancellationToken cancellationToken)
     {
         await using var transaction = await store.BeginAsync(cancellationToken);
+        if (await store.AuthorizeAsync(cancellationToken) is { } denied)
+        {
+            return denied;
+        }
+
         if (await store.FindAsync(id, cancellationToken) is not { } todo)
         {
             return Error.NotFound("Todo could not be found");

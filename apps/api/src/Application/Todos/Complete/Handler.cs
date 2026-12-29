@@ -20,6 +20,11 @@ public sealed class CompleteHandler(IAppDbContext dbContext, CurrentUser current
         }
 
         await using var transaction = await store.BeginAsync(cancellationToken);
+        if (await store.AuthorizeAsync(cancellationToken) is { } denied)
+        {
+            return denied;
+        }
+
         if (await store.FindAsync(id, cancellationToken) is not { } todo)
         {
             return Error.NotFound("Todo could not be found");

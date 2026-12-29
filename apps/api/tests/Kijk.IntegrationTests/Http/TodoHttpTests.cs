@@ -171,6 +171,43 @@ public class TodoHttpTests
         await Assert.That((await ListAsync(host.Client, url)).Single().DueOn).IsEqualTo(Today.AddDays(7));
     }
 
+    [Test]
+    public async Task ChangesThatWaitForARemovalAreRejected()
+    {
+        var seed = await SeedAsync("Member");
+        await using var host = await SpaceApiHost.StartAsync("actor-auth");
+        var url = $"/api/spaces/{seed.SpaceId}/todos";
+        var valid = new CreateTodoRequest("Clean bathroom", Today, Weekly, [], Today);
+        var todo = await CreateAsync(host.Client, url, valid);
+        var first = await CompleteAsync(host.Client, $"{url}/{todo.Id}", Today);
+
+        await using var dbContext = PostgreSqlTestDatabase.CreateDbContext();
+        await using var transaction = await dbContext.Database.BeginTransactionAsync();
+        await dbContext.Database.ExecuteSqlAsync($"SELECT 1 FROM spaces WHERE id = {seed.SpaceId} FOR UPDATE");
+        await dbContext.UserSpaces.Where(link => link.UserId == seed.ActorId && link.SpaceId == seed.SpaceId).ExecuteDeleteAsync();
+        // These requests pass the endpoint's check, because the removal is not committed yet.
+        Task<HttpResponseMessage>[] requests =
+        [
+            host.Client.PostAsJsonAsync(url, valid, Json),
+            host.Client.PutAsJsonAsync($"{url}/{todo.Id}", new UpdateTodoRequest("Changed", Today, null, [], Today), Json),
+            host.Client.PostAsJsonAsync($"{url}/{todo.Id}/completions", new CompleteTodoRequest(Today.AddDays(7), Today)),
+            host.Client.DeleteAsync($"{url}/{todo.Id}/completions/{first.Id}"),
+            host.Client.DeleteAsync($"{url}/{todo.Id}")
+        ];
+        await WaitForBlockedQueriesAsync(requests.Length);
+        await transaction.CommitAsync();
+
+        foreach (var request in requests)
+        {
+            await AssertStatusAsync(HttpStatusCode.NotFound, request);
+        }
+
+        using var other = host.CreateClient("other-auth");
+        var unchanged = (await ListAsync(other, url)).Single();
+        await Assert.That(unchanged.Name).IsEqualTo("Clean bathroom");
+        await Assert.That(unchanged.DueOn).IsEqualTo(Today.AddDays(7));
+    }
+
     private static IEnumerable<(DateOnly Day, DateOnly DueOn, TodoStatus Status, string Person)> Summary(IEnumerable<TodoOccurrenceResponse> plan) =>
         plan.Select(item => (item.Day, item.DueOn, item.Status, item.Person?.Name ?? ""));
 
@@ -197,6 +234,18 @@ public class TodoHttpTests
     private static async Task<List<TodoOccurrenceResponse>> PlanAsync(HttpClient client, string url, Guid? personId = null) =>
         (await client.GetFromJsonAsync<List<TodoOccurrenceResponse>>(
             $"{url}/plan?start={Today:O}&end={Today.AddDays(13):O}&today={Today:O}{PersonFilter(personId)}", Json))!;
+
+    private static async Task WaitForBlockedQueriesAsync(int count)
+    {
+        await using var dbContext = PostgreSqlTestDatabase.CreateDbContext();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        while (await dbContext.Database
+            .SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'")
+            .SingleAsync(timeout.Token) < count)
+        {
+            await Task.Delay(50, timeout.Token);
+        }
+    }
 
     private static async Task AssertStatusAsync(HttpStatusCode expected, Task<HttpResponseMessage> request)
     {

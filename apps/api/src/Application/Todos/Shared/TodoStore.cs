@@ -1,5 +1,7 @@
+using Kijk.Application.Shared.Authorization;
 using Kijk.Application.Shared.Persistence;
 using Kijk.Application.Spaces.Shared;
+using Kijk.Domain.Authorization;
 using Kijk.Domain.Entities;
 using Kijk.Shared;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -21,6 +23,15 @@ public sealed class TodoStore(IAppDbContext dbContext, CurrentUser currentUser, 
         await membershipRemover.LockSpaceAsync(currentUser.ActiveSpaceId!.Value, cancellationToken);
         return transaction;
     }
+
+    /// <summary>
+    /// Checks again that the user may change todos. Their membership may have changed while the request waited in
+    /// <see cref="BeginAsync" />, after the endpoint checked it.
+    /// </summary>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns><see langword="null" /> when allowed, otherwise the error.</returns>
+    public Task<Error?> AuthorizeAsync(CancellationToken cancellationToken) =>
+        dbContext.AuthorizeSpaceAsync(currentUser.Id, currentUser.ActiveSpaceId!.Value, SpacePermissions.Todos.Manage, cancellationToken);
 
     /// <summary>Finds a todo of the active space with its assignees.</summary>
     /// <param name="id">The todo id.</param>

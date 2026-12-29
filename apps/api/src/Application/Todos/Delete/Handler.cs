@@ -14,6 +14,11 @@ public sealed class DeleteHandler(IAppDbContext dbContext, CurrentUser currentUs
     public async Task<Result<bool>> HandleAsync(Guid id, CancellationToken cancellationToken)
     {
         await using var transaction = await store.BeginAsync(cancellationToken);
+        if (await store.AuthorizeAsync(cancellationToken) is { } denied)
+        {
+            return denied;
+        }
+
         var deleted = await dbContext.Todos
             .Where(item => item.Id == id && item.SpaceId == currentUser.ActiveSpaceId)
             .ExecuteDeleteAsync(cancellationToken);

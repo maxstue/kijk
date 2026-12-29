@@ -20,6 +20,11 @@ public sealed class UpdateHandler(IAppDbContext dbContext, TodoStore store, Time
         }
 
         await using var transaction = await store.BeginAsync(cancellationToken);
+        if (await store.AuthorizeAsync(cancellationToken) is { } denied)
+        {
+            return denied;
+        }
+
         if (await store.FindAsync(id, cancellationToken) is not { } todo)
         {
             return Error.NotFound("Todo could not be found");
