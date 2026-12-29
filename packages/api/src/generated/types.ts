@@ -590,7 +590,8 @@ export type ConsumptionMeterResponse = {
 /**
  * Monthly consumption and the final effective meter reading; the reading is null until an absolute baseline exists and
  * when several meters have entries in the year. Descriptions are the distinct ones of the entries in chronological
- * order.
+ * order. DailyAverage is the consumption per day since the entries before the month and null when that period is
+ * unknown.
  */
 export type ConsumptionMonth = {
   /** Format: `int32` */
@@ -605,6 +606,8 @@ export type ConsumptionMonth = {
   /** Format: `double` */
   meterReading: (number | string) | null;
   descriptions: string[];
+  /** Format: `double` */
+  dailyAverage: (number | string) | null;
 };
 
 export type ConsumptionValueType = 'Absolute' | 'Relative';
@@ -743,7 +746,7 @@ export type ConsumptionStatsResourceResponse = {
   icon: string;
 };
 
-/** Consumption of one resource in the selected month and in the months to compare it with. */
+/** Consumption of one resource in the selected month and its change from the months to compare it with. */
 export type ConsumptionStatsResponse = {
   /** The resource. */
   resource: ConsumptionStatsResourceResponse;
@@ -754,17 +757,25 @@ export type ConsumptionStatsResponse = {
    */
   monthTotal: number | string;
   /**
-   * Total of the month before the selected one.
+   * Average consumption per day since the entries before the selected month, or `null` when that period is unknown.
    *
    * Format: `double`
    */
-  previousMonthTotal: number | string;
+  dailyAverage: (number | string) | null;
   /**
-   * Total of the same month of the previous year.
+   * Relative change of the daily average from the month before, such as 0.05 for 5% more, or `null` when the averages
+   * do not cover the same meters or the earlier month has no consumption.
    *
    * Format: `double`
    */
-  previousYearMonthTotal: number | string;
+  previousMonthChange: (number | string) | null;
+  /**
+   * Relative change of the daily average from the same month of the previous year, or `null` when the averages do not
+   * cover the same meters or the earlier month has no consumption.
+   *
+   * Format: `double`
+   */
+  previousYearChange: (number | string) | null;
 };
 
 /** What the space paid for a resource in one or more whole months. */

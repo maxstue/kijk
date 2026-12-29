@@ -10,6 +10,7 @@ using Kijk.Infrastructure.Persistence;
 using Kijk.Shared;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using TUnit.Assertions.Enums;
 
 namespace Kijk.IntegrationTests.Persistence;
 
@@ -121,16 +122,17 @@ public partial class ConsumptionWorkflowTests
     }
 
     [Test]
-    [Arguments("March", 45, 40, 0)]
-    [Arguments("January", 30, 10, 25)]
-    [Arguments("December", 0, 0, 10)]
-    public async Task StatsCompareTheMonthWithTheOneBeforeAndThePreviousYear(string month, int total, int previousMonth, int previousYear)
+    [Arguments("March", 45, 0.2455, 0.6071)]
+    [Arguments("January", 30, 25.6129, null)]
+    [Arguments("December", 0, null, null)]
+    public async Task StatsCompareTheDailyAverageWithTheMonthBeforeAndThePreviousYear(string month, int total, double? previousMonth, double? previousYear)
     {
         await using var dbContext = PostgreSqlTestDatabase.CreateDbContext();
         var fixture = await CreateFixtureAsync(dbContext);
         var clock = new MutableTimeProvider(new DateTimeOffset(2026, 9, 8, 12, 0, 0, TimeSpan.Zero));
         var create = CreateHandler(dbContext, fixture.CurrentUser, clock);
         await CreateAsync(create, "Last January", 25m, MeterReadingValueTypes.Relative, fixture.Resource.Id, UtcDate(2025, 1, 31));
+        await CreateAsync(create, "Last March", 29m, MeterReadingValueTypes.Relative, fixture.Resource.Id, UtcDate(2025, 3, 1));
         await CreateAsync(create, "December", 10m, MeterReadingValueTypes.Relative, fixture.Resource.Id, UtcDate(2025, 12, 1));
         await CreateAsync(create, "January", 30m, MeterReadingValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 1, 1));
         await CreateAsync(create, "February", 40m, MeterReadingValueTypes.Relative, fixture.Resource.Id, UtcDate(2026, 2, 1));
@@ -140,8 +142,8 @@ public partial class ConsumptionWorkflowTests
 
         var stats = result.Value.Stats.Single();
         await Assert.That(stats.MonthTotal).IsEqualTo(total);
-        await Assert.That(stats.PreviousMonthTotal).IsEqualTo(previousMonth);
-        await Assert.That(stats.PreviousYearMonthTotal).IsEqualTo(previousYear);
+        await Assert.That(stats.PreviousMonthChange).IsEqualTo((decimal?)previousMonth);
+        await Assert.That(stats.PreviousYearChange).IsEqualTo((decimal?)previousYear);
     }
 
     [Test]
@@ -176,7 +178,16 @@ public partial class ConsumptionWorkflowTests
         var stats = result.Value.Stats.Single(item => item.Resource.Id == car.Id);
         await Assert.That(stats.Resource.Unit).IsEqualTo("km");
         await Assert.That(stats.MonthTotal).IsEqualTo(1_094m);
-        await Assert.That(stats.PreviousMonthTotal).IsEqualTo(1_079m);
+        // 1,094 km in the 31 days since the February reading.
+        await Assert.That(stats.DailyAverage).IsEqualTo(35.2903m);
+        // More kilometers than the 1,079 in February, but fewer per day.
+        await Assert.That(stats.PreviousMonthChange).IsEqualTo(-0.0842m);
+        await Assert.That(stats.PreviousYearChange).IsNull();
+
+        var dashboard = await new Kijk.Application.Dashboard.Queries.QueriesHandler(dbContext, fixture.CurrentUser)
+            .ConsumptionsAsync(2026, CancellationToken.None);
+        await Assert.That(dashboard.Value.OrderBy(item => item.Month).Select(item => item.DailyAverage))
+            .IsEquivalentTo(new decimal?[] { 44.6m, 38.5357m, 35.2903m }, CollectionOrdering.Matching);
     }
 
     [Test]

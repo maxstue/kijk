@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
 import { z } from 'zod';
 
+import { consumptionViews } from '@/app/home/constants';
 import { Dashboard } from '@/app/home/dashboard';
 import { RouteError } from '@/shared/components/errors/route-error';
 
@@ -10,7 +11,7 @@ export const Route = createFileRoute('/_authenticated/_app/$spaceId/')({
   validateSearch: z.object({
     year: z.coerce.number().int().min(2000).max(9998).optional().catch(undefined),
     resource: z.string().min(1).optional().catch(undefined),
-    view: z.enum(['meter', 'consumption']).default('consumption').catch('consumption'),
+    view: z.enum(consumptionViews).default('consumption').catch('consumption'),
     month: z.coerce.number().int().min(1).max(12).optional().catch(undefined),
   }),
   head: () => ({ meta: [{ title: 'Space overview' }] }),

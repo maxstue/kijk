@@ -9,7 +9,7 @@ import { ReadingsDialogButton } from '@/app/consumptions/readings/dialog-button'
 import { ResourceIcon } from '@/shared/components/resource-icon';
 import type { Consumption, ConsumptionStats } from '@/shared/types/domain';
 import { formatCostUnitPrice } from '@/shared/utils/costs';
-import { formatStringToCurrency } from '@/shared/utils/format';
+import { formatAverage, formatChange, formatStringToCurrency } from '@/shared/utils/format';
 
 interface Props {
   /** Date a new entry starts with. */
@@ -22,12 +22,17 @@ interface Props {
   monthStart: string;
   onOpenChange: (open: boolean) => void;
   open: boolean;
+  /** The month before, e.g. "October". */
+  previousMonthLabel: string;
   /** The same month of the previous year, e.g. "November 2025". */
   previousYearLabel: string;
   stats: ConsumptionStats;
 }
 
-/** A resource with its month total and the changes from the previous month and year; opens to its entries and cost. */
+/**
+ * A resource with its month total and its average per day compared to the previous month and year; opens to its entries
+ * and cost.
+ */
 export function MonthResourceRow({
   cost,
   entries,
@@ -35,6 +40,7 @@ export function MonthResourceRow({
   monthStart,
   onOpenChange,
   open,
+  previousMonthLabel,
   previousYearLabel,
   stats,
 }: Props) {
@@ -48,7 +54,7 @@ export function MonthResourceRow({
       <div className='flex items-center'>
         <CollapsibleTrigger className='group enabled:hover:bg-muted/50 focus-visible:ring-ring/50 flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left outline-none focus-visible:ring-3 focus-visible:ring-inset'>
           <ResourceIcon className='size-5 shrink-0' color={resource.color} name={resource.icon} />
-          <span className='min-w-0 flex-1'>
+          <span className='min-w-20 flex-1'>
             <span className='flex items-center gap-2'>
               <span className='truncate font-medium'>{resource.name}</span>
               <LimitWarning resourceId={resource.id} />
@@ -56,10 +62,15 @@ export function MonthResourceRow({
             <span className='text-muted-foreground block text-xs'>{formatEntryCount(entries.length)}</span>
           </span>
           {hasEntries || monthCost ? (
-            <span className='text-right tabular-nums'>
+            <span className='min-w-0 text-right tabular-nums'>
               <span className='block font-medium'>
                 {hasEntries ? `${Number(stats.monthTotal).toLocaleString()} ${resource.unit}` : '–'}
               </span>
+              {stats.dailyAverage == null ? null : (
+                <span className='block text-xs' title='Average since the last entry before the month'>
+                  {formatAverage(Number(stats.dailyAverage))} {resource.unit} per day
+                </span>
+              )}
               {monthCost ? (
                 <span className='block text-xs'>
                   {[formatStringToCurrency(monthCost.amount), formatCostUnitPrice(monthCost)]
@@ -70,16 +81,8 @@ export function MonthResourceRow({
               {/* A month without a reading did not consume less, its consumption is unknown. */}
               {hasEntries ? (
                 <>
-                  <MonthDifference
-                    label='previous month'
-                    reference={stats.previousMonthTotal}
-                    total={stats.monthTotal}
-                  />
-                  <MonthDifference
-                    label={previousYearLabel}
-                    reference={stats.previousYearMonthTotal}
-                    total={stats.monthTotal}
-                  />
+                  <MonthChange change={stats.previousMonthChange} label={previousMonthLabel} />
+                  <MonthChange change={stats.previousYearChange} label={previousYearLabel} />
                 </>
               ) : null}
             </span>
@@ -107,21 +110,20 @@ function formatEntryCount(count: number) {
   return count === 1 ? '1 entry' : `${count} entries`;
 }
 
-interface MonthDifferenceProps {
+interface MonthChangeProps {
+  change: number | string | null;
   label: string;
-  reference: number | string;
-  total: number | string;
 }
 
-/** Difference to a compared month; without consumption in it, the difference would only repeat the total. */
-function MonthDifference({ label, reference, total }: MonthDifferenceProps) {
-  if (Number(reference) === 0) {
+/** Change of the average per day from a compared month; hidden when the months cannot be compared. */
+function MonthChange({ change, label }: MonthChangeProps) {
+  if (change === null) {
     return null;
   }
 
   return (
-    <span className='text-muted-foreground block text-xs'>
-      {(Number(total) - Number(reference)).toLocaleString(undefined, { signDisplay: 'exceptZero' })} vs. {label}
+    <span className='text-muted-foreground block text-xs' title='Change of the average per day'>
+      {formatChange(Number(change))} vs. {label}
     </span>
   );
 }

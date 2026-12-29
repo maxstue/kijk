@@ -33,6 +33,22 @@ export function formatChange(change: number) {
   return changeFormatter.format(change);
 }
 
+/** Formats a recorded value in the browser's locale. */
+export function formatNumber(value: number) {
+  return value.toLocaleString();
+}
+
+const averageFormatter = new Intl.NumberFormat(undefined, {
+  maximumFractionDigits: 0,
+  maximumSignificantDigits: 3,
+  roundingPriority: 'morePrecision',
+});
+
+/** Formats an average, e.g. "~9.1"; the tilde sets it apart from recorded values and small ones keep their digits. */
+export function formatAverage(value: number) {
+  return `~${averageFormatter.format(value)}`;
+}
+
 /** Name of an account with the last four characters of its IBAN, e.g. "Checking (…1234)". */
 export function accountLabel(account: { name: string; ibanLast4?: string | null }) {
   return account.ibanLast4 ? `${account.name} (…${account.ibanLast4})` : account.name;

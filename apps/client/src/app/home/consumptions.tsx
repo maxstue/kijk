@@ -5,7 +5,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardAction } from '@kijk/
 import { useQuery } from '@tanstack/react-query';
 
 import { AnnualChart, type AnnualSeries } from './annual-chart';
-import { months } from './constants';
+import { consumptionViewDetails, months } from './constants';
 import { ConsumptionControls } from './consumption-controls';
 import { ConsumptionsEmpty } from './consumptions-empty';
 import { DashboardSectionContent } from './section-content';
@@ -22,11 +22,11 @@ interface Props {
 }
 /** One full-width chart for the selected resource, preserving its unit and configured color. */
 export function Consumptions({ spaceId, year, month, resourceId, view, onResourceChange, onViewChange }: Props) {
+  const { description, emptyHint, formatValue, hasComparison, unitSuffix } = consumptionViewDetails[view];
   const query = useQuery(dashboardOptions.consumptionsQueryOptions(spaceId, year));
-  // Meter readings only grow, so only the consumption is compared with the previous year.
   const previousYear = useQuery({
     ...dashboardOptions.consumptionsQueryOptions(spaceId, year - 1),
-    enabled: view === 'consumption',
+    enabled: hasComparison,
   });
   const resources = getResources(query.data);
   const selected = resources.find((resource) => resource.id === resourceId) ?? resources[0];
@@ -34,7 +34,7 @@ export function Consumptions({ spaceId, year, month, resourceId, view, onResourc
   const series: AnnualSeries[] = selected
     ? [
         {
-          label: selected.name,
+          label: String(year),
           color: selected.color,
           values: getMonthlyValues(query.data, selected.id, view),
           descriptions: getMonthlyRows(query.data, selected.id).map((row) => row?.descriptions ?? []),
@@ -42,7 +42,6 @@ export function Consumptions({ spaceId, year, month, resourceId, view, onResourc
         ...getPreviousYearSeries(previousYear.data, selected.id, view, year - 1),
       ]
     : [];
-  const hasPreviousYear = series.some((item) => item.isReference);
   return (
     <Card
       role='region'
@@ -52,10 +51,7 @@ export function Consumptions({ spaceId, year, month, resourceId, view, onResourc
     >
       <CardHeader className='min-h-16 has-data-[slot=card-action]:grid-cols-1 @3xl/home:has-data-[slot=card-action]:grid-cols-[1fr_auto]'>
         <CardTitle>Consumptions</CardTitle>
-        <CardDescription>
-          {`January–December ${year} · ${view === 'meter' ? 'Month-end meter reading' : 'Monthly consumption'}`}
-          {hasPreviousYear ? ` · Dashed: ${year - 1}` : null}
-        </CardDescription>
+        <CardDescription>{`January–December ${year} · ${description}`}</CardDescription>
         {isEmpty ? null : (
           <CardAction className='col-start-1 row-start-3 justify-self-start @3xl/home:col-start-2 @3xl/home:row-start-1 @3xl/home:justify-self-end'>
             <ConsumptionControls
@@ -78,14 +74,19 @@ export function Consumptions({ spaceId, year, month, resourceId, view, onResourc
           <ConsumptionsEmpty month={month} spaceId={spaceId} year={year} />
         ) : (
           <div className='flex min-w-0 flex-col gap-3'>
-            {view === 'consumption' && previousYear.isError ? (
+            {hasComparison && previousYear.isError ? (
               <ComparisonError year={year - 1} onRetry={() => void previousYear.refetch()} />
             ) : null}
-            <AnnualChart year={year} month={month} unit={selected.unit} series={series} />
-            {view === 'meter' && series[0].values.every((value) => value === null) ? (
-              <p className='text-muted-foreground text-center text-xs'>
-                No meter reading for this year. Resources with several meters only show their consumption.
-              </p>
+            <AnnualChart
+              year={year}
+              month={month}
+              unit={`${selected.unit}${unitSuffix}`}
+              title={`${selected.name} · ${description}`}
+              formatValue={formatValue}
+              series={series}
+            />
+            {emptyHint && series[0].values.every((value) => value === null) ? (
+              <p className='text-muted-foreground text-center text-xs'>{emptyHint}</p>
             ) : null}
           </div>
         )}
@@ -131,7 +132,7 @@ function getPreviousYearSeries(
   year: number,
 ): AnnualSeries[] {
   const values = getMonthlyValues(rows, resourceId, view);
-  if (view !== 'consumption' || values.every((value) => value === null)) {
+  if (!consumptionViewDetails[view].hasComparison || values.every((value) => value === null)) {
     return [];
   }
   return [{ label: String(year), color: 'var(--muted-foreground)', values, isReference: true }];
@@ -147,7 +148,7 @@ function getMonthlyRows(rows: ConsumptionMonth[] | undefined, resourceId: string
 /** Values of a resource from January to December; `null` for months without one. */
 function getMonthlyValues(rows: ConsumptionMonth[] | undefined, resourceId: string, view: ConsumptionView) {
   return getMonthlyRows(rows, resourceId).map((row) => {
-    const value = view === 'meter' ? row?.meterReading : row?.value;
+    const value = row?.[consumptionViewDetails[view].field];
     return value == null ? null : Number(value);
   });
 }

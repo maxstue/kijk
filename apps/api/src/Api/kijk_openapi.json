@@ -9137,7 +9137,8 @@
           "color",
           "value",
           "meterReading",
-          "descriptions"
+          "descriptions",
+          "dailyAverage"
         ],
         "type": "object",
         "properties": {
@@ -9184,9 +9185,18 @@
             "items": {
               "type": "string"
             }
+          },
+          "dailyAverage": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         },
-        "description": "Monthly consumption and the final effective meter reading; the reading is null until an absolute baseline exists and when several meters have entries in the year. Descriptions are the distinct ones of the entries in chronological order."
+        "description": "Monthly consumption and the final effective meter reading; the reading is null until an absolute baseline exists and when several meters have entries in the year. Descriptions are the distinct ones of the entries in chronological order. DailyAverage is the consumption per day since the entries before the month and null when that period is unknown."
       },
       "ConsumptionReferenceResponse": {
         "required": [
@@ -9386,8 +9396,9 @@
         "required": [
           "resource",
           "monthTotal",
-          "previousMonthTotal",
-          "previousYearMonthTotal"
+          "dailyAverage",
+          "previousMonthChange",
+          "previousYearChange"
         ],
         "type": "object",
         "properties": {
@@ -9404,26 +9415,38 @@
             "description": "Total of the selected month.",
             "format": "double"
           },
-          "previousMonthTotal": {
+          "dailyAverage": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
+              "null",
               "number",
               "string"
             ],
-            "description": "Total of the month before the selected one.",
+            "description": "Average consumption per day since the entries before the selected month, or `null` when that period is unknown.",
             "format": "double"
           },
-          "previousYearMonthTotal": {
+          "previousMonthChange": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
+              "null",
               "number",
               "string"
             ],
-            "description": "Total of the same month of the previous year.",
+            "description": "Relative change of the daily average from the month before, such as 0.05 for 5% more, or `null` when the averages do not cover the same meters or the earlier month has no consumption.",
+            "format": "double"
+          },
+          "previousYearChange": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Relative change of the daily average from the same month of the previous year, or `null` when the averages do not cover the same meters or the earlier month has no consumption.",
             "format": "double"
           }
         },
-        "description": "Consumption of one resource in the selected month and in the months to compare it with."
+        "description": "Consumption of one resource in the selected month and its change from the months to compare it with."
       },
       "ConsumptionValueType": {
         "enum": [

@@ -3,7 +3,8 @@ import { queryKeys } from '@kijk/api/query-keys';
 import { SpacePermissions } from '@kijk/api/spaces/permissions';
 import type { QueryClient } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
-import { expect, test } from 'vite-plus/test';
+import { expect, onTestFinished, test } from 'vite-plus/test';
+import { page } from 'vite-plus/test/browser';
 
 import { Route as appRoute } from '@/routes/_authenticated/_app/route';
 import type { Consumption, ConsumptionStats } from '@/shared/types/domain';
@@ -16,13 +17,19 @@ const electricity = { id: 'electricity', name: 'Electricity', unit: 'kWh', icon:
 const gas = { id: 'gas', name: 'Gas', unit: 'm³', icon: 'flame', color: '#ef4444' };
 
 test('shows one row per resource and opens the entries of its meters by room', async () => {
+  const viewport = { height: window.innerHeight, width: window.innerWidth };
+  onTestFinished(() => page.viewport(viewport.width, viewport.height));
+  await page.viewport(1280, 900);
   const { screen } = await renderMonth();
   const row = screen.getByRole('button', { name: /^Water/ });
   await expect.element(row).toMatchTextContent(/2 entries/);
   await expect.element(row).toMatchTextContent(/16 m³/);
-  await expect.element(row).toMatchTextContent(/\+2 vs\. previous month/);
-  await expect.element(row).toMatchTextContent(/-4 vs\. November 2025/);
+  await expect.element(row).toMatchTextContent(/~0\.53 m³ per day/);
+  await expect.element(row).toMatchTextContent(/\+18% vs\. October/);
+  await expect.element(row).toMatchTextContent(/-20% vs\. November 2025/);
   await expect.element(screen.getByText(/Meter reading 660 m³/)).not.toBeInTheDocument();
+  await page.viewport(390, 844);
+  await expect.element(row).toMatchTextContent(/\+18% vs\. Oct-20% vs\. Nov 2025/);
 
   await row.click();
   await expect.element(screen.getByRole('region', { name: 'Bathroom' })).toMatchTextContent(/Cold/);
@@ -33,11 +40,11 @@ test('shows one row per resource and opens the entries of its meters by room', a
   await expect.element(screen.getByRole('region', { name: 'Bathroom' })).not.toBeInTheDocument();
 });
 
-test('expands and collapses all resources and marks those without entries or a previous month', async () => {
+test('expands and collapses all resources and marks those without entries or a comparison', async () => {
   const { screen } = await renderMonth();
   const rowOfGas = screen.getByRole('button', { name: /^Gas/ });
   await expect.element(rowOfGas).toMatchTextContent(/No entries this month/);
-  await expect.element(screen.getByRole('button', { name: /^Electricity/ })).not.toMatchTextContent(/vs\./);
+  await expect.element(screen.getByRole('button', { name: /^Electricity/ })).not.toMatchTextContent(/vs\.|per day/);
 
   await screen.getByRole('button', { name: 'Expand all' }).click();
   await expect.element(screen.getByText(/Meter reading 3,507 kWh/)).toBeVisible();
@@ -130,10 +137,11 @@ function entry(id: string, resource: Consumption['resource'], meter: Partial<Con
 function stat(
   resource: Consumption['resource'],
   monthTotal: number,
-  previousMonthTotal: number,
-  previousYearMonthTotal: number,
+  dailyAverage: number | null = null,
+  previousMonthChange: number | null = null,
+  previousYearChange: number | null = null,
 ): ConsumptionStats {
-  return { resource, monthTotal, previousMonthTotal, previousYearMonthTotal };
+  return { resource, monthTotal, dailyAverage, previousMonthChange, previousYearChange };
 }
 
 function seedQueryClient(client: QueryClient) {
@@ -150,6 +158,6 @@ function seedQueryClient(client: QueryClient) {
   client.setQueryData(queryKeys.costs.all('space'), []);
   client.setQueryData(queryKeys.limits.list('space'), listPage([]));
   client.setQueryData(queryKeys.consumptions.stats('space', '2026', 'november'), {
-    stats: [stat(water, 16, 14, 20), stat(electricity, 8, 0, 0), stat(gas, 0, 30, 0)],
+    stats: [stat(water, 16, 0.53, 0.18, -0.2), stat(electricity, 8), stat(gas, 0)],
   });
 }

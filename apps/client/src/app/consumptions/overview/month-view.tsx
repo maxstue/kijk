@@ -1,16 +1,17 @@
 import * as consumptionsOptions from '@kijk/api/consumptions/options';
 import * as costsOptions from '@kijk/api/costs/options';
+import { useIsMobile } from '@kijk/core/hooks/use-mobile';
 import { Button } from '@kijk/ui/components/button';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { ChevronsDownUpIcon, ChevronsUpDownIcon } from 'lucide-react';
 import { useState } from 'react';
 
-import { getEntryDate } from '@/app/consumptions/helpers';
+import { formatMonth, getEntryDate } from '@/app/consumptions/helpers';
 import { MonthResourceRow } from '@/app/consumptions/overview/month-resource-row';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import type { Consumption } from '@/shared/types/domain';
 import { findMonthCost } from '@/shared/utils/costs';
-import { formatMonthYear, getMonthNumber, toMonthStart, type Months } from '@/shared/utils/months';
+import { getMonthNumber, shiftMonth, toMonthStart, type Months } from '@/shared/utils/months';
 
 interface Props {
   /** Entries of the month. */
@@ -23,6 +24,7 @@ interface Props {
 
 /** Month view: one row per resource with its total, expandable to the readings of every meter. */
 export function ConsumptionMonthView({ consumptions, month, resourceId, year }: Props) {
+  const isMobile = useIsMobile();
   const spaceId = useSpaceId();
   const { data } = useSuspenseQuery(consumptionsOptions.statisticsQueryOptions(spaceId, year, month));
   const { data: costs } = useSuspenseQuery(costsOptions.listQueryOptions(spaceId));
@@ -74,7 +76,8 @@ export function ConsumptionMonthView({ consumptions, month, resourceId, year }: 
                 entryDate={entryDate}
                 entries={entriesByResource.get(item.resource.id) ?? []}
                 monthStart={toMonthStart(year, monthNumber)}
-                previousYearLabel={formatMonthYear(year - 1, monthNumber)}
+                previousMonthLabel={formatMonth(shiftMonth(year, monthNumber, -1).month, { short: isMobile })}
+                previousYearLabel={formatMonth(monthNumber, { short: isMobile, year: year - 1 })}
                 open={openIds.has(item.resource.id)}
                 stats={item}
                 onOpenChange={(open) => setOpen(item.resource.id, open)}
