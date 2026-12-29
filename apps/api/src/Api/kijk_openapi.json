@@ -12403,6 +12403,7 @@
           "dueOn",
           "status",
           "person",
+          "isRepeating",
           "completionId",
           "canReopen"
         ],
@@ -12441,6 +12442,10 @@
                 "$ref": "#/components/schemas/TodoPersonResponse"
               }
             ]
+          },
+          "isRepeating": {
+            "type": "boolean",
+            "description": "Whether the todo repeats, so that its open date can be skipped."
           },
           "completionId": {
             "type": [

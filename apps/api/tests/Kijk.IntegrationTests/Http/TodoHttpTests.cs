@@ -38,6 +38,7 @@ public class TodoHttpTests
         await Assert.That(todo is { Name: "Clean bathroom", IsOverdue: true, NextPerson.Name: "Actor" }).IsTrue();
         await Assert.That(todo.Assignees.Select(item => item.Id)).IsEquivalentTo([seed.ActorId, seed.OtherId]);
 
+        await Assert.That((await PlanAsync(host.Client, url)).All(item => item.IsRepeating)).IsTrue();
         // The overdue date is shown today, the expected ones follow the rhythm and the turns.
         await Assert.That(Summary(await PlanAsync(host.Client, url))).IsEquivalentTo(
         [
