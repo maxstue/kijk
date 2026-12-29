@@ -6,7 +6,7 @@ import { renderRoute } from '@/test/render-route';
 
 test('loads the canonical resource URL and closes to the overview while preserving search', async () => {
   const { router, screen } = await renderRoute({
-    initialEntry: '/space/consumptions/resources/resource-7?search=active&page=2&sort=name&descending=true',
+    initialEntry: '/space/consumptions/resources/resource-7?search=active&page=2&sort=Unit',
     overviewRoute: resourcesRoute,
     seedQueryClient(queryClient) {
       queryClient.setQueryData(queryKeys.resources.detail('space', 'resource-7'), {
@@ -20,10 +20,10 @@ test('loads the canonical resource URL and closes to the overview while preservi
     },
   });
 
-  await expect.element(screen.getByRole('heading', { name: 'Update Electricity' })).toBeVisible();
+  await expect.element(screen.getByRole('heading', { name: 'Edit Electricity' })).toBeVisible();
   await expect.element(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Electricity');
   await screen.getByRole('button', { name: 'Close' }).click();
 
   await vi.waitFor(() => expect(router.state.location.pathname).toBe('/space/consumptions/resources'));
-  expect(router.state.location.search).toEqual({ search: 'active', page: 2, descending: true });
+  expect(router.state.location.search).toEqual({ search: 'active', page: 2, sort: 'Unit' });
 });

@@ -50,6 +50,7 @@ const consumptions = {
 
 const meters = {
   all: (spaceId: string) => [...space(spaceId), 'meters'] as const,
+  counts: (spaceId: string) => [...meters.all(spaceId), 'counts'] as const,
 };
 
 const costs = {

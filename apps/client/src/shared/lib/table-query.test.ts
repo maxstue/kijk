@@ -1,22 +1,19 @@
 import { expect, test } from 'vite-plus/test';
 
-import { tablePageSize, tableSearchDefaults, tableSearchSchema, toColumnSort, toTableQuery } from './table-query';
+import { tablePageSize, tableSearchDefaults, tableSearchSchema, toTableQuery, toTableSort } from './table-query';
+import type { TableSort } from './table-query';
 
-const sort = { columns: { name: 'Name', type: 'Kind' } as const, defaultSort: { desc: false, id: 'name' } };
+const sort: TableSort<'Name' | 'Kind'> = [
+  { label: 'Name', value: 'Name' },
+  { label: 'Type', value: 'Kind' },
+];
 
 test('builds the first page with the default sort and no search', () => {
-  expect(toTableQuery(sort)).toEqual({
-    descending: false,
-    page: 1,
-    pageSize: tablePageSize,
-    search: undefined,
-    sort: 'Name',
-  });
+  expect(toTableQuery(sort)).toEqual({ page: 1, pageSize: tablePageSize, search: undefined, sort: 'Name' });
 });
 
-test('maps the URL page, search and sorted column', () => {
-  expect(toTableQuery(sort, { page: 3, search: 'gas', sort: 'type', descending: true })).toEqual({
-    descending: true,
+test('maps the URL page, search and sort order', () => {
+  expect(toTableQuery(sort, { page: 3, search: 'gas', sort: 'Kind' })).toEqual({
     page: 3,
     pageSize: tablePageSize,
     search: 'gas',
@@ -24,15 +21,11 @@ test('maps the URL page, search and sorted column', () => {
   });
 });
 
-test('falls back from unsupported sort columns and invalid URL values', () => {
-  expect(toColumnSort(sort, { sort: 'toString' })).toEqual(sort.defaultSort);
-  expect(tableSearchSchema.parse({ page: -1, descending: 'false', search: 42 })).toMatchObject({
-    page: 1,
-    search: '',
-    descending: undefined,
-  });
+test('falls back from unsupported sort orders and invalid URL values', () => {
+  expect(toTableSort(sort, { sort: 'toString' })).toBe('Name');
+  expect(tableSearchSchema.parse({ page: -1, sort: 7, search: 42 })).toEqual({ page: 1, search: '', sort: undefined });
 });
 
 test('derives the URL defaults from the initial sort', () => {
-  expect(tableSearchDefaults(sort)).toEqual({ page: 1, search: '', sort: 'name', descending: false });
+  expect(tableSearchDefaults(sort)).toEqual({ page: 1, search: '', sort: 'Name' });
 });

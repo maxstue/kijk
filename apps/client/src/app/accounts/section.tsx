@@ -1,6 +1,5 @@
 import * as accountsOptions from '@kijk/api/accounts/options';
 import { SpacePermissions } from '@kijk/api/spaces/permissions';
-import { Card, CardContent, CardHeader, CardTitle } from '@kijk/ui/components/card';
 import {
   Dialog,
   DialogContent,
@@ -15,8 +14,10 @@ import { useState } from 'react';
 import { accountSort, getAccountColumns } from '@/app/accounts/columns';
 import { AccountCreateForm } from '@/app/accounts/create-form';
 import { DataTable } from '@/shared/components/data-table';
+import { EmptyState } from '@/shared/components/empty-state';
 import { PageAddButton } from '@/shared/components/page-header';
-import { PageToolbarActions, PageToolbar } from '@/shared/components/page-toolbar';
+import { PageToolbar, PageToolbarActions, PageToolbarControls } from '@/shared/components/page-toolbar';
+import { TableControls } from '@/shared/components/table-controls';
 import { useActiveSpace, useSpaceId } from '@/shared/hooks/use-active-space';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
 import type { TableControlProps } from '@/shared/lib/table-query';
@@ -39,6 +40,15 @@ export function AccountsSection({ search, onSearchChange }: Props) {
   return (
     <div className='space-y-6'>
       <PageToolbar>
+        <PageToolbarControls>
+          <TableControls
+            search={search}
+            searchLabel='Search accounts'
+            searchPlaceholder='Search name or IBAN…'
+            sort={accountSort}
+            onSearchChange={onSearchChange}
+          />
+        </PageToolbarControls>
         <PageToolbarActions>
           <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
             <DialogTrigger
@@ -67,24 +77,21 @@ export function AccountsSection({ search, onSearchChange }: Props) {
           </Dialog>
         </PageToolbarActions>
       </PageToolbar>
-      <Card className='min-w-32'>
-        <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
-          <CardTitle className='text-sm font-medium'>Accounts</CardTitle>
-          <Landmark className='text-muted-foreground h-4 w-4' />
-        </CardHeader>
-        <CardContent>
-          <div className='mt-2'>
-            <DataTable
-              search={search}
-              onSearchChange={onSearchChange}
-              columns={columns}
-              queryOptions={(query) => accountsOptions.listQueryOptions(spaceId, query)}
-              searchPlaceholder='Search name or IBAN...'
-              sort={accountSort}
-            />
-          </div>
-        </CardContent>
-      </Card>
+      <DataTable
+        columns={columns}
+        emptyState={
+          <EmptyState
+            description={search.search ? 'Try another search.' : 'Add an account to record transactions.'}
+            icon={Landmark}
+            title={search.search ? 'No matching accounts' : 'No accounts yet'}
+          />
+        }
+        label='Accounts'
+        queryOptions={(query) => accountsOptions.listQueryOptions(spaceId, query)}
+        search={search}
+        sort={accountSort}
+        onSearchChange={onSearchChange}
+      />
     </div>
   );
 }

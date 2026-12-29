@@ -5,7 +5,7 @@ import { transactionPageSizes } from '@/app/transactions/constants';
 
 export type PageSize = (typeof transactionPageSizes)[number];
 
-interface PaginationProps {
+interface Props {
   isPending: boolean;
   onPageChange: (page: number) => void;
   onPageSizeChange: (pageSize: PageSize) => void;
@@ -14,7 +14,7 @@ interface PaginationProps {
   totalCount: number;
 }
 
-export function Pagination({ isPending, onPageChange, onPageSizeChange, page, pageSize, totalCount }: PaginationProps) {
+export function Pagination({ isPending, onPageChange, onPageSizeChange, page, pageSize, totalCount }: Props) {
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
 
   return (
@@ -44,17 +44,26 @@ export function Pagination({ isPending, onPageChange, onPageSizeChange, page, pa
             ))}
           </SelectContent>
         </Select>
-        <Button disabled={page <= 1 || isPending} size='sm' variant='outline' onClick={() => onPageChange(page - 1)}>
-          Previous
-        </Button>
-        <Button
-          disabled={page >= totalPages || isPending}
-          size='sm'
-          variant='outline'
-          onClick={() => onPageChange(page + 1)}
-        >
-          Next
-        </Button>
+        {totalPages > 1 && (
+          <>
+            <Button
+              disabled={page <= 1 || isPending}
+              size='sm'
+              variant='outline'
+              onClick={() => onPageChange(page - 1)}
+            >
+              Previous
+            </Button>
+            <Button
+              disabled={page >= totalPages || isPending}
+              size='sm'
+              variant='outline'
+              onClick={() => onPageChange(page + 1)}
+            >
+              Next
+            </Button>
+          </>
+        )}
       </div>
     </div>
   );

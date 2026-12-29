@@ -67,7 +67,6 @@ export default defineConfig({
             '@tanstack/charts/tooltip',
             '@tanstack/react-query',
             '@tanstack/react-router',
-            '@tanstack/react-table',
             '@tanstack/react-virtual',
             '@tanstack/zod-adapter',
             'date-fns',

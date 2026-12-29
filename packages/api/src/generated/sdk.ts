@@ -117,6 +117,8 @@ import type {
   LimitsListResponses,
   LimitsUpdateOptions,
   LimitsUpdateResponses,
+  MetersCountsOptions,
+  MetersCountsResponses,
   MetersCreateOptions,
   MetersCreateResponses,
   MetersListOptions,
@@ -1518,6 +1520,28 @@ export function metersCreate<ThrowOnError extends boolean = true>(
       url: '/api/spaces/{spaceId}/meters',
       security: [securitySchemes.Bearer],
       contentType: { request: 'application/json' },
+      ...config,
+      throwOnError: resolveThrowOnError(config.throwOnError, true),
+    }),
+    resolveThrowOnError(config.throwOnError, true),
+  );
+}
+
+/**
+ * `GET /api/spaces/{spaceId}/meters/counts`
+ *
+ * @summary Counts the active meters of each resource in the active space
+ */
+export function metersCounts<ThrowOnError extends boolean = true>(
+  options: Options<MetersCountsOptions, ThrowOnError>,
+): Promise<UnwrappedResult<MetersCountsResponses, ThrowOnError>> {
+  const { client: apiClient = client, ...config } = options;
+
+  return unwrapResult(
+    apiClient<MetersCountsResponses, ThrowOnError>({
+      method: 'GET',
+      url: '/api/spaces/{spaceId}/meters/counts',
+      security: [securitySchemes.Bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

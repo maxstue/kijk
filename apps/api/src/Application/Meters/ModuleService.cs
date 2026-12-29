@@ -1,3 +1,4 @@
+using Kijk.Application.Meters.Counts;
 using Kijk.Application.Meters.Create;
 using Kijk.Application.Meters.List;
 using Kijk.Application.Meters.Update;
@@ -11,6 +12,7 @@ public sealed class ModuleService : IModule
     /// <inheritdoc />
     public IServiceCollection RegisterServices(IServiceCollection services)
     {
+        services.AddScoped<CountsHandler>();
         services.AddScoped<CreateHandler>();
         services.AddScoped<ListHandler>();
         services.AddScoped<UpdateHandler>();

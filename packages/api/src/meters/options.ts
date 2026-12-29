@@ -2,7 +2,7 @@ import { invalidate } from '@kijk/api/cache';
 import { queryKeys } from '@kijk/api/query-keys';
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
 
-import { create, list, update } from './requests';
+import { create, getCounts, list, update } from './requests';
 import type { CreateMeterRequest, UpdateMeterData } from './types';
 
 /** Query for the meters of all resources of the space, including archived ones. */
@@ -10,6 +10,13 @@ export const listQueryOptions = (spaceId: string) =>
   queryOptions({
     queryFn: ({ signal }) => list(spaceId, signal),
     queryKey: queryKeys.meters.all(spaceId),
+  });
+
+/** Query for the number of active meters per resource; resources without one are left out. */
+export const countsQueryOptions = (spaceId: string) =>
+  queryOptions({
+    queryFn: ({ signal }) => getCounts(spaceId, signal),
+    queryKey: queryKeys.meters.counts(spaceId),
   });
 
 /** Mutation that adds a meter to a resource. */

@@ -16,32 +16,28 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@kijk/ui/components/dropdown-menu';
 import { SpinnerIcon } from '@kijk/ui/components/icons';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@kijk/ui/components/tooltip';
 import { useMutation } from '@tanstack/react-query';
-import type { Row } from '@tanstack/react-table';
-import { MoreHorizontal } from 'lucide-react';
+import { MoreHorizontal, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
 import { useSpaceId } from '@/shared/hooks/use-active-space';
-import type { DataTableFeatures } from '@/shared/lib/table-features';
 import { showErrorToast } from '@/shared/utils/error-toast';
 
 interface Props {
   canRecord: boolean;
-  row: Row<DataTableFeatures, CategoryRule>;
+  rule: CategoryRule;
 }
 
 /** Row menu of the rule table: delete. Rules are created from corrections and cannot be edited. */
-export function CategoryRuleRowActions({ canRecord, row }: Props) {
+export function CategoryRuleRowActions({ canRecord, rule }: Props) {
   const spaceId = useSpaceId();
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const { isPending, mutate } = useMutation(categoryRulesOptions.deleteMutationOptions(spaceId));
-  const rule = row.original;
   const restriction = canRecord ? undefined : 'Your role in this space does not allow deleting rules.';
 
   const handleDelete = () => {
@@ -57,13 +53,21 @@ export function CategoryRuleRowActions({ canRecord, row }: Props) {
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger render={<Button className='h-8 w-8 p-0' variant='ghost' />}>
-          <span className='sr-only'>Open menu</span>
-          <MoreHorizontal className='h-4 w-4' />
+        <DropdownMenuTrigger
+          render={
+            <Button
+              aria-label={`Actions for ${rule.label || 'unnamed rule'}`}
+              className='text-muted-foreground'
+              size='icon-sm'
+              title='Actions'
+              variant='ghost'
+            />
+          }
+        >
+          <MoreHorizontal />
         </DropdownMenuTrigger>
         <DropdownMenuContent align='end'>
           <DropdownMenuGroup>
-            <DropdownMenuLabel>Actions</DropdownMenuLabel>
             <Tooltip>
               <TooltipTrigger render={<div className={restriction ? 'cursor-not-allowed' : undefined} />}>
                 <DropdownMenuItem
@@ -71,7 +75,7 @@ export function CategoryRuleRowActions({ canRecord, row }: Props) {
                   variant='destructive'
                   onClick={() => setShowDeleteDialog(true)}
                 >
-                  Delete
+                  <Trash2 /> Delete
                 </DropdownMenuItem>
               </TooltipTrigger>
               <TooltipContent>{restriction ?? 'Delete rule'}</TooltipContent>

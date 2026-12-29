@@ -42,7 +42,7 @@ function ResourceEditContent({ onClose }: ResourceEditContentProps) {
   return (
     <div className='max-h-[calc(100vh-5rem)] space-y-6 overflow-y-auto'>
       <DialogHeader>
-        <DialogTitle>Update {resource.name}</DialogTitle>
+        <DialogTitle>Edit {resource.name}</DialogTitle>
         <DialogDescription>Change the values.</DialogDescription>
       </DialogHeader>
       <ResourceTypeUpdateForm initialData={resource} onClose={onClose} />

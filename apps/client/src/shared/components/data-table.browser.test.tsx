@@ -1,41 +1,36 @@
 import type { ListQuery } from '@kijk/api/paging';
-import { QueryClient, QueryClientProvider, queryOptions } from '@tanstack/react-query';
-import type { ColumnDef } from '@tanstack/react-table';
+import { QueryClient, QueryClientProvider, keepPreviousData, queryOptions } from '@tanstack/react-query';
 import { useState } from 'react';
 import { expect, test, vi } from 'vite-plus/test';
 import { render } from 'vitest-browser-react';
 
-import type { DataTableFeatures } from '@/shared/lib/table-features';
 import type { TableSearch, TableSort } from '@/shared/lib/table-query';
 
 import { DataTable } from './data-table';
+import type { DataTableColumn } from './data-table';
+import { TableControls } from './table-controls';
 
 interface Item {
+  id: string;
   name: string;
   amount: number;
 }
 
 type ItemSort = 'Name' | 'Amount';
 
-const columns: Array<ColumnDef<DataTableFeatures, Item>> = [
-  {
-    accessorKey: 'name',
-    header: ({ column }) => (
-      <button type='button' onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}>
-        Name
-      </button>
-    ),
-  },
-  { accessorKey: 'amount', header: 'Amount' },
+const columns: Array<DataTableColumn<Item>> = [
+  { cell: (item) => item.name, header: 'Name', id: 'name' },
+  { cell: (item) => item.amount, header: 'Amount', id: 'amount' },
 ];
 
-const sort: TableSort<ItemSort> = {
-  columns: { amount: 'Amount', name: 'Name' },
-  defaultSort: { desc: true, id: 'name' },
-};
+const sort: TableSort<ItemSort> = [
+  { label: 'Name', value: 'Name' },
+  { label: 'Amount', value: 'Amount' },
+];
 
 const items: Item[] = Array.from({ length: 12 }, (_, index) => ({
-  amount: index,
+  id: String(index),
+  amount: 12 - index,
   name: `Item ${String(index + 1).padStart(2, '0')}`,
 }));
 
@@ -44,7 +39,9 @@ function fakeApi(query: ListQuery<ItemSort>) {
   const pageSize = query.pageSize ?? items.length;
   const matching = items
     .filter((item) => !query.search || item.name.toLowerCase().includes(query.search.toLowerCase()))
-    .toSorted((left, right) => left.name.localeCompare(right.name) * (query.descending ? -1 : 1));
+    .toSorted((left, right) =>
+      query.sort === 'Amount' ? left.amount - right.amount : left.name.localeCompare(right.name),
+    );
   const lastPage = Math.max(1, Math.ceil(matching.length / pageSize));
   const page = Math.min(query.page ?? 1, lastPage);
   const start = (page - 1) * pageSize;
@@ -71,15 +68,28 @@ interface Props {
 }
 function TestTable({ api }: Props) {
   const [search, setSearch] = useState<Partial<TableSearch>>({});
+  const controlProps = {
+    onSearchChange: (change: Partial<TableSearch>) => setSearch((previous) => ({ ...previous, ...change })),
+    search,
+    sort,
+  };
   return (
-    <DataTable
-      search={search}
-      onSearchChange={(change) => setSearch((previous) => ({ ...previous, ...change }))}
-      columns={columns}
-      queryOptions={(query) => queryOptions({ queryFn: () => api(query), queryKey: ['items', query] })}
-      searchPlaceholder='Search name...'
-      sort={sort}
-    />
+    <>
+      <TableControls {...controlProps} searchLabel='Search items' searchPlaceholder='Search name...' />
+      <DataTable
+        {...controlProps}
+        columns={columns}
+        emptyState={<p>No items</p>}
+        label='Items'
+        queryOptions={(query) =>
+          queryOptions({
+            placeholderData: keepPreviousData,
+            queryFn: () => api(query),
+            queryKey: ['items', query],
+          })
+        }
+      />
+    </>
   );
 }
 
@@ -92,38 +102,40 @@ test('requests the first page with the default sort and pages on the server', as
   const rendered = await screen;
 
   await expect.poll(() => renderedNames(rendered.container)).toHaveLength(10);
-  expect(renderedNames(rendered.container)[0]).toBe('Item 12');
-  expect(api).toHaveBeenCalledWith({ descending: true, page: 1, pageSize: 10, search: undefined, sort: 'Name' });
+  expect(renderedNames(rendered.container)[0]).toBe('Item 01');
+  expect(api).toHaveBeenCalledWith({ page: 1, pageSize: 10, search: undefined, sort: 'Name' });
 
   await rendered.getByRole('button', { name: 'Next' }).click();
 
-  await expect.poll(() => renderedNames(rendered.container)).toEqual(['Item 02', 'Item 01']);
+  await expect.poll(() => renderedNames(rendered.container)).toEqual(['Item 11', 'Item 12']);
   expect(api).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 }));
 });
 
-test('sorts on the server from the column header and starts at the first page again', async () => {
+test('sorts on the server from the display menu and starts at the first page again', async () => {
   const { api, screen } = renderTable();
   const rendered = await screen;
   await rendered.getByRole('button', { name: 'Next' }).click();
-  await expect.poll(() => renderedNames(rendered.container)).toEqual(['Item 02', 'Item 01']);
+  await expect.poll(() => renderedNames(rendered.container)).toEqual(['Item 11', 'Item 12']);
 
-  await rendered.getByRole('button', { name: 'Name' }).click();
+  await rendered.getByRole('button', { name: 'Display' }).click();
+  await rendered.getByRole('combobox', { name: 'Sort by' }).click();
+  await rendered.getByRole('option', { name: 'Amount' }).click();
 
-  await expect.poll(() => renderedNames(rendered.container)[0]).toBe('Item 01');
-  expect(api).toHaveBeenLastCalledWith(expect.objectContaining({ descending: false, page: 1, sort: 'Name' }));
+  await expect.poll(() => renderedNames(rendered.container)[0]).toBe('Item 12');
+  expect(api).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, sort: 'Amount' }));
 });
 
 test('searches on the server together with sort and page, starting at the first page', async () => {
   const { api, screen } = renderTable();
   const rendered = await screen;
   await rendered.getByRole('button', { name: 'Next' }).click();
-  await expect.poll(() => renderedNames(rendered.container)).toEqual(['Item 02', 'Item 01']);
+  await expect.poll(() => renderedNames(rendered.container)).toEqual(['Item 11', 'Item 12']);
 
-  await rendered.getByRole('searchbox', { name: 'Search name...' }).fill('item 1');
+  await rendered.getByRole('searchbox', { name: 'Search items' }).fill('item 1');
   await rendered.getByRole('button', { name: 'Search' }).click();
 
-  await expect.poll(() => renderedNames(rendered.container)).toEqual(['Item 12', 'Item 11', 'Item 10']);
-  expect(api).toHaveBeenLastCalledWith({ descending: true, page: 1, pageSize: 10, search: 'item 1', sort: 'Name' });
+  await expect.poll(() => renderedNames(rendered.container)).toEqual(['Item 10', 'Item 11', 'Item 12']);
+  expect(api).toHaveBeenLastCalledWith({ page: 1, pageSize: 10, search: 'item 1', sort: 'Name' });
 });
 
 test('follows the API to the last page when the requested one no longer exists', async () => {
@@ -134,7 +146,7 @@ test('follows the API to the last page when the requested one no longer exists',
   const { client, screen } = renderTable(api);
   const rendered = await screen;
   await rendered.getByRole('button', { name: 'Next' }).click();
-  await expect.poll(() => renderedNames(rendered.container)).toEqual(['Item 02', 'Item 01']);
+  await expect.poll(() => renderedNames(rendered.container)).toEqual(['Item 11', 'Item 12']);
 
   // The rows of page 2 are deleted; the refetch answers with the new last page.
   shrunk = true;
@@ -143,8 +155,9 @@ test('follows the API to the last page when the requested one no longer exists',
   // The table pages from the served page, without rewriting the requested one.
   await expect.poll(() => renderedNames(rendered.container)).toHaveLength(9);
   await expect.element(rendered.getByText('Rows 1–9 of 9')).toBeVisible();
-  await expect.element(rendered.getByRole('button', { name: 'Previous' })).toBeDisabled();
-  await expect.element(rendered.getByRole('button', { name: 'Next' })).toBeDisabled();
+  // One page needs no buttons.
+  await expect.element(rendered.getByRole('button', { name: 'Previous' })).not.toBeInTheDocument();
+  await expect.element(rendered.getByRole('button', { name: 'Next' })).not.toBeInTheDocument();
 });
 
 test('offers a retry when the page cannot be loaded', async () => {
@@ -152,7 +165,7 @@ test('offers a retry when the page cannot be loaded', async () => {
   const { screen } = renderTable(api);
   const rendered = await screen;
 
-  await expect.element(rendered.getByText('The rows could not be loaded.')).toBeVisible();
+  await expect.element(rendered.getByRole('alert')).toMatchTextContent(/The rows could not be loaded\./);
   api.mockImplementation(fakeApi);
   await rendered.getByRole('button', { name: 'Try again' }).click();
 
@@ -167,21 +180,41 @@ test('shows a refresh failure and retry alongside cached rows', async () => {
   api.mockRejectedValueOnce(new Error('offline'));
   await client.invalidateQueries();
   await expect.element(rendered.getByRole('alert')).toBeVisible();
-  await expect.element(rendered.getByText('The rows could not be loaded.')).toBeVisible();
+  await expect.element(rendered.getByRole('alert')).toMatchTextContent(/The rows could not be loaded\./);
   expect(renderedNames(rendered.container)).toHaveLength(10);
   await rendered.getByRole('button', { name: 'Try again' }).click();
   await expect.element(rendered.getByRole('alert')).not.toBeInTheDocument();
   expect(renderedNames(rendered.container)).toHaveLength(10);
 });
 
-test('shows one empty state without pagination when nothing matches', async () => {
+test('shows one empty state and announces it when nothing matches', async () => {
   const { screen } = renderTable();
   const rendered = await screen;
   await expect.poll(() => renderedNames(rendered.container)).toHaveLength(10);
 
-  await rendered.getByRole('searchbox', { name: 'Search name...' }).fill('missing');
+  await rendered.getByRole('searchbox', { name: 'Search items' }).fill('missing');
   await rendered.getByRole('button', { name: 'Search' }).click();
 
-  await expect.element(rendered.getByText('No results.')).toBeVisible();
-  expect(rendered.getByRole('navigation', { name: 'List pages' }).query()).toBeNull();
+  await expect.element(rendered.getByText('No items')).toBeVisible();
+  expect(rendered.getByRole('table').query()).toBeNull();
+  await expect.element(rendered.getByRole('navigation', { name: 'List pages' })).toHaveTextContent('No results');
+});
+
+test('does not call the list empty while the rows load after a search without matches', async () => {
+  const { api, screen } = renderTable();
+  const rendered = await screen;
+  await expect.poll(() => renderedNames(rendered.container)).toHaveLength(10);
+  await rendered.getByRole('searchbox', { name: 'Search items' }).fill('missing');
+  await expect.element(rendered.getByText('No items')).toBeVisible();
+
+  const { promise, resolve } = Promise.withResolvers<void>();
+  api.mockImplementation(async (query) => {
+    await promise;
+    return fakeApi(query);
+  });
+  await rendered.getByRole('searchbox', { name: 'Search items' }).fill('item 1');
+  await expect.element(rendered.getByText('Loading…')).toBeVisible();
+  await expect.element(rendered.getByText('No items')).not.toBeInTheDocument();
+  resolve();
+  await expect.poll(() => renderedNames(rendered.container)).toEqual(['Item 10', 'Item 11', 'Item 12']);
 });

@@ -35,7 +35,7 @@ const transaction: Transaction = {
   status: 'Pending',
 };
 
-async function renderList(width: number, permissions: string[] = [SpacePermissions.finances.record]) {
+async function renderList(width: number, permissions: string[] = [SpacePermissions.finances.record], totalCount = 1) {
   const viewport = { width: window.innerWidth, height: window.innerHeight };
   await page.viewport(width, 844);
   onTestFinished(() => page.viewport(viewport.width, viewport.height));
@@ -45,6 +45,8 @@ async function renderList(width: number, permissions: string[] = [SpacePermissio
   client.setQueryData(queryKeys.accounts.list('space'), listPage([]));
   client.setQueryData(transactionsOptions.listQueryOptions('space', query).queryKey, {
     ...listPage([transaction]),
+    pageSize: query.pageSize,
+    totalCount,
     incoming: 0,
     outgoing: -1234.5,
   });
@@ -179,4 +181,15 @@ test('keeps the columns where there is room', async () => {
   await expect.element(screen.getByText('Category', { exact: true })).toBeVisible();
   await expect.element(screen.getByRole('button', { name: 'Edit transaction' })).toBeVisible();
   await expect.element(screen.getByRole('combobox', { name: 'Category' })).toBeVisible();
+});
+
+test('offers paging only when there is a second page', async () => {
+  const onePage = await renderList(1280);
+  await expect.element(onePage.getByText('Page 1 of 1 · 1 transactions')).toBeVisible();
+  await expect.element(onePage.getByRole('button', { name: 'Next', exact: true })).not.toBeInTheDocument();
+  await onePage.unmount();
+
+  const twoPages = await renderList(1280, [], 51);
+  await expect.element(twoPages.getByRole('button', { name: 'Previous', exact: true })).toBeDisabled();
+  await expect.element(twoPages.getByRole('button', { name: 'Next', exact: true })).toBeEnabled();
 });

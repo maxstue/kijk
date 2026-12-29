@@ -26,14 +26,13 @@ test('update action navigates to the canonical resource path and preserves searc
     unitId: '22222222-2222-4222-8222-222222222222',
     unitName: 'Kilowatt hour',
   };
-  const row = { original: resource } as Parameters<typeof ResourceTypeRowActions>[0]['row'];
   const screen = await render(
     <TooltipProvider>
-      <ResourceTypeRowActions canManage row={row} />
+      <ResourceTypeRowActions canManage resource={resource} />
     </TooltipProvider>,
   );
-  await screen.getByRole('button', { name: 'Open menu' }).click();
-  await screen.getByText('Update', { exact: true }).click();
+  await screen.getByRole('button', { name: 'Actions for Electricity' }).click();
+  await screen.getByRole('menuitem', { name: 'Edit', exact: true }).click();
 
   expect(navigate).toHaveBeenCalledWith({
     params: { spaceId: 'space', resourceId: 'resource-7' },
