@@ -1,9 +1,8 @@
 import type { ListQuery } from '@kijk/api/paging';
 import { z } from 'zod';
 
-import type { ListOption } from '@/shared/components/list-sort';
-
 import { listSearchSchema } from './list-search';
+import type { ListOption } from './list-search';
 
 /** Rows per page of a `DataTable`. */
 export const tablePageSize = 10;

@@ -5,7 +5,7 @@ import { transactionPageSizes } from '@/app/transactions/constants';
 
 export type PageSize = (typeof transactionPageSizes)[number];
 
-interface PaginationProps {
+interface Props {
   isPending: boolean;
   onPageChange: (page: number) => void;
   onPageSizeChange: (pageSize: PageSize) => void;
@@ -14,7 +14,7 @@ interface PaginationProps {
   totalCount: number;
 }
 
-export function Pagination({ isPending, onPageChange, onPageSizeChange, page, pageSize, totalCount }: PaginationProps) {
+export function Pagination({ isPending, onPageChange, onPageSizeChange, page, pageSize, totalCount }: Props) {
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
 
   return (

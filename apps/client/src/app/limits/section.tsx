@@ -18,7 +18,6 @@ import { DisplayMenu, DisplayViews } from '@/shared/components/display-menu';
 import { EmptyState } from '@/shared/components/empty-state';
 import { FilterMenu } from '@/shared/components/filter-menu';
 import { ListPagination } from '@/shared/components/list-pagination';
-import type { ListOption } from '@/shared/components/list-sort';
 import { ListSort } from '@/shared/components/list-sort';
 import { LoadingError } from '@/shared/components/loading-error';
 import { PageAddButton } from '@/shared/components/page-header';
@@ -27,6 +26,7 @@ import { ResourceIcon } from '@/shared/components/resource-icon';
 import { SearchInput } from '@/shared/components/search-input';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
+import type { ListOption } from '@/shared/lib/list-search';
 
 import { LimitDialogs } from './actions';
 import { LimitCreateForm } from './create-form';

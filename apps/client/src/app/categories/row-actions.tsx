@@ -11,25 +11,22 @@ import {
   DropdownMenuTrigger,
 } from '@kijk/ui/components/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@kijk/ui/components/tooltip';
-import type { Row } from '@tanstack/react-table';
 import type { LucideIcon } from 'lucide-react';
 import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 import { CategoryDeleteContent } from '@/app/categories/delete-content';
 import { CategoryUpdateForm } from '@/app/categories/update-form';
-import type { DataTableFeatures } from '@/shared/lib/table-features';
 
 interface Props {
   canConfigure: boolean;
-  row: Row<DataTableFeatures, Category>;
+  category: Category;
 }
 
 /** Row menu of the category table: update and delete. System categories and missing permissions disable both. */
-export function CategoryRowActions({ canConfigure, row }: Props) {
+export function CategoryRowActions({ canConfigure, category }: Props) {
   const [showUpdateDialog, setShowUpdateDialog] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-  const category = row.original;
   const restriction = getManagementRestriction(category, canConfigure);
 
   return (
@@ -73,7 +70,7 @@ export function CategoryRowActions({ canConfigure, row }: Props) {
         <DialogContent>
           <div className='max-h-[calc(100vh-5rem)] space-y-6 overflow-y-auto'>
             <DialogHeader>
-              <DialogTitle>Update {category.name}</DialogTitle>
+              <DialogTitle>Edit {category.name}</DialogTitle>
               <DialogDescription>The kind of a category with budgets cannot be changed.</DialogDescription>
             </DialogHeader>
             <CategoryUpdateForm category={category} onClose={() => setShowUpdateDialog(false)} />

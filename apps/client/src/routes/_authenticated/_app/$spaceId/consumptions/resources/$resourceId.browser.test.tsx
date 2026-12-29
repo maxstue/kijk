@@ -20,7 +20,7 @@ test('loads the canonical resource URL and closes to the overview while preservi
     },
   });
 
-  await expect.element(screen.getByRole('heading', { name: 'Update Electricity' })).toBeVisible();
+  await expect.element(screen.getByRole('heading', { name: 'Edit Electricity' })).toBeVisible();
   await expect.element(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Electricity');
   await screen.getByRole('button', { name: 'Close' }).click();
 

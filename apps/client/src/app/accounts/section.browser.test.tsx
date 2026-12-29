@@ -77,7 +77,7 @@ test('a row menu opens the update dialog and closes its menu', async () => {
 
   await screen.getByRole('button', { name: 'Actions for Mine' }).click();
   await screen.getByRole('menuitem', { name: 'Edit', exact: true }).click();
-  await expect.element(screen.getByRole('heading', { name: 'Update Mine' })).toBeVisible();
+  await expect.element(screen.getByRole('heading', { name: 'Edit Mine' })).toBeVisible();
   await expect.element(screen.getByLabelText('Name')).toHaveValue('Mine');
   await expect.element(screen.getByRole('menu')).not.toBeInTheDocument();
   await screen.getByRole('button', { name: 'Close', exact: true }).click();

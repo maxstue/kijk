@@ -11,7 +11,6 @@ import {
   DropdownMenuTrigger,
 } from '@kijk/ui/components/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@kijk/ui/components/tooltip';
-import type { Row } from '@tanstack/react-table';
 import type { LucideIcon } from 'lucide-react';
 import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
@@ -19,18 +18,16 @@ import { useState } from 'react';
 import { AccountDeleteContent } from '@/app/accounts/delete-content';
 import type { AccountPermissions } from '@/app/accounts/types';
 import { AccountUpdateForm } from '@/app/accounts/update-form';
-import type { DataTableFeatures } from '@/shared/lib/table-features';
 
 interface Props {
   permissions: AccountPermissions;
-  row: Row<DataTableFeatures, Account>;
+  account: Account;
 }
 
 /** Row menu of the account table: update and delete. Shared accounts need finances:configure. */
-export function AccountRowActions({ permissions, row }: Props) {
+export function AccountRowActions({ permissions, account }: Props) {
   const [showUpdateDialog, setShowUpdateDialog] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-  const account = row.original;
   const restriction = getManagementRestriction(account, permissions);
   const deleteRestriction =
     restriction ?? (account.kind === 'Cash' ? 'The cash account cannot be deleted.' : undefined);
@@ -76,7 +73,7 @@ export function AccountRowActions({ permissions, row }: Props) {
         <DialogContent>
           <div className='max-h-[calc(100vh-5rem)] space-y-6 overflow-y-auto'>
             <DialogHeader>
-              <DialogTitle>Update {account.name}</DialogTitle>
+              <DialogTitle>Edit {account.name}</DialogTitle>
               <DialogDescription>Kijk only stores the last four characters of an IBAN.</DialogDescription>
             </DialogHeader>
             <AccountUpdateForm

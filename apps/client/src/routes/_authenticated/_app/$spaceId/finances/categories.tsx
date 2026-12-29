@@ -68,7 +68,7 @@ function CategoriesPage() {
         className='gap-6'
       >
         <PageToolbar>
-          <PageToolbarControls>
+          <PageToolbarControls className='max-sm:gap-y-3'>
             <TabsList aria-label='Category management' className='w-full sm:w-fit'>
               <TabsTrigger value='categories'>
                 <Tags /> Categories
@@ -81,7 +81,8 @@ function CategoriesPage() {
               <TableControls
                 key={tab}
                 search={search}
-                searchPlaceholder='Search matches or category...'
+                searchLabel='Search rules'
+                searchPlaceholder='Search matches or category…'
                 sort={ruleSort}
                 onSearchChange={onSearchChange}
               />
@@ -89,7 +90,8 @@ function CategoriesPage() {
               <TableControls
                 key={tab}
                 search={search}
-                searchPlaceholder='Search name...'
+                searchLabel='Search categories'
+                searchPlaceholder='Search name…'
                 sort={categorySort}
                 onSearchChange={onSearchChange}
               />

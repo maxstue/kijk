@@ -5,17 +5,25 @@ import { toTableSort } from '@/shared/lib/table-query';
 import type { TableControlProps, TableSort } from '@/shared/lib/table-query';
 
 interface Props<TSort extends string> extends TableControlProps {
+  /** Names the search field for screen readers. */
+  searchLabel: string;
   searchPlaceholder: string;
   sort: TableSort<TSort>;
 }
 
 /** Search and sort order of a `DataTable` for the page toolbar; changing one starts at the first page again. */
-export function TableControls<TSort extends string>({ search, onSearchChange, searchPlaceholder, sort }: Props<TSort>) {
+export function TableControls<TSort extends string>({
+  search,
+  onSearchChange,
+  searchLabel,
+  searchPlaceholder,
+  sort,
+}: Props<TSort>) {
   return (
     <>
       <SearchInput
         value={search.search ?? ''}
-        aria-label={searchPlaceholder}
+        aria-label={searchLabel}
         placeholder={searchPlaceholder}
         onSearch={(nextSearch) => onSearchChange({ page: 1, search: nextSearch }, { replace: true })}
       />

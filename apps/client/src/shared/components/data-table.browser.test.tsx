@@ -1,26 +1,26 @@
 import type { ListQuery } from '@kijk/api/paging';
-import { QueryClient, QueryClientProvider, queryOptions } from '@tanstack/react-query';
-import type { ColumnDef } from '@tanstack/react-table';
+import { QueryClient, QueryClientProvider, keepPreviousData, queryOptions } from '@tanstack/react-query';
 import { useState } from 'react';
 import { expect, test, vi } from 'vite-plus/test';
 import { render } from 'vitest-browser-react';
 
-import type { DataTableFeatures } from '@/shared/lib/table-features';
 import type { TableSearch, TableSort } from '@/shared/lib/table-query';
 
 import { DataTable } from './data-table';
+import type { DataTableColumn } from './data-table';
 import { TableControls } from './table-controls';
 
 interface Item {
+  id: string;
   name: string;
   amount: number;
 }
 
 type ItemSort = 'Name' | 'Amount';
 
-const columns: Array<ColumnDef<DataTableFeatures, Item>> = [
-  { accessorKey: 'name', header: 'Name' },
-  { accessorKey: 'amount', header: 'Amount' },
+const columns: Array<DataTableColumn<Item>> = [
+  { cell: (item) => item.name, header: 'Name', id: 'name' },
+  { cell: (item) => item.amount, header: 'Amount', id: 'amount' },
 ];
 
 const sort: TableSort<ItemSort> = [
@@ -29,6 +29,7 @@ const sort: TableSort<ItemSort> = [
 ];
 
 const items: Item[] = Array.from({ length: 12 }, (_, index) => ({
+  id: String(index),
   amount: 12 - index,
   name: `Item ${String(index + 1).padStart(2, '0')}`,
 }));
@@ -74,13 +75,19 @@ function TestTable({ api }: Props) {
   };
   return (
     <>
-      <TableControls {...controlProps} searchPlaceholder='Search name...' />
+      <TableControls {...controlProps} searchLabel='Search items' searchPlaceholder='Search name...' />
       <DataTable
         {...controlProps}
         columns={columns}
         emptyState={<p>No items</p>}
         label='Items'
-        queryOptions={(query) => queryOptions({ queryFn: () => api(query), queryKey: ['items', query] })}
+        queryOptions={(query) =>
+          queryOptions({
+            placeholderData: keepPreviousData,
+            queryFn: () => api(query),
+            queryKey: ['items', query],
+          })
+        }
       />
     </>
   );
@@ -124,7 +131,7 @@ test('searches on the server together with sort and page, starting at the first 
   await rendered.getByRole('button', { name: 'Next' }).click();
   await expect.poll(() => renderedNames(rendered.container)).toEqual(['Item 11', 'Item 12']);
 
-  await rendered.getByRole('searchbox', { name: 'Search name...' }).fill('item 1');
+  await rendered.getByRole('searchbox', { name: 'Search items' }).fill('item 1');
   await rendered.getByRole('button', { name: 'Search' }).click();
 
   await expect.poll(() => renderedNames(rendered.container)).toEqual(['Item 10', 'Item 11', 'Item 12']);
@@ -180,15 +187,34 @@ test('shows a refresh failure and retry alongside cached rows', async () => {
   expect(renderedNames(rendered.container)).toHaveLength(10);
 });
 
-test('shows one empty state without pagination when nothing matches', async () => {
+test('shows one empty state and announces it when nothing matches', async () => {
   const { screen } = renderTable();
   const rendered = await screen;
   await expect.poll(() => renderedNames(rendered.container)).toHaveLength(10);
 
-  await rendered.getByRole('searchbox', { name: 'Search name...' }).fill('missing');
+  await rendered.getByRole('searchbox', { name: 'Search items' }).fill('missing');
   await rendered.getByRole('button', { name: 'Search' }).click();
 
   await expect.element(rendered.getByText('No items')).toBeVisible();
   expect(rendered.getByRole('table').query()).toBeNull();
-  expect(rendered.getByRole('navigation', { name: 'List pages' }).query()).toBeNull();
+  await expect.element(rendered.getByRole('navigation', { name: 'List pages' })).toHaveTextContent('No results');
+});
+
+test('does not call the list empty while the rows load after a search without matches', async () => {
+  const { api, screen } = renderTable();
+  const rendered = await screen;
+  await expect.poll(() => renderedNames(rendered.container)).toHaveLength(10);
+  await rendered.getByRole('searchbox', { name: 'Search items' }).fill('missing');
+  await expect.element(rendered.getByText('No items')).toBeVisible();
+
+  const { promise, resolve } = Promise.withResolvers<void>();
+  api.mockImplementation(async (query) => {
+    await promise;
+    return fakeApi(query);
+  });
+  await rendered.getByRole('searchbox', { name: 'Search items' }).fill('item 1');
+  await expect.element(rendered.getByText('Loading…')).toBeVisible();
+  await expect.element(rendered.getByText('No items')).not.toBeInTheDocument();
+  resolve();
+  await expect.poll(() => renderedNames(rendered.container)).toEqual(['Item 10', 'Item 11', 'Item 12']);
 });

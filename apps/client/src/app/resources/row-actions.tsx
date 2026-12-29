@@ -10,7 +10,6 @@ import {
 } from '@kijk/ui/components/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@kijk/ui/components/tooltip';
 import { useNavigate } from '@tanstack/react-router';
-import type { Row } from '@tanstack/react-table';
 import type { LucideIcon } from 'lucide-react';
 import { Copy, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
@@ -18,25 +17,23 @@ import { toast } from 'sonner';
 
 import { ResourceTypeDeleteContent } from '@/app/resources/delete-content';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
-import type { DataTableFeatures } from '@/shared/lib/table-features';
 import { CreatorTypes, type CreatorType, type Resource } from '@/shared/types/domain';
-interface DataTableRowActionsProps {
+interface Props {
   canManage: boolean;
-  row: Row<DataTableFeatures, Resource>;
+  resource: Resource;
 }
 
 /** Row menu of the resource table: copy name, edit and delete. System resources and missing permissions disable editing. */
-export function ResourceTypeRowActions({ canManage, row }: DataTableRowActionsProps) {
+export function ResourceTypeRowActions({ canManage, resource }: Props) {
   const spaceId = useSpaceId();
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const navigate = useNavigate();
-  const resourceType = row.original;
-  const managementRestriction = getManagementRestriction(resourceType.creatorType, canManage);
+  const managementRestriction = getManagementRestriction(resource.creatorType, canManage);
   const managementActionsDisabled = managementRestriction !== undefined;
 
   const handleCopyName = async () => {
-    await navigator.clipboard.writeText(resourceType.name);
-    toast(`Successfully copied: ${resourceType.name}`);
+    await navigator.clipboard.writeText(resource.name);
+    toast(`Successfully copied: ${resource.name}`);
   };
 
   const handleCloseDeleteDialog = () => setShowDeleteDialog(false);
@@ -47,7 +44,7 @@ export function ResourceTypeRowActions({ canManage, row }: DataTableRowActionsPr
         <DropdownMenuTrigger
           render={
             <Button
-              aria-label={`Actions for ${resourceType.name}`}
+              aria-label={`Actions for ${resource.name}`}
               className='text-muted-foreground'
               size='icon-sm'
               title='Actions'
@@ -70,7 +67,7 @@ export function ResourceTypeRowActions({ canManage, row }: DataTableRowActionsPr
               onClick={() =>
                 navigate({
                   to: '/$spaceId/consumptions/resources/$resourceId',
-                  params: { spaceId: spaceId, resourceId: resourceType.id },
+                  params: { spaceId: spaceId, resourceId: resource.id },
                   search: (previous) => previous,
                 })
               }
@@ -88,7 +85,7 @@ export function ResourceTypeRowActions({ canManage, row }: DataTableRowActionsPr
         </DropdownMenuContent>
       </DropdownMenu>
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-        <ResourceTypeDeleteContent resourceType={resourceType} onClose={handleCloseDeleteDialog} />
+        <ResourceTypeDeleteContent resourceType={resource} onClose={handleCloseDeleteDialog} />
       </AlertDialog>
     </>
   );

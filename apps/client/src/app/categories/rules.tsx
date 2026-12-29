@@ -1,16 +1,15 @@
 import * as categoryRulesOptions from '@kijk/api/category-rules/options';
 import type { CategoryRule, CategoryRuleSort } from '@kijk/api/category-rules/types';
 import { SpacePermissions } from '@kijk/api/spaces/permissions';
-import type { ColumnDef } from '@tanstack/react-table';
 import { Sparkles } from 'lucide-react';
 
 import { CategoryRuleRowActions } from '@/app/categories/rule-row-actions';
 import { DataTable, DataTableTitle } from '@/shared/components/data-table';
+import type { DataTableColumn } from '@/shared/components/data-table';
 import { EmptyState } from '@/shared/components/empty-state';
 import { PrivateBadge } from '@/shared/components/visibility-select';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
-import type { DataTableFeatures } from '@/shared/lib/table-features';
 import type { TableControlProps, TableSort } from '@/shared/lib/table-query';
 
 const ruleScopeLabels: Record<CategoryRule['scope'], string> = {
@@ -25,29 +24,29 @@ export const ruleSort: TableSort<CategoryRuleSort> = [
   { label: 'Category', value: 'Category' },
 ];
 
-const getRuleColumns = (canRecord: boolean): Array<ColumnDef<DataTableFeatures, CategoryRule>> => [
+const getRuleColumns = (canRecord: boolean): Array<DataTableColumn<CategoryRule>> => [
   {
-    accessorKey: 'label',
-    cell: ({ row: { original } }) => (
+    id: 'label',
+    cell: (rule) => (
       <DataTableTitle
-        badge={original.visibility === 'Private' && <PrivateBadge />}
-        details={ruleScopeLabels[original.scope]}
-        title={original.label || 'Unnamed'}
+        badge={rule.visibility === 'Private' && <PrivateBadge />}
+        details={ruleScopeLabels[rule.scope]}
+        title={rule.label || 'Unnamed'}
       />
     ),
     header: 'Matches',
   },
   {
-    accessorKey: 'categoryName',
-    cell: ({ row: { original } }) => (
-      <span className='block max-w-32 truncate sm:max-w-60' title={original.categoryName}>
-        {original.categoryName}
+    id: 'categoryName',
+    cell: (rule) => (
+      <span className='block max-w-32 truncate sm:max-w-60' title={rule.categoryName}>
+        {rule.categoryName}
       </span>
     ),
     header: 'Category',
   },
   {
-    cell: ({ row }) => <CategoryRuleRowActions canRecord={canRecord} row={row} />,
+    cell: (rule) => <CategoryRuleRowActions canRecord={canRecord} rule={rule} />,
     header: 'Actions',
     id: 'actions',
   },

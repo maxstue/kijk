@@ -43,7 +43,8 @@ export function AccountsSection({ search, onSearchChange }: Props) {
         <PageToolbarControls>
           <TableControls
             search={search}
-            searchPlaceholder='Search name or IBAN...'
+            searchLabel='Search accounts'
+            searchPlaceholder='Search name or IBAN…'
             sort={accountSort}
             onSearchChange={onSearchChange}
           />

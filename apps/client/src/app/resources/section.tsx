@@ -42,7 +42,8 @@ export function ResourceTypesSection({ search, onSearchChange }: Props) {
         <PageToolbarControls>
           <TableControls
             search={search}
-            searchPlaceholder='Search name or unit...'
+            searchLabel='Search resources'
+            searchPlaceholder='Search name or unit…'
             sort={resourceSort}
             onSearchChange={onSearchChange}
           />

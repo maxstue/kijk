@@ -12,7 +12,7 @@ import { renderRoute } from '@/test/render-route';
 test('resources restores search, sort and page through URL, history and reload', async () => {
   const path = 'consumptions/resources';
   const endpoint = 'resources';
-  const placeholder = 'Search name or unit...';
+  const searchLabel = 'Search resources';
   const requests: URLSearchParams[] = [];
   worker.use(
     http.get(`http://localhost:5000/api/spaces/space/${endpoint}`, ({ request }) => {
@@ -29,7 +29,7 @@ test('resources restores search, sort and page through URL, history and reload',
     overviewRoute: appRoute,
     seedQueryClient,
   });
-  await expect.element(screen.getByRole('searchbox', { name: placeholder })).toHaveValue('fuel');
+  await expect.element(screen.getByRole('searchbox', { name: searchLabel })).toHaveValue('fuel');
   expect(requests.at(-1)?.get('page')).toBe('2');
   expect(requests.at(-1)?.get('sort')).toBe('Unit');
   await screen.getByRole('button', { name: 'Next', exact: true }).click();
@@ -43,13 +43,13 @@ test('resources restores search, sort and page through URL, history and reload',
   await screen.getByRole('option', { name: 'Name' }).click();
   await expect.poll(() => router.state.location.search).toEqual({ search: 'fuel' });
   await userEvent.keyboard('{Escape}');
-  await screen.getByRole('searchbox', { name: placeholder }).fill('water');
+  await screen.getByRole('searchbox', { name: searchLabel }).fill('water');
   await screen.getByRole('button', { name: 'Search', exact: true }).click();
   await expect.poll(() => router.state.location.search.search).toBe('water');
   const url = router.state.location.href;
   await cleanup();
   const reloaded = await renderRoute({ initialEntry: url, overviewRoute: appRoute, seedQueryClient });
-  await expect.element(reloaded.screen.getByRole('searchbox', { name: placeholder })).toHaveValue('water');
+  await expect.element(reloaded.screen.getByRole('searchbox', { name: searchLabel })).toHaveValue('water');
   // Default page and sort stay out of the URL.
   expect(reloaded.router.state.location.search).toEqual({ search: 'water' });
 });
