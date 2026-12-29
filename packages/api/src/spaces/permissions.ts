@@ -36,6 +36,10 @@ export const SpacePermissions = {
     configure: 'resources:configure',
     view: 'resources:view',
   },
+  todos: {
+    manage: 'todos:manage',
+    view: 'todos:view',
+  },
 } as const;
 
 /** Identifiers of the fixed space roles. Mirrors `SpaceRoles` in the API. */
@@ -75,6 +79,8 @@ export const spacePermissionLabels: Record<SpacePermission, string> = {
   'members:view': 'View members and their roles',
   'resources:configure': 'Create, change and delete resources',
   'resources:view': 'View resources',
+  'todos:manage': 'Create, change, complete and delete todos',
+  'todos:view': 'View todos',
 };
 
 interface SpaceWithRole {

@@ -125,6 +125,12 @@ public class SpaceMembershipHttpTests
         await Assert.That(budget.CreatedById).IsEqualTo(seed.Admin.Id);
         await Assert.That(admin.UserId).IsEqualTo(seed.Admin.Id);
         await Assert.That(admin.Role.Name).IsEqualTo("Admin");
+
+        // Their turn passes on, and the history of the todo stays without them.
+        var todo = await dbContext.Todos.Include(item => item.Assignees).Include(item => item.Completions).SingleAsync();
+        await Assert.That(todo.NextUserId).IsEqualTo(seed.Admin.Id);
+        await Assert.That(todo.Assignees.Single().UserId).IsEqualTo(seed.Admin.Id);
+        await Assert.That(todo.Completions.Single() is { CompletedById: null, AssigneeId: null }).IsTrue();
     }
 
     private static async Task<Seed> SeedAsync()
@@ -159,6 +165,11 @@ public class SpaceMembershipHttpTests
         var invitation = SpaceInvitation.ForIdentity(shared, memberRole, member, "friend-auth", "friend#0001", DateTime.UtcNow);
 
         dbContext.AddRange(sharedAccount, privateAccount, sharedBooking, privateBooking, sharedBudget, privateBudget, invitation);
+        await dbContext.SaveChangesAsync();
+        // Skipping keeps the turn with the member.
+        var todo = Todo.Create(shared.Id, new TodoSettings("Clean bathroom", new DateOnly(2026, 10, 1), 1, TodoRepeatUnit.Week, [member.Id, admin.Id]));
+        dbContext.Add(todo);
+        dbContext.Add(todo.Skip(member.Id, new DateOnly(2026, 10, 1)));
         await dbContext.SaveChangesAsync();
         return new Seed(admin, member, adminPersonal.Id, memberPersonal.Id, shared.Id, privateAccount.Id, invitation.Id);
     }

@@ -83,6 +83,18 @@ public static class SpacePermissions
     }
 
     /// <summary>
+    /// Permissions for household todos.
+    /// </summary>
+    public static class Todos
+    {
+        /// <summary>View todos.</summary>
+        public const string View = "todos:view";
+
+        /// <summary>Create, change, delete, complete and skip todos.</summary>
+        public const string Manage = "todos:manage";
+    }
+
+    /// <summary>
     /// Permissions for the space itself.
     /// </summary>
     public static class Space
@@ -135,6 +147,8 @@ public static class SpacePermissions
         new(new("b3f0d6a2-6c1e-4f57-9a0d-2e8c4b7f1a15"), Budgets.Plan),
         new(new("b3f0d6a2-6c1e-4f57-9a0d-2e8c4b7f1a16"), Finances.Export),
         new(new("b3f0d6a2-6c1e-4f57-9a0d-2e8c4b7f1a17"), Members.Invite),
-        new(new("b3f0d6a2-6c1e-4f57-9a0d-2e8c4b7f1a18"), Members.Remove)
+        new(new("b3f0d6a2-6c1e-4f57-9a0d-2e8c4b7f1a18"), Members.Remove),
+        new(new("b3f0d6a2-6c1e-4f57-9a0d-2e8c4b7f1a19"), Todos.View),
+        new(new("b3f0d6a2-6c1e-4f57-9a0d-2e8c4b7f1a1a"), Todos.Manage)
     ];
 }

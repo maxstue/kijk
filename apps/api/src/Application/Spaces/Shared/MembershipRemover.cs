@@ -7,8 +7,8 @@ namespace Kijk.Application.Spaces.Shared;
 /// <summary>
 /// Takes a person out of a shared space. This is the only place that decides what happens to their data: their
 /// private accounts, transactions, imports, budgets and rules are deleted, their pending invitations are revoked, and
-/// shared data they created stays for the other members and is attributed to one of them. Their data export is deleted
-/// too, because it contains data of the space.
+/// shared data they created stays for the other members and is attributed to one of them. They no longer take turns with
+/// todos, whose history stays without their name. Their data export is deleted too, because it contains data of the space.
 /// </summary>
 public sealed class MembershipRemover(IAppDbContext dbContext, TimeProvider timeProvider)
 {
@@ -101,7 +101,27 @@ public sealed class MembershipRemover(IAppDbContext dbContext, TimeProvider time
             .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.CreatedById, successorId), cancellationToken);
         await dbContext.ImportJobs.Where(item => item.SpaceId == spaceId && item.CreatedById == userId)
             .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.CreatedById, successorId), cancellationToken);
+        await RemoveFromTodosAsync(spaceId, userId, cancellationToken);
         // The membership carries the default flag, so a removed default space simply stops being the default.
         await dbContext.UserSpaces.Where(link => link.SpaceId == spaceId && link.UserId == userId).ExecuteDeleteAsync(cancellationToken);
+    }
+
+    private async Task RemoveFromTodosAsync(Guid spaceId, Guid userId, CancellationToken cancellationToken)
+    {
+        var todos = await dbContext.Todos
+            .Include(item => item.Assignees)
+            .Where(item => item.SpaceId == spaceId && item.Assignees.Any(assignee => assignee.UserId == userId))
+            .ToListAsync(cancellationToken);
+        foreach (var todo in todos)
+        {
+            todo.RemoveAssignee(userId);
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+        var completions = dbContext.TodoCompletions.Where(item => item.Todo.SpaceId == spaceId);
+        await completions.Where(item => item.CompletedById == userId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.CompletedById, (Guid?)null), cancellationToken);
+        await completions.Where(item => item.AssigneeId == userId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.AssigneeId, (Guid?)null), cancellationToken);
     }
 }

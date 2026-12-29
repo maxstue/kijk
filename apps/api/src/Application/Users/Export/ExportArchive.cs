@@ -46,6 +46,8 @@ public sealed record ExportedSpaceData(
     IReadOnlyList<ExportedConsumption> Consumptions,
     IReadOnlyList<ExportedCost> Costs,
     IReadOnlyList<ExportedLimit> Limits,
+    IReadOnlyList<ExportedTodo> Todos,
+    IReadOnlyList<ExportedTodoCompletion> TodoCompletions,
     IReadOnlyList<ExportedCategory> Categories,
     IReadOnlyList<ExportedBudget> Budgets,
     IReadOnlyList<ExportedAccount> Accounts,
@@ -93,6 +95,19 @@ public sealed record ExportedLimit(
     Period Period,
     bool Active,
     DateTime? LastOccurrence);
+
+/// <summary>A household todo. Of the people who take turns, only the user is part of the export.</summary>
+public sealed record ExportedTodo(
+    Guid Id,
+    string Name,
+    DateOnly? DueOn,
+    int? RepeatInterval,
+    TodoRepeatUnit? RepeatUnit,
+    bool AssignedToMe,
+    bool IsMyTurn);
+
+/// <summary>A date of a todo that is done or was skipped.</summary>
+public sealed record ExportedTodoCompletion(Guid TodoId, string TodoName, DateOnly DueOn, DateOnly CompletedOn, bool IsSkipped, bool CompletedByMe);
 
 /// <summary>A category of the space or a default category.</summary>
 public sealed record ExportedCategory(Guid Id, string Name, CategoryKind Kind, string Color, string Icon, CreatorType CreatorType);

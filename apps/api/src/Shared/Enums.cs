@@ -194,3 +194,33 @@ public enum DataExportStatus
     /// <summary>The archive could not be created; the user can request a new one.</summary>
     Failed
 }
+
+/// <summary>
+/// Represents the unit in which the repetition of a todo is counted.
+/// </summary>
+public enum TodoRepeatUnit
+{
+    /// <summary>Every few days.</summary>
+    Day,
+    /// <summary>Every few weeks, on the same weekday.</summary>
+    Week,
+    /// <summary>Every few months, on the same day or the last one of shorter months.</summary>
+    Month,
+    /// <summary>Every few years, on the same day.</summary>
+    Year
+}
+
+/// <summary>
+/// Represents the state of a todo on a day.
+/// </summary>
+public enum TodoStatus
+{
+    /// <summary>The next date, which can be done now.</summary>
+    Open,
+    /// <summary>The next date, whose day has passed.</summary>
+    Overdue,
+    /// <summary>An expected later date. It opens once the ones before are done.</summary>
+    Planned,
+    /// <summary>The todo was done on the day.</summary>
+    Done
+}

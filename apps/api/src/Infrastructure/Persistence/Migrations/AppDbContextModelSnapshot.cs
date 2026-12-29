@@ -1221,6 +1221,18 @@ namespace Kijk.Infrastructure.Persistence.Migrations
                             Id = new Guid("b3f0d6a2-6c1e-4f57-9a0d-2e8c4b7f1a18"),
                             CreatedAt = new DateTime(2026, 10, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Name = "members:remove"
+                        },
+                        new
+                        {
+                            Id = new Guid("b3f0d6a2-6c1e-4f57-9a0d-2e8c4b7f1a19"),
+                            CreatedAt = new DateTime(2026, 10, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Name = "todos:view"
+                        },
+                        new
+                        {
+                            Id = new Guid("b3f0d6a2-6c1e-4f57-9a0d-2e8c4b7f1a1a"),
+                            CreatedAt = new DateTime(2026, 10, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Name = "todos:manage"
                         });
                 });
 
@@ -1581,6 +1593,154 @@ namespace Kijk.Infrastructure.Persistence.Migrations
                         .HasFilter("invitee_auth_id IS NOT NULL AND accepted_at IS NULL AND declined_at IS NULL AND revoked_at IS NULL");
 
                     b.ToTable("space_invitations", (string)null);
+                });
+
+            modelBuilder.Entity("Kijk.Domain.Entities.Todo", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<DateOnly?>("DueOn")
+                        .HasColumnType("date")
+                        .HasColumnName("due_on");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid?>("NextUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("next_user_id");
+
+                    b.Property<int?>("RepeatInterval")
+                        .HasColumnType("integer")
+                        .HasColumnName("repeat_interval");
+
+                    b.Property<int?>("RepeatUnit")
+                        .HasColumnType("integer")
+                        .HasColumnName("repeat_unit");
+
+                    b.Property<Guid>("SpaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("space_id");
+
+                    b.Property<DateOnly>("StartsOn")
+                        .HasColumnType("date")
+                        .HasColumnName("starts_on");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .ValueGeneratedOnUpdate()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_todos");
+
+                    b.HasIndex("NextUserId")
+                        .HasDatabaseName("ix_todos_next_user_id");
+
+                    b.HasIndex("SpaceId", "DueOn")
+                        .HasDatabaseName("ix_todos_space_id_due_on");
+
+                    b.ToTable("todos", (string)null);
+                });
+
+            modelBuilder.Entity("Kijk.Domain.Entities.TodoAssignee", b =>
+                {
+                    b.Property<Guid>("TodoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("todo_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.HasKey("TodoId", "UserId")
+                        .HasName("pk_todo_assignees");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_todo_assignees_user_id");
+
+                    b.ToTable("todo_assignees", (string)null);
+                });
+
+            modelBuilder.Entity("Kijk.Domain.Entities.TodoCompletion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("AssigneeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("assignee_id");
+
+                    b.Property<Guid?>("CompletedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("completed_by_id");
+
+                    b.Property<DateOnly>("CompletedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("completed_on");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<DateOnly>("DueOn")
+                        .HasColumnType("date")
+                        .HasColumnName("due_on");
+
+                    b.Property<bool>("IsSkipped")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_skipped");
+
+                    b.Property<Guid>("TodoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("todo_id");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .ValueGeneratedOnUpdate()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_todo_completions");
+
+                    b.HasIndex("AssigneeId")
+                        .HasDatabaseName("ix_todo_completions_assignee_id");
+
+                    b.HasIndex("CompletedById")
+                        .HasDatabaseName("ix_todo_completions_completed_by_id");
+
+                    b.HasIndex("TodoId", "CompletedOn")
+                        .HasDatabaseName("ix_todo_completions_todo_id_completed_on");
+
+                    b.ToTable("todo_completions", (string)null);
                 });
 
             modelBuilder.Entity("Kijk.Domain.Entities.Transaction", b =>
@@ -2176,6 +2336,16 @@ namespace Kijk.Infrastructure.Persistence.Migrations
                         },
                         new
                         {
+                            PermissionsId = new Guid("b3f0d6a2-6c1e-4f57-9a0d-2e8c4b7f1a19"),
+                            RolesId = new Guid("0195624d-5bd9-754c-a92b-5e0e82e1ede1")
+                        },
+                        new
+                        {
+                            PermissionsId = new Guid("b3f0d6a2-6c1e-4f57-9a0d-2e8c4b7f1a1a"),
+                            RolesId = new Guid("0195624d-5bd9-754c-a92b-5e0e82e1ede1")
+                        },
+                        new
+                        {
                             PermissionsId = new Guid("51af63b7-f581-48a5-8987-937939b56dec"),
                             RolesId = new Guid("0195624d-3c82-73e8-bb7b-b3fac043f2cb")
                         },
@@ -2226,6 +2396,16 @@ namespace Kijk.Infrastructure.Persistence.Migrations
                         },
                         new
                         {
+                            PermissionsId = new Guid("b3f0d6a2-6c1e-4f57-9a0d-2e8c4b7f1a19"),
+                            RolesId = new Guid("0195624d-3c82-73e8-bb7b-b3fac043f2cb")
+                        },
+                        new
+                        {
+                            PermissionsId = new Guid("b3f0d6a2-6c1e-4f57-9a0d-2e8c4b7f1a1a"),
+                            RolesId = new Guid("0195624d-3c82-73e8-bb7b-b3fac043f2cb")
+                        },
+                        new
+                        {
                             PermissionsId = new Guid("51af63b7-f581-48a5-8987-937939b56dec"),
                             RolesId = new Guid("3e42fa02-77ac-4bb9-a9a8-d031a3b8ea75")
                         },
@@ -2247,6 +2427,11 @@ namespace Kijk.Infrastructure.Persistence.Migrations
                         new
                         {
                             PermissionsId = new Guid("b3f0d6a2-6c1e-4f57-9a0d-2e8c4b7f1a11"),
+                            RolesId = new Guid("3e42fa02-77ac-4bb9-a9a8-d031a3b8ea75")
+                        },
+                        new
+                        {
+                            PermissionsId = new Guid("b3f0d6a2-6c1e-4f57-9a0d-2e8c4b7f1a19"),
                             RolesId = new Guid("3e42fa02-77ac-4bb9-a9a8-d031a3b8ea75")
                         });
                 });
@@ -2605,6 +2790,67 @@ namespace Kijk.Infrastructure.Persistence.Migrations
                     b.Navigation("Space");
                 });
 
+            modelBuilder.Entity("Kijk.Domain.Entities.Todo", b =>
+                {
+                    b.HasOne("Kijk.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("NextUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_todos_users_next_user_id");
+
+                    b.HasOne("Kijk.Domain.Entities.Space", null)
+                        .WithMany()
+                        .HasForeignKey("SpaceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_todos_spaces_space_id");
+                });
+
+            modelBuilder.Entity("Kijk.Domain.Entities.TodoAssignee", b =>
+                {
+                    b.HasOne("Kijk.Domain.Entities.Todo", null)
+                        .WithMany("Assignees")
+                        .HasForeignKey("TodoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_todo_assignees_todos_todo_id");
+
+                    b.HasOne("Kijk.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_todo_assignees_users_user_id");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Kijk.Domain.Entities.TodoCompletion", b =>
+                {
+                    b.HasOne("Kijk.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("AssigneeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_todo_completions_users_assignee_id");
+
+                    b.HasOne("Kijk.Domain.Entities.User", "CompletedBy")
+                        .WithMany()
+                        .HasForeignKey("CompletedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_todo_completions_users_completed_by_id");
+
+                    b.HasOne("Kijk.Domain.Entities.Todo", "Todo")
+                        .WithMany("Completions")
+                        .HasForeignKey("TodoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_todo_completions_todos_todo_id");
+
+                    b.Navigation("CompletedBy");
+
+                    b.Navigation("Todo");
+                });
+
             modelBuilder.Entity("Kijk.Domain.Entities.Transaction", b =>
                 {
                     b.HasOne("Kijk.Domain.Entities.Account", "Account")
@@ -2740,6 +2986,13 @@ namespace Kijk.Infrastructure.Persistence.Migrations
                     b.Navigation("Transactions");
 
                     b.Navigation("UserSpaces");
+                });
+
+            modelBuilder.Entity("Kijk.Domain.Entities.Todo", b =>
+                {
+                    b.Navigation("Assignees");
+
+                    b.Navigation("Completions");
                 });
 
             modelBuilder.Entity("Kijk.Domain.Entities.User", b =>

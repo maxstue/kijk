@@ -5907,6 +5907,637 @@
         ]
       }
     },
+    "/api/spaces/{spaceId}/todos": {
+      "get": {
+        "tags": [
+          "Todos"
+        ],
+        "summary": "Gets the todos of the active space that still have a date",
+        "operationId": "Todos.List",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "in": "path",
+            "description": "The space the request works on.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "today",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "personId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TodoResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Todos"
+        ],
+        "summary": "Creates a todo",
+        "operationId": "Todos.Create",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "in": "path",
+            "description": "The space the request works on.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTodoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/spaces/{spaceId}/todos/plan": {
+      "get": {
+        "tags": [
+          "Todos"
+        ],
+        "summary": "Gets the open, expected and done todos per day",
+        "operationId": "Todos.Plan",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "in": "path",
+            "description": "The space the request works on.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "today",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "personId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TodoOccurrenceResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/spaces/{spaceId}/todos/{id}": {
+      "get": {
+        "tags": [
+          "Todos"
+        ],
+        "summary": "Gets a todo by id",
+        "operationId": "Todos.Details",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "in": "path",
+            "description": "The space the request works on.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "today",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Todos"
+        ],
+        "summary": "Changes a todo",
+        "operationId": "Todos.Update",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "in": "path",
+            "description": "The space the request works on.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTodoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Todos"
+        ],
+        "summary": "Deletes a todo with its history",
+        "operationId": "Todos.Delete",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "in": "path",
+            "description": "The space the request works on.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/spaces/{spaceId}/todos/{id}/completions": {
+      "post": {
+        "tags": [
+          "Todos"
+        ],
+        "summary": "Completes or skips the next date of a todo",
+        "operationId": "Todos.Complete",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "in": "path",
+            "description": "The space the request works on.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteTodoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoCompletionResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/spaces/{spaceId}/todos/{id}/completions/{completionId}": {
+      "delete": {
+        "tags": [
+          "Todos"
+        ],
+        "summary": "Undoes the latest completion of a todo",
+        "operationId": "Todos.Reopen",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "in": "path",
+            "description": "The space the request works on.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "completionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/spaces/{spaceId}/transactions": {
       "get": {
         "tags": [
@@ -8248,6 +8879,31 @@
         },
         "description": "Request for committing an import."
       },
+      "CompleteTodoRequest": {
+        "required": [
+          "dueOn",
+          "today"
+        ],
+        "type": "object",
+        "properties": {
+          "dueOn": {
+            "type": "string",
+            "description": "The date that is done, so that two members do not complete two dates at once.",
+            "format": "date"
+          },
+          "today": {
+            "type": "string",
+            "description": "The user's current day.",
+            "format": "date"
+          },
+          "skip": {
+            "type": "boolean",
+            "description": "Whether the date is left out instead of done; only for repeating todos.",
+            "default": false
+          }
+        },
+        "description": "Request for completing or skipping the next date of a todo."
+      },
       "ConsumptionImportResponse": {
         "required": [
           "importedCount",
@@ -8966,6 +9622,52 @@
           }
         },
         "description": "The space that was created. The creator is its admin."
+      },
+      "CreateTodoRequest": {
+        "required": [
+          "name",
+          "dueOn",
+          "repeat",
+          "assigneeIds",
+          "today"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "What is to be done."
+          },
+          "dueOn": {
+            "type": "string",
+            "description": "The next date.",
+            "format": "date"
+          },
+          "repeat": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The repetition, or `null` for a single date.",
+                "$ref": "#/components/schemas/TodoRepeat"
+              }
+            ]
+          },
+          "assigneeIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The members who take turns, in their order; empty when anyone can do it."
+          },
+          "today": {
+            "type": "string",
+            "description": "The user's current day.",
+            "format": "date"
+          }
+        },
+        "description": "Request for creating a todo."
       },
       "CreateTransactionRequest": {
         "required": [
@@ -11670,6 +12372,224 @@
         },
         "description": "A space role and the permissions it grants."
       },
+      "TodoCompletionResponse": {
+        "required": [
+          "id",
+          "nextDueOn"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The completion id, with which it can be undone.",
+            "format": "uuid"
+          },
+          "nextDueOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The next date, or `null` without repetition.",
+            "format": "date"
+          }
+        },
+        "description": "A date of a todo that has just been done or skipped."
+      },
+      "TodoOccurrenceResponse": {
+        "required": [
+          "todoId",
+          "name",
+          "day",
+          "dueOn",
+          "status",
+          "person",
+          "completionId",
+          "canReopen"
+        ],
+        "type": "object",
+        "properties": {
+          "todoId": {
+            "type": "string",
+            "description": "The todo id.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "What is to be done."
+          },
+          "day": {
+            "type": "string",
+            "description": "The day under which it is shown: overdue todos are shown today, done ones when they were done.",
+            "format": "date"
+          },
+          "dueOn": {
+            "type": "string",
+            "description": "The planned day.",
+            "format": "date"
+          },
+          "status": {
+            "description": "The state on that day.",
+            "$ref": "#/components/schemas/TodoStatus"
+          },
+          "person": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Whose turn it is or who did it; `null` when anyone can do it or the person has left.",
+                "$ref": "#/components/schemas/TodoPersonResponse"
+              }
+            ]
+          },
+          "completionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The completion of a done todo.",
+            "format": "uuid"
+          },
+          "canReopen": {
+            "type": "boolean",
+            "description": "Whether the completion can be undone, which only the latest one of a todo can."
+          }
+        },
+        "description": "A todo on a day of the plan."
+      },
+      "TodoPersonResponse": {
+        "required": [
+          "id",
+          "name",
+          "image"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The user id.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The display name."
+          },
+          "image": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The profile image URL."
+          }
+        },
+        "description": "A member who does a todo."
+      },
+      "TodoRepeat": {
+        "required": [
+          "interval",
+          "unit"
+        ],
+        "type": "object",
+        "properties": {
+          "interval": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The number of units between two dates.",
+            "format": "int32"
+          },
+          "unit": {
+            "description": "The unit of the interval.",
+            "$ref": "#/components/schemas/TodoRepeatUnit"
+          }
+        },
+        "description": "How often a todo repeats, for example every two weeks."
+      },
+      "TodoRepeatUnit": {
+        "enum": [
+          "Day",
+          "Week",
+          "Month",
+          "Year"
+        ],
+        "description": "Represents the unit in which the repetition of a todo is counted."
+      },
+      "TodoResponse": {
+        "required": [
+          "id",
+          "name",
+          "dueOn",
+          "isOverdue",
+          "repeat",
+          "assignees",
+          "nextPerson"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The todo id.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "What is to be done."
+          },
+          "dueOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The next date, or `null` once a todo without repetition is done.",
+            "format": "date"
+          },
+          "isOverdue": {
+            "type": "boolean",
+            "description": "Whether the day of the next date has passed."
+          },
+          "repeat": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The repetition, or `null` for a single date.",
+                "$ref": "#/components/schemas/TodoRepeat"
+              }
+            ]
+          },
+          "assignees": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TodoPersonResponse"
+            },
+            "description": "The members who take turns, in their order; empty when anyone can do it."
+          },
+          "nextPerson": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The member whose turn it is, or `null` when anyone can do it.",
+                "$ref": "#/components/schemas/TodoPersonResponse"
+              }
+            ]
+          }
+        },
+        "description": "A household todo with its next date."
+      },
+      "TodoStatus": {
+        "enum": [
+          "Open",
+          "Overdue",
+          "Planned",
+          "Done"
+        ],
+        "description": "Represents the state of a todo on a day."
+      },
       "TransactionPageResponse": {
         "required": [
           "items",
@@ -12340,6 +13260,52 @@
         },
         "description": "Contains the editable details for a space."
       },
+      "UpdateTodoRequest": {
+        "required": [
+          "name",
+          "dueOn",
+          "repeat",
+          "assigneeIds",
+          "today"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "What is to be done."
+          },
+          "dueOn": {
+            "type": "string",
+            "description": "The next date.",
+            "format": "date"
+          },
+          "repeat": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The repetition, or `null` for a single date.",
+                "$ref": "#/components/schemas/TodoRepeat"
+              }
+            ]
+          },
+          "assigneeIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The members who take turns, in their order; empty when anyone can do it."
+          },
+          "today": {
+            "type": "string",
+            "description": "The user's current day.",
+            "format": "date"
+          }
+        },
+        "description": "Request for changing a todo."
+      },
       "UpdateTransactionRequest": {
         "required": [
           "bookingDate",
@@ -12822,6 +13788,9 @@
     },
     {
       "name": "Spaces"
+    },
+    {
+      "name": "Todos"
     },
     {
       "name": "Transactions"
