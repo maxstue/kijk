@@ -26,7 +26,9 @@ export function useReferences(date: Date, entryId?: string) {
       description: 'Your input is still here.',
       duration: Infinity,
     });
-    return () => void toast.dismiss(id);
+    return () => {
+      toast.dismiss(id);
+    };
   }, [hasFailed, refetch]);
 
   return { data, isFetching };

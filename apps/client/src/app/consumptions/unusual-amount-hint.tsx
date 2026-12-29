@@ -15,15 +15,15 @@ export function UnusualAmountHint({ amount, expectedMaximum, unit }: Props) {
 
   return (
     // Stays in the accessibility tree while empty, so screen readers announce a new hint.
-    <div className='col-span-full empty:sr-only' role='status'>
+    <output className='col-span-full empty:sr-only'>
       {isUnusual ? (
-        <p className='flex items-start gap-2 text-sm text-amber-700 dark:text-amber-400'>
+        <span className='flex items-start gap-2 text-sm text-amber-700 dark:text-amber-400'>
           <TriangleAlert aria-hidden className='mt-0.5 size-4 shrink-0' />
           Unusually high. So far, it was at most about{' '}
           {Number(expectedMaximum.amount).toLocaleString(undefined, { maximumSignificantDigits: 2 })} {unit} in{' '}
           {expectedMaximum.days} days. Is the value correct?
-        </p>
+        </span>
       ) : null}
-    </div>
+    </output>
   );
 }

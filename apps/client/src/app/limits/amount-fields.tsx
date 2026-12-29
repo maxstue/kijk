@@ -27,6 +27,7 @@ export function AmountFields() {
   }
 
   const used = sumRooms(rooms);
+  const unitSuffix = unit ? ` ${unit}` : '';
   return (
     <fieldset className='grid gap-3'>
       <legend className='mb-3 text-sm font-medium'>Limit</legend>
@@ -45,7 +46,7 @@ export function AmountFields() {
       </div>
       <p className={cn('text-muted-foreground text-sm', used > limit && 'text-amber-700 dark:text-amber-400')}>
         {used > 0 && limit > 0
-          ? `Rooms use ${used.toLocaleString()} of ${limit.toLocaleString()}${unit ? ` ${unit}` : ''}. `
+          ? `Rooms use ${used.toLocaleString()} of ${limit.toLocaleString()}${unitSuffix}. `
           : null}
         Leave a room empty to give it no limit.
       </p>
