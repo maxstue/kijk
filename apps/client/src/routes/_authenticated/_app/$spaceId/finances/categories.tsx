@@ -11,6 +11,7 @@ import { CategoryRulesSection, ruleSort } from '@/app/categories/rules';
 import { CategoriesSection } from '@/app/categories/section';
 import { RouteError } from '@/shared/components/errors/route-error';
 import { PageToolbarControls, PageToolbarActions, PageToolbar } from '@/shared/components/page-toolbar';
+import { TableControls } from '@/shared/components/table-controls';
 import { Loader } from '@/shared/components/ui/loaders/loader';
 import { tableSearchSchema, toTableQuery } from '@/shared/lib/table-query';
 import type { TableSearch } from '@/shared/lib/table-query';
@@ -76,6 +77,23 @@ function CategoriesPage() {
                 <Sparkles /> Categorization rules
               </TabsTrigger>
             </TabsList>
+            {tab === 'rules' ? (
+              <TableControls
+                key={tab}
+                search={search}
+                searchPlaceholder='Search matches or category...'
+                sort={ruleSort}
+                onSearchChange={onSearchChange}
+              />
+            ) : (
+              <TableControls
+                key={tab}
+                search={search}
+                searchPlaceholder='Search name...'
+                sort={categorySort}
+                onSearchChange={onSearchChange}
+              />
+            )}
           </PageToolbarControls>
           <PageToolbarActions>
             <CategoryCreateButton />

@@ -7,13 +7,13 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@kijk/ui/components/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@kijk/ui/components/tooltip';
 import type { Row } from '@tanstack/react-table';
-import { MoreHorizontal } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 import { CategoryDeleteContent } from '@/app/categories/delete-content';
@@ -35,21 +35,31 @@ export function CategoryRowActions({ canConfigure, row }: Props) {
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger render={<Button className='h-8 w-8 p-0' variant='ghost' />}>
-          <span className='sr-only'>Open menu</span>
-          <MoreHorizontal className='h-4 w-4' />
+        <DropdownMenuTrigger
+          render={
+            <Button
+              aria-label={`Actions for ${category.name}`}
+              className='text-muted-foreground'
+              size='icon-sm'
+              title='Actions'
+              variant='ghost'
+            />
+          }
+        >
+          <MoreHorizontal />
         </DropdownMenuTrigger>
         <DropdownMenuContent align='end'>
           <DropdownMenuGroup>
-            <DropdownMenuLabel>Actions</DropdownMenuLabel>
             <CategoryMenuItem
-              label='Update'
+              icon={Pencil}
+              label='Edit'
               restriction={restriction}
-              tooltip='Update category'
+              tooltip='Edit category'
               onClick={() => setShowUpdateDialog(true)}
             />
             <DropdownMenuSeparator />
             <CategoryMenuItem
+              icon={Trash2}
               label='Delete'
               restriction={restriction}
               tooltip='Delete category'
@@ -88,6 +98,7 @@ function getManagementRestriction(category: Category, canConfigure: boolean) {
 }
 
 interface CategoryMenuItemProps {
+  icon: LucideIcon;
   label: string;
   onClick: () => void;
   restriction: string | undefined;
@@ -95,14 +106,14 @@ interface CategoryMenuItemProps {
   variant?: 'default' | 'destructive';
 }
 
-function CategoryMenuItem({ label, onClick, restriction, tooltip, variant }: CategoryMenuItemProps) {
+function CategoryMenuItem({ icon: Icon, label, onClick, restriction, tooltip, variant }: CategoryMenuItemProps) {
   const disabled = restriction !== undefined;
 
   return (
     <Tooltip>
       <TooltipTrigger render={<div className={disabled ? 'cursor-not-allowed' : undefined} />}>
         <DropdownMenuItem disabled={disabled} variant={variant} onClick={onClick}>
-          {label}
+          <Icon /> {label}
         </DropdownMenuItem>
       </TooltipTrigger>
       <TooltipContent>{restriction ?? tooltip}</TooltipContent>

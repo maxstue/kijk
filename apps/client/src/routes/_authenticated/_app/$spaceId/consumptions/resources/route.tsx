@@ -9,19 +9,14 @@ import { tableSearchDefaults, tableSearchSchema, toTableQuery } from '@/shared/l
 
 /** `/consumptions/resources`: resources of the active space. */
 export const Route = createFileRoute('/_authenticated/_app/$spaceId/consumptions/resources')({
-  // The statistics count every resource; the table shows its first page.
   validateSearch: tableSearchSchema,
   search: { middlewares: [stripSearchParams(tableSearchDefaults(resourceSort))] },
   loaderDeps: ({ search }) => search,
-  loader: async ({ params: { spaceId }, context: { queryClient }, deps }) => {
-    await Promise.all([
-      queryClient.query({ ...resourcesOptions.listQueryOptions(spaceId), staleTime: 'static' }),
-      queryClient.query({
-        ...resourcesOptions.listQueryOptions(spaceId, toTableQuery(resourceSort, deps)),
-        staleTime: 'static',
-      }),
-    ]);
-  },
+  loader: ({ params: { spaceId }, context: { queryClient }, deps }) =>
+    queryClient.query({
+      ...resourcesOptions.listQueryOptions(spaceId, toTableQuery(resourceSort, deps)),
+      staleTime: 'static',
+    }),
   component: ResourcesPage,
   errorComponent: RouteError,
   pendingComponent: () => <Loader className='h-6 w-6' />,

@@ -2,6 +2,7 @@ import { queryKeys } from '@kijk/api/query-keys';
 import type { QueryClient } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { expect, test } from 'vite-plus/test';
+import { userEvent } from 'vite-plus/test/browser';
 
 import { Route as appRoute } from '@/routes/_authenticated/_app/route';
 import { listPage } from '@/test/list-page';
@@ -24,22 +25,24 @@ test('categories restores search, sort and page through URL, history and reload'
     ),
   );
   const { router, screen, cleanup } = await renderRoute({
-    initialEntry: `/space/${path}?page=2&search=fuel&sort=name&descending=true`,
+    initialEntry: `/space/${path}?page=2&search=fuel&sort=Kind`,
     overviewRoute: appRoute,
     seedQueryClient,
   });
   await expect.element(screen.getByRole('searchbox', { name: placeholder })).toHaveValue('fuel');
   expect(requests.at(-1)?.get('page')).toBe('2');
-  expect(requests.at(-1)?.get('sort')).toBe('Name');
-  expect(requests.at(-1)?.get('descending')).toBe('true');
+  expect(requests.at(-1)?.get('sort')).toBe('Kind');
   await screen.getByRole('button', { name: 'Next', exact: true }).click();
   await expect.poll(() => router.state.location.search.page).toBe(3);
   router.history.back();
   await expect.poll(() => router.state.location.search.page).toBe(2);
   router.history.forward();
   await expect.poll(() => router.state.location.search.page).toBe(3);
-  await screen.getByRole('button', { name: 'Name', exact: true }).click();
+  await screen.getByRole('button', { name: 'Display' }).click();
+  await screen.getByRole('combobox', { name: 'Sort by' }).click();
+  await screen.getByRole('option', { name: 'Name' }).click();
   await expect.poll(() => router.state.location.search).toEqual({ search: 'fuel' });
+  await userEvent.keyboard('{Escape}');
   await screen.getByRole('searchbox', { name: placeholder }).fill('water');
   await screen.getByRole('button', { name: 'Search', exact: true }).click();
   await expect.poll(() => router.state.location.search.search).toBe('water');
@@ -68,7 +71,7 @@ test('rules restore their table state and switching tabs starts the other table 
     ),
   );
   const { router, screen, cleanup } = await renderRoute({
-    initialEntry: '/space/finances/categories?tab=rules&search=merchant&page=3&sort=label&descending=true',
+    initialEntry: '/space/finances/categories?tab=rules&search=merchant&page=3&sort=Category',
     overviewRoute: appRoute,
     seedQueryClient,
   });
@@ -76,7 +79,7 @@ test('rules restore their table state and switching tabs starts the other table 
   await expect.element(rulesSearch).toHaveValue('merchant');
   await expect
     .poll(() => requests.findLast((url) => url.pathname.endsWith('/category-rules'))?.searchParams.get('sort'))
-    .toBe('Label');
+    .toBe('Category');
 
   await screen.getByRole('tab', { name: 'Categories', exact: true }).click();
   await expect.element(screen.getByRole('searchbox', { name: 'Search name...' })).toHaveValue('');
@@ -95,8 +98,7 @@ test('rules restore their table state and switching tabs starts the other table 
     tab: 'rules',
     search: 'merchant',
     page: 3,
-    sort: 'label',
-    descending: true,
+    sort: 'Category',
   });
 });
 

@@ -7,13 +7,13 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@kijk/ui/components/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@kijk/ui/components/tooltip';
 import type { Row } from '@tanstack/react-table';
-import { MoreHorizontal } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 import { AccountDeleteContent } from '@/app/accounts/delete-content';
@@ -38,21 +38,31 @@ export function AccountRowActions({ permissions, row }: Props) {
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger render={<Button className='h-8 w-8 p-0' variant='ghost' />}>
-          <span className='sr-only'>Open menu</span>
-          <MoreHorizontal className='h-4 w-4' />
+        <DropdownMenuTrigger
+          render={
+            <Button
+              aria-label={`Actions for ${account.name}`}
+              className='text-muted-foreground'
+              size='icon-sm'
+              title='Actions'
+              variant='ghost'
+            />
+          }
+        >
+          <MoreHorizontal />
         </DropdownMenuTrigger>
         <DropdownMenuContent align='end'>
           <DropdownMenuGroup>
-            <DropdownMenuLabel>Actions</DropdownMenuLabel>
             <AccountMenuItem
-              label='Update'
+              icon={Pencil}
+              label='Edit'
               restriction={restriction}
-              tooltip='Update account'
+              tooltip='Edit account'
               onClick={() => setShowUpdateDialog(true)}
             />
             <DropdownMenuSeparator />
             <AccountMenuItem
+              icon={Trash2}
               label='Delete'
               restriction={deleteRestriction}
               tooltip='Delete account'
@@ -92,6 +102,7 @@ function getManagementRestriction(account: Account, { canConfigure, canRecord }:
 }
 
 interface AccountMenuItemProps {
+  icon: LucideIcon;
   label: string;
   onClick: () => void;
   restriction: string | undefined;
@@ -99,14 +110,14 @@ interface AccountMenuItemProps {
   variant?: 'default' | 'destructive';
 }
 
-function AccountMenuItem({ label, onClick, restriction, tooltip, variant }: AccountMenuItemProps) {
+function AccountMenuItem({ icon: Icon, label, onClick, restriction, tooltip, variant }: AccountMenuItemProps) {
   const disabled = restriction !== undefined;
 
   return (
     <Tooltip>
       <TooltipTrigger render={<div className={disabled ? 'cursor-not-allowed' : undefined} />}>
         <DropdownMenuItem disabled={disabled} variant={variant} onClick={onClick}>
-          {label}
+          <Icon /> {label}
         </DropdownMenuItem>
       </TooltipTrigger>
       <TooltipContent>{restriction ?? tooltip}</TooltipContent>

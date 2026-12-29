@@ -75,8 +75,8 @@ test('a row menu opens the update dialog and closes its menu', async () => {
     </QueryClientProvider>,
   );
 
-  await screen.getByRole('row', { name: /Mine/ }).getByRole('button', { name: 'Open menu' }).click();
-  await screen.getByRole('menuitem', { name: 'Update', exact: true }).click();
+  await screen.getByRole('button', { name: 'Actions for Mine' }).click();
+  await screen.getByRole('menuitem', { name: 'Edit', exact: true }).click();
   await expect.element(screen.getByRole('heading', { name: 'Update Mine' })).toBeVisible();
   await expect.element(screen.getByLabelText('Name')).toHaveValue('Mine');
   await expect.element(screen.getByRole('menu')).not.toBeInTheDocument();

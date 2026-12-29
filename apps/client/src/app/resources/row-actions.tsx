@@ -5,14 +5,14 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@kijk/ui/components/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@kijk/ui/components/tooltip';
 import { useNavigate } from '@tanstack/react-router';
 import type { Row } from '@tanstack/react-table';
-import { MoreHorizontal } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { Copy, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
@@ -44,18 +44,29 @@ export function ResourceTypeRowActions({ canManage, row }: DataTableRowActionsPr
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger render={<Button className='h-8 w-8 p-0' variant='ghost' />}>
-          <span className='sr-only'>Open menu</span>
-          <MoreHorizontal className='h-4 w-4' />
+        <DropdownMenuTrigger
+          render={
+            <Button
+              aria-label={`Actions for ${resourceType.name}`}
+              className='text-muted-foreground'
+              size='icon-sm'
+              title='Actions'
+              variant='ghost'
+            />
+          }
+        >
+          <MoreHorizontal />
         </DropdownMenuTrigger>
         <DropdownMenuContent align='end'>
           <DropdownMenuGroup>
-            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-            <DropdownMenuItem onClick={handleCopyName}>Copy Name</DropdownMenuItem>
+            <DropdownMenuItem onClick={handleCopyName}>
+              <Copy /> Copy name
+            </DropdownMenuItem>
             <ResourceManagementMenuItem
               disabled={managementActionsDisabled}
-              label='Update'
-              tooltip={managementRestriction ?? 'Update resource'}
+              icon={Pencil}
+              label='Edit'
+              tooltip={managementRestriction ?? 'Edit resource'}
               onClick={() =>
                 navigate({
                   to: '/$spaceId/consumptions/resources/$resourceId',
@@ -67,6 +78,7 @@ export function ResourceTypeRowActions({ canManage, row }: DataTableRowActionsPr
             <DropdownMenuSeparator />
             <ResourceManagementMenuItem
               disabled={managementActionsDisabled}
+              icon={Trash2}
               label='Delete'
               tooltip={managementRestriction ?? 'Delete resource'}
               variant='destructive'
@@ -94,18 +106,26 @@ function getManagementRestriction(creatorType: CreatorType, canManage: boolean) 
 
 interface ResourceManagementMenuItemProps {
   disabled: boolean;
+  icon: LucideIcon;
   label: string;
   onClick: () => void;
   tooltip: string;
   variant?: 'default' | 'destructive';
 }
 
-function ResourceManagementMenuItem({ disabled, label, onClick, tooltip, variant }: ResourceManagementMenuItemProps) {
+function ResourceManagementMenuItem({
+  icon: Icon,
+  disabled,
+  label,
+  onClick,
+  tooltip,
+  variant,
+}: ResourceManagementMenuItemProps) {
   return (
     <Tooltip>
       <TooltipTrigger render={<div className={disabled ? 'cursor-not-allowed' : undefined} />}>
         <DropdownMenuItem disabled={disabled} variant={variant} onClick={onClick}>
-          {label}
+          <Icon /> {label}
         </DropdownMenuItem>
       </TooltipTrigger>
       <TooltipContent>{tooltip}</TooltipContent>

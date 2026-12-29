@@ -1,23 +1,19 @@
 import type { ListQuery } from '@kijk/api/paging';
-import type { ColumnSort } from '@tanstack/react-table';
 import { z } from 'zod';
+
+import type { ListOption } from '@/shared/components/list-sort';
 
 import { listSearchSchema } from './list-search';
 
 /** Rows per page of a `DataTable`. */
 export const tablePageSize = 10;
 
-/** The sortable columns of a server-side table and its initial sort. */
-export interface TableSort<TSort extends string> {
-  /** Maps the ids of the sortable columns to the sort values of the API. */
-  columns: Partial<Record<string, TSort>>;
-  defaultSort: ColumnSort;
-}
+/** The sort orders of a server-side table; the first one is the initial sort. */
+export type TableSort<TSort extends string> = readonly [ListOption<TSort>, ...Array<ListOption<TSort>>];
 
-/** URL state of a server-side table: page, search and the sorted column. */
+/** URL state of a server-side table: page, search and the sort order. */
 export const tableSearchSchema = listSearchSchema.extend({
   sort: z.string().max(100).optional().catch(undefined),
-  descending: z.boolean().optional().catch(undefined),
 });
 
 /** URL state of a server-side table; routes pass it to `DataTable` unchanged. */
@@ -29,14 +25,9 @@ export interface TableControlProps {
   onSearchChange: (change: Partial<TableSearch>, options?: { replace?: boolean }) => void;
 }
 
-/** The sorted column of the URL state; unsupported columns fall back to the table's initial sort. */
-export function toColumnSort<TSort extends string>(
-  { columns, defaultSort }: TableSort<TSort>,
-  { sort, descending }: Partial<TableSearch>,
-): ColumnSort {
-  return sort && Object.hasOwn(columns, sort)
-    ? { id: sort, desc: descending ?? defaultSort.desc }
-    : { id: defaultSort.id, desc: descending ?? defaultSort.desc };
+/** The sort order of the URL state; unsupported ones fall back to the table's initial sort. */
+export function toTableSort<TSort extends string>(options: TableSort<TSort>, { sort }: Partial<TableSearch>): TSort {
+  return (options.find((option) => option.value === sort) ?? options[0]).value;
 }
 
 /**
@@ -44,20 +35,18 @@ export function toColumnSort<TSort extends string>(
  * under the same query key as the table.
  */
 export function toTableQuery<TSort extends string>(
-  sort: TableSort<TSort>,
+  options: TableSort<TSort>,
   search: Partial<TableSearch> = {},
 ): ListQuery<TSort> {
-  const column = toColumnSort(sort, search);
   return {
-    descending: column.desc,
     page: search.page ?? 1,
     pageSize: tablePageSize,
     search: search.search || undefined,
-    sort: sort.columns[column.id],
+    sort: toTableSort(options, search),
   };
 }
 
 /** URL values a table starts with; `stripSearchParams` leaves them out of the URL. */
-export function tableSearchDefaults({ defaultSort }: TableSort<string>): Required<TableSearch> {
-  return { page: 1, search: '', sort: defaultSort.id, descending: defaultSort.desc };
+export function tableSearchDefaults(options: TableSort<string>): Required<TableSearch> {
+  return { page: 1, search: '', sort: options[0].value };
 }

@@ -44,17 +44,26 @@ export function Pagination({ isPending, onPageChange, onPageSizeChange, page, pa
             ))}
           </SelectContent>
         </Select>
-        <Button disabled={page <= 1 || isPending} size='sm' variant='outline' onClick={() => onPageChange(page - 1)}>
-          Previous
-        </Button>
-        <Button
-          disabled={page >= totalPages || isPending}
-          size='sm'
-          variant='outline'
-          onClick={() => onPageChange(page + 1)}
-        >
-          Next
-        </Button>
+        {totalPages > 1 && (
+          <>
+            <Button
+              disabled={page <= 1 || isPending}
+              size='sm'
+              variant='outline'
+              onClick={() => onPageChange(page - 1)}
+            >
+              Previous
+            </Button>
+            <Button
+              disabled={page >= totalPages || isPending}
+              size='sm'
+              variant='outline'
+              onClick={() => onPageChange(page + 1)}
+            >
+              Next
+            </Button>
+          </>
+        )}
       </div>
     </div>
   );
