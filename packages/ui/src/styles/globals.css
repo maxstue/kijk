@@ -132,8 +132,8 @@
  * must be positioned. Where controls touch each other, `before:w-full` keeps the area off the neighbors.
  */
 @utility touch-target {
-  @media (pointer: coarse) {
-    &::before {
+  @variant pointer-coarse {
+    @variant before {
       content: '';
       position: absolute;
       top: 50%;
