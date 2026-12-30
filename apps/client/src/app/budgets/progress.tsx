@@ -79,14 +79,13 @@ export function BudgetProgress({ label, plannedCents, spentCents, monthly, showP
 }
 
 export function BudgetBalance({ plannedCents, spentCents }: BudgetBalanceProps) {
-  const { remaining, reached, over, approaching } = getBudgetUsage(plannedCents, spentCents);
+  const { remaining, reached, over } = getBudgetUsage(plannedCents, spentCents);
   if (reached) {
     return <span className='font-medium'>Budget reached</span>;
   }
   return (
     <span className={over ? 'font-semibold' : 'text-muted-foreground'}>
       <span>{formatStringToCurrency(Math.abs(remaining))}</span> {over ? 'over budget' : 'left'}
-      {approaching && ' · Near limit'}
     </span>
   );
 }

@@ -9,7 +9,15 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@kijk/ui/components/dialog';
-import { LoaderCircle, Pencil, Plus, Minus } from 'lucide-react';
+import {
+  Popover,
+  PopoverContent,
+  PopoverDescription,
+  PopoverHeader,
+  PopoverTitle,
+  PopoverTrigger,
+} from '@kijk/ui/components/popover';
+import { Clock, LoaderCircle, Minus, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 
 import { ChangeBudgetForm } from '@/app/budgets/change-form';
@@ -50,6 +58,7 @@ export function CategoryRow(props: Props) {
           <div className='flex min-w-0 flex-wrap items-center gap-x-2'>
             <h3 className='font-medium wrap-anywhere'>{category.name}</h3>
             {category.budgetVisibility === 'Private' && <PrivateBadge />}
+            {pending > 0 && <PendingExpenses amount={pending} categoryName={category.name} />}
           </div>
         </div>
         <BudgetControls {...controls} />
@@ -68,10 +77,39 @@ export function CategoryRow(props: Props) {
           <span className='text-muted-foreground'>No budget</span>
         )}
       </div>
-      {pending > 0 && (
-        <p className='text-muted-foreground text-xs'>{formatStringToCurrency(pending)} pending, not counted yet</p>
-      )}
     </li>
+  );
+}
+
+interface PendingExpensesProps {
+  amount: number;
+  categoryName: string;
+}
+
+function PendingExpenses({ amount, categoryName }: PendingExpensesProps) {
+  const formattedAmount = formatStringToCurrency(amount);
+  return (
+    <Popover>
+      <PopoverTrigger
+        openOnHover
+        render={
+          <Button
+            aria-label={`Pending expenses for ${categoryName}: ${formattedAmount}`}
+            className='text-muted-foreground'
+            size='icon-sm'
+            variant='ghost'
+          />
+        }
+      >
+        <Clock aria-hidden />
+      </PopoverTrigger>
+      <PopoverContent className='max-w-[calc(100vw-2rem)]'>
+        <PopoverHeader>
+          <PopoverTitle>{formattedAmount} pending</PopoverTitle>
+          <PopoverDescription>These expenses are included in spending totals once booked.</PopoverDescription>
+        </PopoverHeader>
+      </PopoverContent>
+    </Popover>
   );
 }
 

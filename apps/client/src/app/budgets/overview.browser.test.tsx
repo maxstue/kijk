@@ -2,7 +2,7 @@ import { queryKeys } from '@kijk/api/query-keys';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ComponentProps } from 'react';
 import { expect, test, vi } from 'vite-plus/test';
-import { page } from 'vite-plus/test/browser';
+import { page, userEvent } from 'vite-plus/test/browser';
 
 import { formatStringToCurrency } from '@/shared/utils/format';
 import { listPage } from '@/test/list-page';
@@ -110,6 +110,33 @@ test('defaults to planned budgets, includes zero budgets and limits totals to bu
   await expect.element(screen.getByText('No budget', { exact: true })).not.toBeInTheDocument();
   await expect.element(screen.getByText(formatStringToCurrency(40), { exact: true })).toBeVisible();
   await expect.element(screen.getByText(formatStringToCurrency(60), { exact: true })).toBeVisible();
+  await screen.unmount();
+  client.clear();
+});
+
+test('shows pending expenses on demand and returns keyboard focus when dismissed', async () => {
+  const client = createClient(
+    categories.map((category) => (category.categoryId === 'games' ? { ...category, pending: 12.5 } : category)),
+  );
+  const screen = await render(
+    <QueryClientProvider client={client}>
+      <BudgetOverview month={10} year={2026} />
+    </QueryClientProvider>,
+  );
+  const amount = formatStringToCurrency(12.5);
+  const trigger = screen.getByRole('button', { name: `Pending expenses for Games: ${amount}` });
+  const title = screen.getByText(`${amount} pending`, { exact: true });
+
+  await expect.element(trigger).toBeVisible();
+  await expect.element(screen.getByRole('button', { name: /Pending expenses for Shopping/ })).not.toBeInTheDocument();
+  await expect.element(title).not.toBeInTheDocument();
+  trigger.element().focus();
+  await userEvent.keyboard('{Enter}');
+  await expect.element(title).toBeVisible();
+  await expect.element(screen.getByText('These expenses are included in spending totals once booked.')).toBeVisible();
+  await userEvent.keyboard('{Escape}');
+  await expect.element(title).not.toBeInTheDocument();
+  await expect.element(trigger).toHaveFocus();
   await screen.unmount();
   client.clear();
 });
