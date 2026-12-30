@@ -3,11 +3,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import type { Control } from 'react-hook-form';
 
-import type { BudgetFormValues } from '@/app/budgets/schemas';
+import type { BudgetFieldsValues } from '@/app/budgets/schemas';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/shared/components/form';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 interface BudgetCategoryFieldProps {
-  control: Control<BudgetFormValues>;
+  control: Control<BudgetFieldsValues>;
   categoryId?: string;
 }
 export function BudgetCategoryField({ control, categoryId }: BudgetCategoryFieldProps) {
