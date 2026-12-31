@@ -6,7 +6,7 @@ import { FormSwitchItem } from '@/shared/components/form-switch-item';
 import { SubmitButton } from '@/shared/components/submit-button';
 import { VisibilitySelect } from '@/shared/components/visibility-select';
 
-import type { BudgetFieldsValues } from './schemas';
+import type { CreateBudgetValues } from './schemas';
 
 interface Props {
   canPlan: boolean;
@@ -15,7 +15,7 @@ interface Props {
 }
 
 export function BudgetFormFields({ canPlan, isPersonalSpace, monthLabel }: Props) {
-  const { control } = useFormContext<BudgetFieldsValues>();
+  const { control } = useFormContext<CreateBudgetValues>();
   return (
     <>
       <FormField
@@ -71,9 +71,7 @@ export function BudgetSubmit({ saving, isPending }: BudgetSubmitProps) {
   return (
     <>
       {saving && !isPending && (
-        <p role='status' className='text-muted-foreground text-sm'>
-          Saving a previous change to this category…
-        </p>
+        <output className='text-muted-foreground text-sm'>Saving a previous change to this category…</output>
       )}
       <SubmitButton disabled={saving} className='mt-2' isPending={isPending} label='Save budget' />
     </>

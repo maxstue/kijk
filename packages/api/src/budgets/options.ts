@@ -35,7 +35,7 @@ function reconcileMonth(overview: BudgetOverview | undefined, saved: Budget) {
     return overview;
   }
   const category = overview.categories.find((item) => item.categoryId === saved.categoryId);
-  if (!category || category.budget == null || category.budgetVisibility !== saved.visibility) {
+  if (category?.budget == null || category.budgetVisibility !== saved.visibility) {
     return overview;
   }
   const amount = Number(saved.amount);

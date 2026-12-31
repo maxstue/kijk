@@ -19,4 +19,3 @@ export const changeBudgetSchema = z.object({
 });
 
 export type ChangeBudgetValues = z.infer<typeof changeBudgetSchema>;
-export type BudgetFieldsValues = CreateBudgetValues;

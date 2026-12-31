@@ -81,7 +81,9 @@ test('members can only create a private override for a shared budget', async ({ 
   );
   await expect.element(screen.getByText('Private, only for me')).toBeVisible();
   await screen.getByRole('button', { name: 'Save budget' }).click();
-  await expect.poll(() => vi.mocked(budgetsApi.setFromMonth).mock.calls[0]?.[1].visibility).toBe('Private');
+  await vi.waitFor(() =>
+    expect(budgetsApi.setFromMonth).toHaveBeenCalledWith('space', expect.objectContaining({ visibility: 'Private' })),
+  );
   await screen.unmount();
   client.clear();
 });

@@ -188,19 +188,11 @@ function EditBudgetButton({ category, month, year, saving, privateOnly }: EditBu
   const [showDialog, setShowDialog] = useState(false);
   const hasBudget = category.budget !== null && category.budget !== undefined;
 
-  const action =
-    privateOnly && category.budgetVisibility !== 'Private'
-      ? 'Set private budget'
-      : hasBudget
-        ? 'Change budget'
-        : 'Set budget';
+  const defaultAction = hasBudget ? 'Change budget' : 'Set budget';
+  const action = privateOnly && category.budgetVisibility !== 'Private' ? 'Set private budget' : defaultAction;
   return (
     <Dialog open={showDialog} onOpenChange={setShowDialog}>
-      {saving && (
-        <span className='sr-only' role='status'>
-          Saving {category.name} budget…
-        </span>
-      )}
+      {saving && <output className='sr-only'>Saving {category.name} budget…</output>}
       <DialogTrigger
         render={
           <Button

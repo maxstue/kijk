@@ -133,6 +133,7 @@ test('shows pending expenses on demand and returns keyboard focus when dismissed
   trigger.element().focus();
   await userEvent.keyboard('{Enter}');
   await expect.element(title).toBeVisible();
+  expect(trigger.element().getAttribute('aria-expanded')).toBe('true');
   await expect.element(screen.getByText('These expenses are included in spending totals once booked.')).toBeVisible();
   await userEvent.keyboard('{Escape}');
   await expect.element(title).not.toBeInTheDocument();
@@ -232,7 +233,7 @@ test('viewers see balances without adjustment controls', async ({ onTestFinished
     </QueryClientProvider>,
   );
   await expect.element(screen.getByRole('button', { name: 'Change budget for Games' })).not.toBeInTheDocument();
-  await expect.element(screen.getByRole('button', { name: /Increase|Decrease/ })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /Increase|Decrease/ }).query()).toBeNull();
   await screen.unmount();
   client.clear();
 });

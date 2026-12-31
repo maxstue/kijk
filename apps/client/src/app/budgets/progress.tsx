@@ -36,21 +36,17 @@ function usageLabel(percent: number | null) {
 function getProgressDisplay(plannedCents: number, spentCents: number) {
   const { percent, remaining, reached, over, approaching } = getBudgetUsage(plannedCents, spentCents);
   const used = usageLabel(percent);
-  const indicator = over
-    ? '[&_[data-slot=progress-indicator]]:bg-destructive'
-    : approaching || reached
-      ? '[&_[data-slot=progress-indicator]]:bg-warning'
-      : '';
+  let indicator = '';
+  let status = '';
+  if (over) {
+    indicator = '[&_[data-slot=progress-indicator]]:bg-destructive';
+    status = `${formatStringToCurrency(-remaining)} over budget`;
+  } else if (reached || approaching) {
+    indicator = '[&_[data-slot=progress-indicator]]:bg-warning';
+    status = reached ? 'Budget reached' : 'Approaching budget';
+  }
   const spent = formatStringToCurrency(spentCents / 100);
   const planned = formatStringToCurrency(plannedCents / 100);
-
-  const status = over
-    ? `${formatStringToCurrency(-remaining)} over budget`
-    : reached
-      ? 'Budget reached'
-      : approaching
-        ? 'Approaching budget'
-        : '';
   const description = [percent === null ? null : `${used} used`, `${spent} spent of ${planned}`, status]
     .filter(Boolean)
     .join(', ');

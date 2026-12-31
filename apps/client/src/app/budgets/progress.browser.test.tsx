@@ -30,8 +30,8 @@ test('labels a zero budget without showing a percentage', async () => {
     <BudgetProgress showPercentage label='Shopping budget used' plannedCents={0} spentCents={500} />,
   );
   await expect.element(screen.getByText('€0 budget')).toBeVisible();
-  await expect
-    .element(screen.getByRole('progressbar', { name: 'Shopping budget used' }))
-    .toHaveAttribute('aria-valuetext', expect.stringContaining('over budget'));
+  expect(
+    screen.getByRole('progressbar', { name: 'Shopping budget used' }).element().getAttribute('aria-valuetext'),
+  ).toContain('over budget');
   await screen.unmount();
 });
