@@ -1,20 +1,22 @@
 import * as budgetsOptions from '@kijk/api/budgets/options';
+import type { BudgetCategory } from '@kijk/api/budgets/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@kijk/ui/components/card';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { PiggyBank } from 'lucide-react';
-import { Suspense, lazy } from 'react';
 
-import { toAmount } from '@/app/budgets/helpers';
+import { toAmount, toCents } from '@/app/budgets/helpers';
 import { EmptyState } from '@/shared/components/empty-state';
 import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { formatStringToCurrency } from '@/shared/utils/format';
+import { formatMonthYear } from '@/shared/utils/months';
 
-import { CategoryCard } from './category-card';
-
-// Load chart code only when there is something to chart.
-const BudgetChart = lazy(() => import('@/app/budgets/chart').then((module) => ({ default: module.BudgetChart })));
+import { CategoryRow } from './category-row';
+import { BudgetBalance, BudgetProgress } from './progress';
 
 interface Props {
+  adjusting?: boolean;
+  drafts: Readonly<Record<string, number>>;
+  onAdjust: (category: BudgetCategory, amount: number) => void;
   /** The evaluated month (1-12). */
   month: number;
   view?: 'budgets' | 'spending';
@@ -22,26 +24,38 @@ interface Props {
 }
 
 /** Monthly budgets or spending across all expense categories. */
-export function BudgetOverview({ month, view = 'budgets', year }: Props) {
+export function BudgetOverview({ adjusting = false, drafts, onAdjust, month, view = 'budgets', year }: Props) {
   const spaceId = useSpaceId();
   const { data } = useSuspenseQuery(budgetsOptions.overviewQueryOptions(spaceId, year, month));
   const budgeted = data.categories.filter((category) => category.budget !== null && category.budget !== undefined);
-  const categories = view === 'budgets' ? budgeted : data.categories;
-  const budgetedSpent = budgeted.reduce((total, category) => total + toAmount(category.spent), 0);
-
+  const categories = (view === 'budgets' ? budgeted : data.categories).map((category) => ({
+    category,
+    amount: drafts[category.categoryId] ?? toAmount(category.budget),
+    spentCents: toCents(category.spent),
+  }));
+  const spent = categories.reduce((sum, item) => sum + item.spentCents, 0);
+  const planned = categories.reduce((sum, item) => sum + toCents(item.amount), 0);
   return (
-    <div className='space-y-6'>
-      {view === 'budgets' ? (
-        <div className='grid gap-4 sm:grid-cols-3'>
-          <SummaryCard description='Planned for this month' title='Budgeted' value={data.totalBudget} />
-          <SummaryCard description='In categories with a budget' title='Spent' value={budgetedSpent} />
-          <SummaryCard
-            description='Across your planned budgets'
-            title='Remaining'
-            value={toAmount(data.totalBudget) - budgetedSpent}
-          />
-        </div>
-      ) : (
+    <div className='space-y-4 [@media(max-height:500px)_and_(orientation:landscape)]:space-y-1'>
+      {view === 'budgets' && budgeted.length > 0 && (
+        <section className='space-y-2 rounded-xl border p-4 tabular-nums [@media(max-height:500px)_and_(orientation:landscape)]:space-y-1 [@media(max-height:500px)_and_(orientation:landscape)]:p-2'>
+          <div className='flex flex-wrap items-baseline justify-between gap-2'>
+            <h2 className='font-medium'>Monthly budget</h2>
+            <BudgetBalance plannedCents={planned} spentCents={spent} />
+          </div>
+          <BudgetProgress label='Monthly budget used' plannedCents={planned} spentCents={spent} monthly />
+          <div className='text-sm'>
+            <span>
+              <strong>{formatStringToCurrency(spent / 100)}</strong> spent of {formatStringToCurrency(planned / 100)}
+            </span>
+          </div>
+          <p className='text-muted-foreground text-xs'>
+            Only budgeted categories count. Changes apply from {formatMonthYear(year, month)} until the next scheduled
+            budget.
+          </p>
+        </section>
+      )}
+      {view === 'spending' && (
         <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-4'>
           <SummaryCard description='Across all expense categories' title='Spent' value={data.totalSpent} />
           <SummaryCard description='Booked in income categories' title='Income' value={data.income} />
@@ -52,19 +66,6 @@ export function BudgetOverview({ month, view = 'budgets', year }: Props) {
           />
           <SummaryCard description='Not booked yet, not counted' title='Pending' value={data.pendingExpenses} />
         </div>
-      )}
-      {view === 'budgets' && budgeted.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Budget vs. spending</CardTitle>
-            <CardDescription>Booked expenses minus refunds per category.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Suspense fallback={<div className='h-72' />}>
-              <BudgetChart categories={budgeted} />
-            </Suspense>
-          </CardContent>
-        </Card>
       )}
       {categories.length === 0 ? (
         <EmptyState
@@ -77,11 +78,25 @@ export function BudgetOverview({ month, view = 'budgets', year }: Props) {
           title={view === 'budgets' ? 'No budgets this month' : 'No category expenses this month'}
         />
       ) : (
-        <div className='grid gap-4 md:grid-cols-2 xl:grid-cols-3'>
-          {categories.map((category) => (
-            <CategoryCard key={category.categoryId} category={category} month={month} year={year} />
-          ))}
-        </div>
+        <section aria-label='Categories'>
+          <h2 className='sr-only'>Categories</h2>
+          <ul className='divide-y'>
+            {categories.map(({ category, amount, spentCents }) => (
+              <CategoryRow
+                adjusting={adjusting}
+                amount={amount}
+                spentCents={spentCents}
+                savingDraft={drafts[category.categoryId] !== undefined}
+                view={view}
+                onAdjust={onAdjust}
+                key={category.categoryId}
+                category={category}
+                month={month}
+                year={year}
+              />
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   );

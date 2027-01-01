@@ -4,12 +4,8 @@ import { mockApiOrigin } from './mock-api/config';
 const sharedId = '00000000-0000-4000-8000-000000000003';
 const personalId = '00000000-0000-4000-8000-000000000005';
 
+// The fixtures use past years, so Clerk can renew its session using the real browser clock.
 test.use({ storageState: 'playwright/.clerk/user.json' });
-
-// Keep future-month visibility deterministic while navigating selected periods.
-test.beforeEach(async ({ page }) => {
-  await page.clock.setFixedTime(new Date('2025-12-31T12:00:00Z'));
-});
 
 test('shows annual area series with selected month highlighting and limit boundary states', async ({
   page,

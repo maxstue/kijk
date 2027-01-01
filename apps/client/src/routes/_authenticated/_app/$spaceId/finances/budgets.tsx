@@ -1,6 +1,7 @@
 import * as budgetsOptions from '@kijk/api/budgets/options';
 import * as categoriesOptions from '@kijk/api/categories/options';
 import { SpacePermissions } from '@kijk/api/spaces/permissions';
+import { Button } from '@kijk/ui/components/button';
 import {
   Dialog,
   DialogContent,
@@ -10,18 +11,21 @@ import {
   DialogTrigger,
 } from '@kijk/ui/components/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@kijk/ui/components/tabs';
+import { Toggle } from '@kijk/ui/components/toggle';
 import { createFileRoute } from '@tanstack/react-router';
 import { zodValidator } from '@tanstack/zod-adapter';
+import { Plus } from 'lucide-react';
 import { Suspense, lazy, useState } from 'react';
 import { z } from 'zod';
 
-import { BudgetForm } from '@/app/budgets/form';
+import { CreateBudgetForm } from '@/app/budgets/create-form';
 import { BudgetOverview } from '@/app/budgets/overview';
+import { useBudgetAdjustments } from '@/app/budgets/use-adjustments';
 import { RouteError } from '@/shared/components/errors/route-error';
 import { MonthSwitcher } from '@/shared/components/month-switcher';
-import { PageAddButton } from '@/shared/components/page-header';
 import { PageToolbarControls, PageToolbarActions, PageToolbar } from '@/shared/components/page-toolbar';
 import { Loader } from '@/shared/components/ui/loaders/loader';
+import { useSpaceId } from '@/shared/hooks/use-active-space';
 import { useSpacePermission } from '@/shared/hooks/use-space-permission';
 
 // Loaded on demand when viewing category spending.
@@ -52,7 +56,6 @@ export const Route = createFileRoute('/_authenticated/_app/$spaceId/finances/bud
         ...budgetsOptions.overviewQueryOptions(spaceId, deps.year, deps.month),
         staleTime: 'static',
       }),
-      queryClient.query({ ...budgetsOptions.versionsQueryOptions(spaceId), staleTime: 'static' }),
       queryClient.query({ ...categoriesOptions.listQueryOptions(spaceId), staleTime: 'static' }),
     ]);
   },
@@ -61,48 +64,59 @@ export const Route = createFileRoute('/_authenticated/_app/$spaceId/finances/bud
 });
 
 function BudgetsPage() {
+  const { month, year } = Route.useSearch();
+  const spaceId = useSpaceId();
+  const navigate = Route.useNavigate();
+  return (
+    <PageToolbar
+      data-guide='budgets'
+      className='gap-y-6 sm:pt-6 [@media(max-height:500px)_and_(orientation:landscape)]:gap-y-2 [@media(max-height:500px)_and_(orientation:landscape)]:pt-0'
+    >
+      <PageToolbarControls>
+        <MonthSwitcher
+          month={month}
+          year={year}
+          onChange={(monthSearch) => navigate({ search: (previous) => ({ ...previous, ...monthSearch }) })}
+        />
+      </PageToolbarControls>
+      <BudgetMonth key={`${spaceId}-${year}-${month}`} />
+    </PageToolbar>
+  );
+}
+
+function BudgetMonth() {
   const { month, view, year } = Route.useSearch();
   const navigate = Route.useNavigate();
-  const canPlanShared = useSpacePermission(SpacePermissions.budgets.plan);
+  const { drafts, adjust } = useBudgetAdjustments(year, month);
   const canRecord = useSpacePermission(SpacePermissions.finances.record);
-  // Members without budgets:plan may still keep private budgets.
-  const canPlan = canPlanShared || canRecord;
+  const [adjusting, setAdjusting] = useState(false);
   const [showCreateDialog, setShowCreateDialog] = useState(false);
 
   return (
-    <div data-guide='budgets' className='space-y-6 sm:pt-6'>
-      <PageToolbar>
-        <PageToolbarControls>
-          <MonthSwitcher
-            month={month}
-            year={year}
-            onChange={(monthSearch) => navigate({ search: (previous) => ({ ...previous, ...monthSearch }) })}
-          />
-        </PageToolbarControls>
-        <PageToolbarActions>
-          <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
-            <DialogTrigger
-              render={
-                <PageAddButton
-                  disabled={!canPlan}
-                  title={canPlan ? undefined : 'Your role in this space does not allow planning budgets'}
-                />
-              }
-            >
-              Set budget
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Set budget</DialogTitle>
-                <DialogDescription>Choose an expense category and its monthly amount.</DialogDescription>
-              </DialogHeader>
-              <BudgetForm month={month} year={year} onClose={() => setShowCreateDialog(false)} />
-            </DialogContent>
-          </Dialog>
-        </PageToolbarActions>
-      </PageToolbar>
+    <>
+      <PageToolbarActions>
+        <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
+          <DialogTrigger
+            render={
+              <Button
+                disabled={!canRecord}
+                title={canRecord ? undefined : 'Your role in this space does not allow planning budgets'}
+              />
+            }
+          >
+            <Plus aria-hidden /> Set budget
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Set budget</DialogTitle>
+              <DialogDescription>Choose an expense category and its monthly amount.</DialogDescription>
+            </DialogHeader>
+            <CreateBudgetForm drafts={drafts} month={month} year={year} onClose={() => setShowCreateDialog(false)} />
+          </DialogContent>
+        </Dialog>
+      </PageToolbarActions>
       <Tabs
-        className='gap-6'
+        className='col-span-full min-w-0 gap-6 [@media(max-height:500px)_and_(orientation:landscape)]:gap-2'
         value={view}
         onValueChange={(value) => {
           if (value === 'budgets' || value === 'spending') {
@@ -110,20 +124,27 @@ function BudgetsPage() {
           }
         }}
       >
-        <TabsList aria-label='Budget views'>
-          <TabsTrigger value='budgets'>Budgets</TabsTrigger>
-          <TabsTrigger value='spending'>Category spending</TabsTrigger>
-        </TabsList>
+        <div className='flex flex-wrap items-center justify-between gap-2'>
+          <TabsList aria-label='Budget views'>
+            <TabsTrigger value='budgets'>Budgets</TabsTrigger>
+            <TabsTrigger value='spending'>Category spending</TabsTrigger>
+          </TabsList>
+          {canRecord && view === 'budgets' && (
+            <Toggle pressed={adjusting} onPressedChange={setAdjusting} variant='outline' size='sm'>
+              Quick adjust
+            </Toggle>
+          )}
+        </div>
         <TabsContent value='budgets'>
-          <BudgetOverview month={month} year={year} />
+          <BudgetOverview adjusting={adjusting} drafts={drafts} onAdjust={adjust} month={month} year={year} />
         </TabsContent>
         <TabsContent className='space-y-6' value='spending'>
-          <BudgetOverview month={month} view='spending' year={year} />
+          <BudgetOverview drafts={drafts} onAdjust={adjust} month={month} view='spending' year={year} />
           <Suspense fallback={<Loader className='h-6 w-6' />}>
             <BudgetStatistics month={month} year={year} />
           </Suspense>
         </TabsContent>
       </Tabs>
-    </div>
+    </>
   );
 }
